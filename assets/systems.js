@@ -368,7 +368,7 @@
   (function () {
     var btn = $("sload"); if (!btn) return;
     var q = $("sq"), out = $("shits"), stat = $("sstat"), chips = $("schips");
-    var examples = ["roman cathedral", "\"world war\" navy", "jazz saxophonist", "volcano eruption", "chess champion", "river NOT dam"];
+    var examples = ["the history of the city", "roman cathedral", "\"world war\" navy", "jazz saxophonist", "volcano eruption", "river NOT dam"];
     chips.innerHTML = examples.map(function (e) { return '<button type="button" disabled>' + escH(e) + "</button>"; }).join("");
     var BASE = "assets/search/", loaded = false;
 
@@ -386,7 +386,7 @@
       if (!("DecompressionStream" in window) || !("WebAssembly" in window)) { stat.textContent = "This browser cannot run the demo (it needs WebAssembly and DecompressionStream)."; return; }
       btn.disabled = true; var got = 0, total = 4.13e6, t0 = performance.now();
       function prog(n) { got += n; btn.textContent = "Downloading " + (got / 1e6).toFixed(1) + " / " + (total / 1e6).toFixed(1) + " MB"; }
-      Promise.all([loadScript(BASE + "memfs.js").then(function () { return loadScript(BASE + "wasm_exec.js"); }), fetchGz(BASE + "engine.wasm.gz", prog), fetchGz(BASE + "index.bin.gz", prog)])
+      Promise.all([loadScript(BASE + "memfs.js").then(function () { return loadScript(BASE + "wasm_exec.js"); }), fetchGz(BASE + "engine.wasm.gz?v=2", prog), fetchGz(BASE + "index.bin.gz", prog)])
         .then(function (r) {
           btn.textContent = "Starting…";
           window.MemFS.unpack("/index", r[2]);
@@ -425,14 +425,185 @@
       var r = JSON.parse(window.miniSearch(s, 8));
       if (r.error) { out.innerHTML = ""; stat.textContent = "Query error: " + r.error; return; }
       var w = r.wand.result, x = r.exhaustive.result, ws = words(s);
-      stat.innerHTML = !w.hits.length ? "No matches."
-        : w.profile.strategy !== "wand"
-        ? "<b>" + fmtInt(x.total) + "</b> matching articles in <b>" + ms(r.exhaustive.micros) + "</b>. WAND only handles plain OR queries of words; phrases, AND and NOT score every match."
-        : "<b>" + fmtInt(x.total) + "</b> matching articles. WAND fully scored <b>" + fmtInt(w.profile.docs_scored) + "</b> of them in <b>" + ms(r.wand.micros) +
-          "</b>; scoring every match took " + ms(r.exhaustive.micros) + ".";
+      if (!w.hits.length) stat.innerHTML = "No matches.";
+      else if (w.profile.strategy !== "wand")
+        stat.innerHTML = "<b>" + fmtInt(x.total) + "</b> matching articles in <b>" + ms(r.exhaustive.micros) + "</b>. WAND only handles plain OR queries of words; phrases, AND and NOT score every match.";
+      else {
+        var n = w.profile.docs_scored, all = x.profile.docs_scored, same = (x.hits || []).map(function (h) { return h.id; }).join() === w.hits.map(function (h) { return h.id; }).join();
+        var bar = function (label, v, cls) {
+          return '<div class="hr"><span class="hl">' + label + '</span><span class="htrack"><span class="hfill ' + cls + '" style="--w:' + (v / all * 100).toFixed(1) + '%"></span></span><span class="hv">' + fmtInt(v) + " docs</span></div>";
+        };
+        stat.innerHTML = '<div class="hbars in work"><div class="ht">documents fully scored for this query</div>' +
+          bar("scoring every match", all, "ex") + bar("block-max WAND", n, "w") + "</div>" +
+          "<p>WAND scored <b>" + Math.round(n / all * 100) + "%</b> of the " + fmtInt(x.total) + " matches" + (all / n >= 1.5 ? " (" + (all / n).toFixed(1) + "× fewer)" : "") +
+          (same ? " and returned the same top " + w.hits.length + "." : ".") +
+          ' <span class="k">Time on your device: ' + ms(r.wand.micros) + " vs " + ms(r.exhaustive.micros) + ".</span></p>";
+      }
       out.innerHTML = w.hits.map(function (h) {
         return '<li><div class="ht"><a href="https://en.wikipedia.org/?curid=' + encodeURIComponent(h.id) + '" target="_blank" rel="noopener">' + escH(h.title) + '</a><span class="hs">' + h.score.toFixed(2) + '</span></div><div class="hsn">' + highlight(h.snippet || "", ws) + "</div></li>";
       }).join("");
     }
   })();
+})();
+
+/* ================= S2: a recorded crash of the real cluster, replayed ================= */
+(function () {
+  "use strict";
+  var C = window.CHAOS, host = document.getElementById("crashTl");
+  if (!C || !host) return;
+  var NS = "http://www.w3.org/2000/svg";
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function fmt(n) { return Math.round(n).toLocaleString("en-US"); }
+  var S = C.summary;
+  document.getElementById("crashSum").innerHTML =
+    "<b>" + (S.leader_kills + S.follower_kills) + "</b> broker crashes (" + S.leader_kills + " leaders, " + S.follower_kills + " followers) under load · <b>" +
+    fmt(S.acked_writes) + "</b> acknowledged writes · <b>" + S.lost_acked_writes + "</b> lost · replica logs " + (S.replica_logs_byte_identical ? "<b>byte-identical</b> at the end" : "differ");
+
+  var seg = document.getElementById("crashSeg"), playBtn = document.getElementById("crashPlay"), cur = 0, raf = 0;
+  seg.innerHTML = C.shown.map(function (t, i) { return '<button type="button" data-i="' + i + '"' + (i ? "" : ' class="on"') + ">" + t.label + "</button>"; }).join("");
+  seg.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    seg.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); });
+    cur = +b.getAttribute("data-i"); draw(true);
+  });
+  playBtn.addEventListener("click", function () { draw(true); });
+
+  var W = 640, H = 262, X0 = 118, X1 = 628;
+  function draw(animate) {
+    cancelAnimationFrame(raf);
+    var t = C.shown[cur], bms = t.bucket_ms, nb = t.acks_per_bucket.length;
+    var tMin = t.bucket_start_ms, tMax = Math.max(tMin + nb * bms, t.rejoin_isr_ms + 200);
+    var sx = function (ms) { return X0 + (ms - tMin) / (tMax - tMin) * (X1 - X0); };
+    var rates = t.acks_per_bucket.map(function (n) { return n * 1000 / bms; });
+    var rMax = Math.max.apply(null, rates), mag = Math.pow(10, Math.floor(Math.log10(rMax || 1))), top = [1, 2, 2.5, 5, 10].map(function (k) { return k * mag; }).filter(function (v) { return v >= rMax; })[0];
+    var ty0 = 50, ty1 = 126;
+    var s = "";
+    // throughput bars
+    s += '<g class="axis"><line x1="' + X0 + '" x2="' + X1 + '" y1="' + ty1 + '" y2="' + ty1 + '"/>' +
+      '<line x1="' + X0 + '" x2="' + X1 + '" y1="' + ty0 + '" y2="' + ty0 + '" style="stroke-dasharray:2 3"/><text x="' + (X0 - 8) + '" y="' + (ty0 + 4) + '" text-anchor="end">' + (top >= 1000 ? top / 1000 + "k" : top) + '/s</text><text x="' + (X0 - 8) + '" y="' + (ty1 + 4) + '" text-anchor="end">0</text></g>';
+    s += '<text class="t1" x="4" y="' + (ty0 + 30) + '">acknowledged</text><text class="t1" x="4" y="' + (ty0 + 44) + '">writes</text>';
+    s += '<g class="clip">';
+    rates.forEach(function (r, i) {
+      if (!r) return;
+      var x = sx(tMin + i * bms) + 0.5, w = Math.max(1, sx(tMin + (i + 1) * bms) - sx(tMin + i * bms) - 1), h = r / top * (ty1 - ty0);
+      s += '<rect class="tbar" x="' + x.toFixed(1) + '" y="' + (ty1 - h).toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="1"/>';
+    });
+    // broker lanes
+    var cuts = [tMin, 0, t.restart_ms, t.rejoin_isr_ms, tMax];
+    t.states.forEach(function (st) { if (st.ms > 0) cuts.push(st.ms); });
+    cuts = cuts.filter(function (v, i, a) { return v >= tMin && v <= tMax && a.indexOf(v) === i; }).sort(function (a, b) { return a - b; });
+    function stateAt(b, ms) {
+      if (b === t.killed && ms >= 0 && ms < t.restart_ms) return "down";
+      if (b === t.killed && ms >= t.restart_ms && ms < t.rejoin_isr_ms) return "catch";
+      var st = t.states[0];
+      t.states.forEach(function (x) { if (x.ms <= ms) st = x; });
+      if (st.leader === b) return "lead";
+      return st.isr.indexOf(b) >= 0 ? "isr" : "out";
+    }
+    [1, 2, 3].forEach(function (b, r) {
+      var y = 144 + r * 30;
+      for (var i = 0; i + 1 < cuts.length; i++) {
+        var a = cuts[i], z = cuts[i + 1], k = stateAt(b, (a + z) / 2), x = sx(a), w = sx(z) - x;
+        if (w <= 0) continue;
+        s += '<rect class="lane ' + k + '" x="' + (x + 0.5).toFixed(1) + '" y="' + y + '" width="' + Math.max(0, w - 1).toFixed(1) + '" height="20" rx="3"/>';
+        if (w > 46) s += '<text class="lt ' + k + '" x="' + (x + 6).toFixed(1) + '" y="' + (y + 14) + '">' + { lead: "leader", isr: "in sync", out: "out of ISR", down: "down", catch: "catching up" }[k] + "</text>";
+      }
+    });
+    s += "</g>";
+    [1, 2, 3].forEach(function (b, r) { s += '<text class="t1" x="4" y="' + (158 + r * 30) + '">broker ' + b + "</text>"; });
+    // events
+    var ev = [{ ms: 0, l: "kill " + (t.kind === "leader" ? "leader " : "follower ") + t.killed }];
+    if (t.leader_change_ms && t.kind === "leader") ev.push({ ms: t.leader_change_ms, l: "broker " + t.new_leader + " elected" });
+    else { var shrink = t.states.filter(function (x) { return x.ms > 0 && x.isr.indexOf(t.killed) < 0; })[0]; if (shrink) ev.push({ ms: shrink.ms, l: "ISR shrinks" }); }
+    ev.push({ ms: t.first_ack_after_kill_ms, l: "writes resume" });
+    ev.push({ ms: t.restart_ms, l: "restart" });
+    if (t.truncated_records) ev.push({ ms: t.truncate_ms, l: "truncates " + t.truncated_records });
+    ev.push({ ms: t.rejoin_isr_ms, l: "back in ISR" });
+    var rowEnd = [-1e9, -1e9, -1e9], nums = "①②③④⑤⑥⑦", list = "";
+    ev.forEach(function (e, i) {
+      var x = sx(e.ms), row = 0;
+      while (row < 2 && x - 8 < rowEnd[row] + 3) row++;
+      rowEnd[row] = x + 8;
+      var ly = 12 + row * 13;
+      s += '<g class="ev" data-ms="' + e.ms + '"><line x1="' + x + '" x2="' + x + '" y1="' + (ly + 4) + '" y2="232"/><text class="evn" x="' + x + '" y="' + (ly + 3) + '" text-anchor="middle">' + nums[i] + "</text></g>";
+      list += '<li data-ms="' + e.ms + '"><span class="evn">' + nums[i] + '</span><span class="evt">' + (e.ms >= 0 ? "+" : "") + Math.round(e.ms) + " ms</span>" + e.l + "</li>";
+    });
+    // time axis
+    s += '<g class="axis">';
+    s += '<line x1="' + X0 + '" x2="' + X1 + '" y1="236" y2="236"/>';
+    for (var tk = Math.ceil(tMin / 500) * 500; tk <= tMax; tk += 500) s += '<line x1="' + sx(tk) + '" x2="' + sx(tk) + '" y1="236" y2="240"/><text x="' + sx(tk) + '" y="254" text-anchor="' + (sx(tk) > X1 - 24 ? "end" : "middle") + '">' + (tk > 0 ? "+" : "") + tk + " ms</text>";
+    s += "</g>";
+    s += '<line class="playhead" x1="' + X0 + '" x2="' + X0 + '" y1="40" y2="234"/>';
+    s += '<rect class="hit" x="' + X0 + '" y="40" width="' + (X1 - X0) + '" height="196" fill="transparent"/>';
+    host.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Recorded timeline of a broker crash: writes per second and each broker\'s role over time"><defs><clipPath id="crashClip"><rect id="crashClipR" x="0" y="0" width="' + W + '" height="' + H + '"/></clipPath></defs>' + s + "</svg>";
+    document.getElementById("crashEvents").innerHTML = list;
+    var lis = document.querySelectorAll("#crashEvents li");
+    var svg = host.firstChild, clipR = svg.querySelector("#crashClipR"), clipG = svg.querySelector(".clip"), ph = svg.querySelector(".playhead"), evs = svg.querySelectorAll(".ev");
+    clipG.setAttribute("clip-path", "url(#crashClip)");
+    function at(ms) {
+      var x = sx(ms);
+      clipR.setAttribute("width", x);
+      ph.setAttribute("x1", x); ph.setAttribute("x2", x);
+      evs.forEach(function (g) { g.classList.toggle("on", +g.getAttribute("data-ms") <= ms); });
+      lis.forEach(function (g) { g.classList.toggle("on", +g.getAttribute("data-ms") <= ms); });
+    }
+    if (!animate || reduce) { at(tMax); ph.style.display = "none"; }
+    else {
+      var span = tMax - tMin, dur = span * 1.6, t0 = performance.now();
+      (function frame(now) {
+        var k = Math.min(1, (now - t0) / dur);
+        at(tMin + k * span);
+        if (k < 1) raf = requestAnimationFrame(frame); else ph.style.display = "none";
+      })(t0);
+    }
+    // hover: time and write rate
+    var tip = document.getElementById("crashTip");
+    svg.querySelector(".hit").addEventListener("mousemove", function (ev) {
+      var r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) * W / r.width, ms = tMin + (x - X0) / (X1 - X0) * (tMax - tMin);
+      var i = Math.floor((ms - tMin) / bms), rate = rates[i] || 0;
+      tip.innerHTML = '<span class="k">t =</span> ' + (ms >= 0 ? "+" : "") + Math.round(ms) + " ms<br>" + fmt(rate) + " writes/s<br>" +
+        [1, 2, 3].map(function (b) { return "broker " + b + ": " + { lead: "leader", isr: "in sync", out: "out of ISR", down: "down", catch: "catching up" }[stateAt(b, ms)]; }).join("<br>");
+      tip.style.display = "block";
+      var pr = host.closest(".plot").getBoundingClientRect(), tx = ev.clientX - pr.left + 14;
+      if (tx + tip.offsetWidth > pr.width - 4) tx = ev.clientX - pr.left - tip.offsetWidth - 14;
+      tip.style.left = Math.max(4, tx) + "px"; tip.style.top = (ev.clientY - pr.top + 14) + "px";
+    });
+    svg.querySelector(".hit").addEventListener("mouseleave", function () { tip.style.display = "none"; });
+  }
+
+  // every crash: time until writes resumed
+  (function () {
+    var dh = document.getElementById("crashDots"); if (!dh) return;
+    var tip = document.getElementById("crashTip");
+    var xs = C.all.map(function (a) { return a[1]; }), lo = Math.floor((Math.min.apply(null, xs) - 20) / 50) * 50, hi = Math.ceil((Math.max.apply(null, xs) + 20) / 50) * 50;
+    var w = 640, h = 92, x0 = 118, x1 = 628, sx = function (v) { return x0 + (v - lo) / (hi - lo) * (x1 - x0); };
+    var s = '<svg viewBox="0 0 ' + w + " " + h + '" role="img" aria-label="Time until writes resumed for every crash">';
+    s += '<g class="axis"><line x1="' + x0 + '" x2="' + x1 + '" y1="66" y2="66"/>';
+    for (var v = lo; v <= hi; v += 50) if (v % 100 === 0) s += '<text x="' + sx(v) + '" y="80" text-anchor="' + (sx(v) > x1 - 24 ? "end" : "middle") + '">' + v + " ms</text>";
+    s += "</g>";
+    s += '<text class="t1" x="4" y="24">leader</text><text class="t1" x="4" y="50">follower</text>';
+    C.all.forEach(function (a, i) {
+      var y = a[0] === "l" ? 20 : 46, jitter = ((i * 37) % 11 - 5) * 0.9;
+      s += '<circle class="cd ' + (a[0] === "l" ? "l" : "f") + (a[2] ? " tr" : "") + '" cx="' + sx(a[1]).toFixed(1) + '" cy="' + (y + jitter).toFixed(1) + '" r="3.6" data-i="' + i + '"/>';
+    });
+    s += "</svg>";
+    dh.innerHTML = s;
+    dh.addEventListener("mousemove", function (ev) {
+      var c = ev.target.closest("circle"); if (!c) { tip.style.display = "none"; return; }
+      var a = C.all[+c.getAttribute("data-i")];
+      tip.innerHTML = "crash #" + (+c.getAttribute("data-i") + 1) + " (" + (a[0] === "l" ? "leader" : "follower") + ")<br>writes resumed after <b>" + a[1] + " ms</b>" +
+        (a[2] ? "<br>restarted broker truncated " + a[2] + " record" + (a[2] > 1 ? "s" : "") : "") + "<br>back in sync " + a[3] + " ms after restart";
+      tip.style.display = "block";
+      var pr = dh.closest(".plot").getBoundingClientRect(), tx = ev.clientX - pr.left + 14;
+      if (tx + tip.offsetWidth > pr.width - 4) tx = ev.clientX - pr.left - tip.offsetWidth - 14;
+      tip.style.left = Math.max(4, tx) + "px"; tip.style.top = (ev.clientY - pr.top + 14) + "px";
+    });
+    dh.addEventListener("mouseleave", function () { tip.style.display = "none"; });
+  })();
+
+  draw(false);
+  var played = false;
+  if ("IntersectionObserver" in window) new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting && !played) { played = true; draw(true); } });
+  }, { threshold: 0.4 }).observe(host);
 })();

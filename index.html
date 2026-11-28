@@ -219,6 +219,36 @@
   .sdot.hy { fill: color-mix(in oklab, var(--accent) 55%, var(--card)); stroke: var(--accent); }
   .slab { font: 11px var(--mono); fill: var(--fg); }
 
+  .crashsum { font: 12.5px/1.5 var(--mono); color: var(--muted); margin: 2px 6px 10px; }
+  .crashsum b { color: var(--fg); }
+  .anim .tbar { fill: var(--c1); }
+  .anim .lane { stroke-width: 1; }
+  .anim .lane.lead { fill: color-mix(in oklab, var(--accent) 70%, var(--card)); stroke: var(--accent); }
+  .anim .lane.isr { fill: color-mix(in oklab, var(--c1) 35%, var(--card)); stroke: var(--c1); }
+  .anim .lane.out { fill: color-mix(in oklab, var(--muted) 20%, var(--card)); stroke: var(--muted); }
+  .anim .lane.catch { fill: color-mix(in oklab, var(--c3) 30%, var(--card)); stroke: var(--c3); stroke-dasharray: 4 2; }
+  .anim .lane.down { fill: none; stroke: var(--muted); stroke-dasharray: 2 3; }
+  .anim .lt { font: 10.5px var(--mono); fill: var(--fg); pointer-events: none; }
+  .anim .lt.down { fill: var(--muted); }
+  .anim .ev line { stroke: var(--fg); stroke-width: 1; stroke-dasharray: 3 3; opacity: .5; }
+  .anim .evn { font: 12px var(--mono); fill: var(--accent); }
+  ol.evlist { list-style: none; margin: 8px 6px 4px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 2px 16px; font: 12px var(--mono); color: var(--fg); }
+  ol.evlist li { opacity: .3; transition: opacity .25s; }
+  ol.evlist li.on { opacity: 1; }
+  ol.evlist .evn { color: var(--accent); margin-right: 6px; }
+  ol.evlist .evt { color: var(--muted); display: inline-block; min-width: 70px; }
+  .anim .ev { opacity: 0; transition: opacity .25s; }
+  .anim .ev.on { opacity: 1; }
+  .anim .playhead { stroke: var(--accent); stroke-width: 2; }
+  .anim .axis text { font: 10.5px var(--mono); fill: var(--muted); }
+  .anim .axis line { stroke: var(--line); }
+  .crashdots svg { display: block; width: 100%; height: auto; }
+  .crashdots .t1 { font: 12px var(--mono); fill: var(--fg); }
+  .crashdots .axis text { font: 10.5px var(--mono); fill: var(--muted); }
+  .crashdots .axis line { stroke: var(--line); }
+  .cd { stroke: var(--card); stroke-width: 1; opacity: .85; }
+  .cd.l { fill: var(--accent); } .cd.f { fill: var(--c1); }
+  .cd.tr { stroke: var(--fg); stroke-width: 1.6; opacity: 1; }
   /* ---------- systems (section 2) ---------- */
   .simbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 2px 4px 8px; }
   .simstat { font: 12px var(--mono); color: var(--muted); }
@@ -256,6 +286,9 @@
   .chips button:disabled { opacity: .5; cursor: default; }
   .sstat { font: 12.5px/1.5 var(--mono); color: var(--muted); margin: 0 6px 6px; }
   .sstat b { color: var(--fg); }
+  .sstat p { margin: 6px 0 0; } .sstat .k { color: var(--muted); }
+  .sstat .work { padding: 0; } .sstat .work .hr { font: 12.5px var(--mono); grid-template-columns: 150px minmax(0, 1fr) 76px; }
+  @media (max-width: 560px) { .sstat .work .hr { grid-template-columns: 112px minmax(0, 1fr) 64px; } }
   ol.hits { list-style: none; margin: 0; padding: 0 4px 4px; max-height: 430px; overflow-y: auto; }
   ol.hits li { padding: 9px 2px; border-top: 1px solid var(--line); }
   ol.hits .ht { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; font-weight: 600; }
@@ -435,8 +468,10 @@
       <p>A controller tracks brokers through heartbeats. When the leader stops, the controller waits for its session to expire, then makes an in-sync
         follower the new leader and raises the <b>leader epoch</b>. When the old leader comes back, it uses the epoch to find where its log
         diverged, truncates the records that were never committed, and catches up as a follower. Consumer groups, offset commits and retention are built on top.</p>
-      <p>In the failover test, the cluster accepted writes again about <b>1.1 s</b> after the leader was killed (1 s session timeout, 5 trials), and none
-        of the 505 acknowledged records was lost <span class="cite">[<a href="#ref-dlog">distributed-log</a>]</span>.</p>
+      <p>To test it, I killed a broker <b>150 times</b> (100 leaders, 50 followers) while four producers kept writing with <code>acks=all</code>.
+        All <b>471,555</b> acknowledged writes survived, writes resumed a median <b>1.05 s</b> after each leader crash (most of it the 1 s session timeout),
+        and at the end the three replicas' log files were byte-identical. A shorter version of this test runs on every push
+        <span class="cite">[<a href="#ref-dlog">distributed-log</a>]</span>.</p>
       </div>
       <div class="rfigs">
       <figure id="fig-log">
@@ -453,12 +488,30 @@
           committed; outlined cells are written on some brokers but not yet on all in-sync replicas. The number in each cell is the leader epoch it was written in. Kill the leader to watch the election, then restart it to
           watch it truncate its uncommitted records and catch up.</figcaption>
       </figure>
+      <figure id="fig-crash">
+        <div class="plot">
+          <p class="crashsum" id="crashSum"></p>
+          <div class="simbar"><div class="seg" id="crashSeg"></div><button type="button" class="btn ghost" id="crashPlay">Replay</button></div>
+          <div class="anim scrollx"><div id="crashTl"></div></div>
+          <p class="swipe">swipe to see the whole figure →</p>
+          <ol class="evlist" id="crashEvents"></ol>
+          <div class="hg"><div class="ht" style="margin:10px 6px 0">every crash: time from the kill until writes were acknowledged again</div></div>
+          <div class="dots crashdots anim scrollx" id="crashDots"></div>
+          <div class="tip" id="crashTip"></div>
+        </div>
+        <figcaption><b>Figure S2.</b> Not a simulation: a recorded run of the real cluster (three broker processes and a controller on one laptop) while
+          four producers wrote with <code>acks=all</code>. Each crash is a <code>SIGKILL</code>. The top panel counts acknowledged writes per 50 ms; the rows show
+          each broker's role as the controller reported it. Writes stop for about one session timeout (1 s) and resume once a new leader is elected or the dead
+          follower is dropped from the ISR. Below, every crash in the run; ringed dots are crashes after which the restarted broker truncated uncommitted records.
+          70 records were written twice: a producer retried a write whose first attempt had committed but whose reply was lost. There is no idempotent
+          producer, so delivery is at-least-once.</figcaption>
+      </figure>
       <figure id="fig-tput">
         <div class="plot">
           <div class="legend" id="tputLegend"></div>
           <div class="dots" id="tputPlot"></div>
         </div>
-        <figcaption><b>Figure S2.</b> Measured throughput for 1 KB messages (3 brokers, 3 partitions, replication factor 3, 8 producers, all on one laptop
+        <figcaption><b>Figure S3.</b> Measured throughput for 1 KB messages (3 brokers, 3 partitions, replication factor 3, 8 producers, all on one laptop
           over loopback, log scale). With <code>acks=all</code> and an fsync every 100 ms the log sustained 232,000 messages per second, about 238 MB/s.
           Forcing an fsync before every acknowledgement costs about 40×, because macOS's full fsync waits for the drive itself.</figcaption>
       </figure>
@@ -485,10 +538,10 @@
             <button type="button" class="btn" id="sload">Load the engine (4 MB)</button>
           </div>
           <div class="chips" id="schips"></div>
-          <p class="sstat" id="sstat">The Go engine and a prebuilt index download only when you press the button.</p>
+          <div class="sstat" id="sstat">The Go engine and a prebuilt index download only when you press the button.</div>
           <ol class="hits" id="shits"></ol>
         </div>
-        <figcaption><b>Figure S3.</b> The real engine, compiled to WebAssembly, searching the lead paragraphs of 10,000 Wikipedia articles in your browser.
+        <figcaption><b>Figure S4.</b> The real engine, compiled to WebAssembly, searching the lead paragraphs of 10,000 Wikipedia articles in your browser.
           Every query runs twice, with WAND and scoring every match, so you can compare the work done. Timings are from your device; browsers round
           timers, so very small values are approximate. Article text from Wikipedia, CC BY-SA 4.0.</figcaption>
       </figure>
@@ -503,7 +556,7 @@
           <p class="swipe">swipe to see the whole figure →</p>
           <p class="simlog" id="wandMsg" aria-live="polite"></p>
         </div>
-        <figcaption><b>Figure S4.</b> WAND on a toy query, top 3. Each row is a term's posting list; the number at the left is the most that term can add to
+        <figcaption><b>Figure S5.</b> WAND on a toy query, top 3. Each row is a term's posting list; the number at the left is the most that term can add to
           any document's score. Green postings were scored, dashed ones were skipped, and outlined ones are not reached yet. Once the third-best score θ is high enough, documents that only match <i>the</i> cannot qualify and are skipped
           without being scored. The engine applies the same test per block of 128 postings (block-max WAND).</figcaption>
       </figure>
@@ -511,7 +564,7 @@
         <div class="plot">
           <div class="hbars" id="qbench"></div>
         </div>
-        <figcaption><b>Figure S5.</b> 500 multi-term OR queries over 156,289 Wikipedia articles, top 10, one thread. Both modes return identical results.</figcaption>
+        <figcaption><b>Figure S6.</b> 500 multi-term OR queries over 156,289 Wikipedia articles, top 10, one thread. Both modes return identical results.</figcaption>
       </figure>
       </div>
     </div>
@@ -683,7 +736,8 @@
 
 <script src="assets/paper-data.js"></script>
 <script src="assets/research.js" defer></script>
-<script src="assets/systems.js?v=10" defer></script>
+<script src="assets/chaos-data.js?v=2" defer></script>
+<script src="assets/systems.js?v=15" defer></script>
 <script>
 document.getElementById("yr").textContent = new Date().getFullYear();
 var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
