@@ -4,191 +4,717 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mourya Reddy</title>
-<meta name="description" content="Interactive apps built from modern model architectures, plus selected projects.">
+<meta name="description" content="Mourya Reddy: language-model systems built and measured on one laptop. RL for reasoning, scaling laws, GPU kernels, distributed systems.">
 <link rel="stylesheet" href="assets/site.css">
 <script src="assets/theme.js"></script>
 <style>
-  header.hero h1 { font-size: 44px; margin: 0 0 4px; }
-  header.hero .eq { font-family: var(--serif); font-style: italic; color: var(--muted); margin: 0 0 20px; }
-  header.hero .role { font: 14px var(--mono); color: var(--muted); margin-bottom: 20px; }
-  nav.links { display: flex; flex-wrap: wrap; gap: 8px 18px; font: 14px var(--mono); }
-  section { margin-top: 56px; }
-  section > h2 { font-size: 26px; margin: 0 0 4px; }
-  section > .sub { color: var(--muted); margin: 0 0 20px; font-size: 15px; }
-  .apps { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
-  .app {
-    display: block; background: var(--card); border: 1px solid var(--line); border-radius: 12px;
-    padding: 16px; color: var(--fg); transition: border-color .15s, transform .15s;
-  }
-  .app:hover { text-decoration: none; border-color: var(--accent); transform: translateY(-2px); }
-  .app canvas { width: 100%; height: 110px; border-radius: 8px; background: var(--bg); margin-bottom: 12px; }
-  .app h3 { margin: 0 0 4px; font-size: 20px; }
-  .app p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
-  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
-  .tag { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; }
-  .repos { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
-  .repo {
-    display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 12px;
-    padding: 16px; color: var(--fg); transition: border-color .15s, transform .15s;
-  }
-  .repo:hover { text-decoration: none; border-color: var(--accent); transform: translateY(-2px); }
-  .repo .rn { font: 600 14px var(--mono); color: var(--accent); overflow-wrap: anywhere; display: flex; gap: 8px; align-items: center; }
-  .repo .rn::before { content: ""; width: 14px; height: 14px; flex: none; opacity: .7; background: currentColor;
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.71 1.71.75.75 0 0 1-1.06 1.06A2.49 2.49 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.71A2.49 2.49 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.25.25 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z'/%3E%3C/svg%3E") center / contain no-repeat;
-            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.71 1.71.75.75 0 0 1-1.06 1.06A2.49 2.49 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.71A2.49 2.49 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.25.25 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z'/%3E%3C/svg%3E") center / contain no-repeat; }
-  .repo p { margin: 8px 0 12px; color: var(--muted); font-size: 14px; flex: 1; }
-  .repo .rm { display: flex; flex-wrap: wrap; gap: 14px; font: 12px var(--mono); color: var(--muted); }
-  .repo .rm i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
-  ul.list { list-style: none; margin: 0; padding: 0; }
-  ul.list li { padding: 14px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; }
+  /* ---------- paper layout ---------- */
+  .wrap { max-width: 780px; }
+  .paper { font-family: var(--serif); font-size: 18px; line-height: 1.6; }
+  .paper p { margin: 0 0 14px; }
+  header.front { text-align: center; margin-bottom: 24px; }
+  header.front h1 { font-size: 46px; margin: 0 0 10px; }
+  header.front .role { font-size: 19px; margin: 0 auto 6px; max-width: 46ch; text-wrap: balance; }
+  header.front .affil { font-size: 15px; color: var(--muted); margin: 0 0 14px; font-style: italic; }
+  header.front .contact { font: 14px var(--mono); display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 20px; }
+  header.front .sub { font: 12px var(--mono); color: var(--muted); margin: 18px auto 0; max-width: 60ch; }
+  .about { margin: 28px auto 8px; max-width: 64ch; font-size: 17px; }
+  .about h2 { font-size: 15px; text-align: center; font-weight: 600; margin: 0 0 6px; letter-spacing: .04em; }
+  .keywords { font-size: 14.5px; color: var(--muted); }
+  .keywords b { color: var(--fg); font-weight: 600; }
+  nav.toc { font: 13px var(--mono); display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin: 18px 0 0; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  nav.toc a { color: var(--muted); }
+  nav.toc a:hover { color: var(--accent); }
+  .paper section { margin-top: 48px; }
+  .paper h2 { font-size: 25px; margin: 0 0 12px; }
+  .paper h2 .n { color: var(--muted); margin-right: 12px; font-variant-numeric: tabular-nums; }
+  .paper h3 { font-size: 19px; margin: 24px 0 8px; font-style: italic; }
+  .cite { font: 13px var(--mono); }
+  .paper ul.contrib { margin: 0 0 14px; padding-left: 22px; }
+  .paper ul.contrib li { margin-bottom: 6px; }
+
+  /* research list */
+  ul.list { list-style: none; margin: 0; padding: 0; font-family: var(--sans); }
+  ul.list li { padding: 12px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; }
   ul.list li:last-child { border-bottom: 1px solid var(--line); }
-  ul.list .t { font-weight: 600; }
-  ul.list .d { grid-column: 1 / -1; color: var(--muted); font-size: 14px; }
+  ul.list .t { font-weight: 600; font-size: 16px; }
+  ul.list .d { grid-column: 1 / -1; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
   ul.list .m { font: 12px var(--mono); color: var(--muted); white-space: nowrap; }
-  .app.feature { border-color: var(--accent); }
-  .app.feature canvas { height: 140px; }
-  .app.feature h3 { font-size: 24px; }
+
+  /* figures and tables */
+  figure { margin: 26px 0 28px; font-family: var(--sans); }
+  figure .plot { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 8px 4px; }
+  figure svg { display: block; width: 100%; height: auto; overflow: visible; }
+  figcaption { font-family: var(--serif); font-size: 15px; color: var(--muted); margin-top: 10px; line-height: 1.5; }
+  figcaption b { color: var(--fg); font-weight: 600; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font: 12px var(--mono); color: var(--muted); margin: 2px 6px 6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+  .legend i.dot { width: 9px; height: 9px; border-radius: 50%; }
+  .axis text { font: 11px var(--mono); fill: var(--muted); }
+  .axis line, .axis path { stroke: var(--line); }
+  .grid line { stroke: var(--line); stroke-opacity: .7; }
+  .tip { position: absolute; pointer-events: none; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font: 12px/1.45 var(--mono); color: var(--fg); box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap; z-index: 2; display: none; }
+  .tip .k { color: var(--muted); }
+  .tip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .hint { font: 12px var(--mono); color: var(--muted); margin: 6px 6px 2px; }
+  /* Chart series in dark mode: same hues, one step darker so they sit in a validated lightness band. */
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) figure { --accent: #d07548; --c1: #5893cd; --c3: #4fa871; --c4: #a374cc; } }
+  :root[data-theme="dark"] figure { --accent: #d07548; --c1: #5893cd; --c3: #4fa871; --c4: #a374cc; }
+
+  table.booktabs { width: 100%; border-collapse: collapse; font: 14px var(--sans); font-variant-numeric: tabular-nums; margin: 4px 0; }
+  table.booktabs caption { caption-side: top; text-align: left; font-family: var(--serif); font-size: 15px; color: var(--muted); padding-bottom: 8px; }
+  table.booktabs caption b { color: var(--fg); }
+  table.booktabs th, table.booktabs td { padding: 6px 10px; text-align: right; }
+  table.booktabs th:first-child, table.booktabs td:first-child { text-align: left; }
+  table.booktabs thead th { border-top: 2px solid var(--fg); border-bottom: 1px solid var(--fg); font-weight: 600; }
+  table.booktabs tbody tr:last-child td { border-bottom: 2px solid var(--fg); }
+  table.booktabs tr.best td { font-weight: 700; }
+  .tablewrap { overflow-x: auto; }
+
+  /* rollout viewer */
+  .viewer { margin-top: 10px; border-top: 1px solid var(--line); padding: 10px 6px 6px; }
+  .viewer .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
+  .viewer .lbl { font: 12px var(--mono); color: var(--muted); }
+  .seg { flex-wrap: wrap; }
+  .seg button { min-width: 34px; }
+  .viewer .q { font-size: 14.5px; margin: 0 0 6px; }
+  .viewer .gt { font: 12px var(--mono); color: var(--muted); }
+  .resp { font: 12.5px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 6px 0 0; max-height: 220px; overflow-y: auto; }
+  .resp .tag { color: var(--muted); opacity: .75; }
+  .resp .ans { color: var(--fg); font-weight: 700; }
+  .badge { font: 12px var(--mono); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); }
+  .badge.ok { border-color: var(--c3); color: var(--c3); }
+  .badge.no { color: var(--muted); }
+  .pager button { font: 13px var(--mono); background: none; border: 1px solid var(--line); color: var(--fg); border-radius: 6px; padding: 2px 9px; cursor: pointer; }
+  .pager button:hover { border-color: var(--muted); }
+
+  /* app cards (section 6) */
+  .apps { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; font-family: var(--sans); }
+  .app { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; color: var(--fg); transition: border-color .15s, transform .15s; }
+  .app:hover { text-decoration: none; border-color: var(--accent); transform: translateY(-2px); }
+  .app canvas { width: 100%; height: 100px; border-radius: 8px; background: var(--bg); margin-bottom: 12px; }
+  .app h3 { margin: 0 0 4px; font-size: 19px; font-style: normal; }
+  .app p { margin: 0 0 10px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .app.feature { border-color: var(--accent); margin-bottom: 14px; }
+  .app.feature canvas { height: 130px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tags .tg { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; }
+
+  /* references */
+  ol.refs { font: 14.5px/1.5 var(--sans); padding-left: 0; list-style: none; counter-reset: ref; margin: 0; }
+  ol.refs li { counter-increment: ref; display: grid; grid-template-columns: 38px 1fr; padding: 6px 0; }
+  ol.refs li::before { content: "[" counter(ref) "]"; font: 13px var(--mono); color: var(--muted); padding-top: 1px; }
+  ol.refs .rn { font-weight: 600; }
+  ol.refs .rd { color: var(--muted); }
+  ol.refs .rm { font: 12px var(--mono); color: var(--muted); }
+
   .visits { font: 12px var(--mono); color: var(--muted); margin-top: 6px; }
-  .skills { display: flex; flex-wrap: wrap; gap: 6px; }
-  .skills .tag { font-size: 12px; padding: 4px 10px; color: var(--fg); }
-  @media (max-width: 520px) { header.hero h1 { font-size: 34px; } ul.list li { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) {
+    .paper { font-size: 17px; }
+    header.front h1 { font-size: 36px; }
+    ul.list li { grid-template-columns: 1fr; }
+  }
+
+  /* ---------- polish: progress bar, header, stat tiles, reveal ---------- */
+  #progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--accent), var(--c1)); transform: scaleX(0); transform-origin: 0 50%; z-index: 10; }
+  header.front { position: relative; padding-top: 8px; }
+  header.front::before { content: ""; position: absolute; inset: -40px 0 auto; height: 260px; z-index: -1; pointer-events: none;
+    background: radial-gradient(closest-side, color-mix(in oklab, var(--accent) 14%, transparent), transparent), radial-gradient(closest-side at 70% 60%, color-mix(in oklab, var(--c1) 12%, transparent), transparent); filter: blur(6px); }
+  #tagline { position: relative; cursor: default; }
+  #tagline .w { transition: color .25s, background-color .25s; border-radius: 4px; padding: 0 1px; }
+  #tagline.active .w { color: color-mix(in oklab, var(--fg) calc(30% + var(--a, 0) * 70%), var(--muted)); background: color-mix(in oklab, var(--accent) calc(var(--a, 0) * 22%), transparent); }
+  #tagline .w.q { color: var(--accent); }
+  #tagline svg.attn { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  #tagline svg.attn path { fill: none; stroke: var(--accent); stroke-linecap: round; }
+  .attn-hint { font: 11px var(--mono); color: var(--muted); margin: 0 0 12px; opacity: .8; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 30px 0 6px; font-family: var(--sans); }
+  .stat-tile { display: flex; flex-direction: column; gap: 4px; padding: 14px 14px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--muted); font-size: 13px; line-height: 1.4; transition: border-color .2s, transform .2s; }
+  .stat-tile:hover { text-decoration: none; border-color: var(--accent); transform: translateY(-2px); }
+  .stat-tile b { font: 600 30px/1 var(--serif); color: var(--fg); font-variant-numeric: tabular-nums; }
+  @media (max-width: 680px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  .reveal { opacity: 0; transform: translateY(14px); transition: opacity .7s ease, transform .7s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
+
+  /* ---------- research cards ---------- */
+  .rcard { margin: 22px 0 34px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .rcard.compact { padding-bottom: 4px; }
+  .rtag { font: 11.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+  .paper .rcard h3 { font-style: normal; font-size: 23px; margin: 0 0 10px; }
+  html, body { overflow-x: clip; }
+  .scrollx { overflow-x: auto; }
+  .swipe { display: none; font: 11px var(--mono); color: var(--muted); margin: 4px 6px 0; }
+  @media (max-width: 640px) { .swipe { display: block; } }
+  .anim svg { display: block; width: 100%; min-width: 560px; height: auto; }
+  .anim .nd rect, .anim .funnel path { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+  .anim .nd.src rect { stroke: var(--accent); }
+  .anim .nd.out rect, .anim .nd.fuse rect { stroke: var(--c3); }
+  .anim .nd.chip rect { fill: var(--card); }
+  .anim .t1 { font: 12px var(--mono); fill: var(--fg); }
+  .anim .t2 { font: 10.5px var(--mono); fill: var(--muted); }
+  .anim .num { font-weight: 700; }
+  .anim .wire { fill: none; stroke: var(--line); stroke-width: 1.4; }
+  .anim .loop { fill: none; stroke: var(--accent); stroke-width: 1.3; stroke-dasharray: 4 4; }
+  .anim .arrhead { fill: var(--accent); }
+  .anim .dot { stroke: var(--card); stroke-width: 1; }
+  .anim .dot.q0 { fill: var(--accent); } .anim .dot.q1 { fill: var(--c1); } .anim .dot.q2 { fill: var(--c3); } .anim .dot.q3 { fill: var(--c4); }
+  .anim .dot.loopdot { fill: var(--accent); }
+  .anim .frame rect { fill: var(--card); stroke: var(--muted); stroke-width: 1; }
+  .anim .frame .fig { fill: var(--accent); } .anim .frame .figl { stroke: var(--accent); stroke-width: 2; } .anim .frame .ground { stroke: var(--line); }
+  .anim .cube .front { fill: color-mix(in oklab, var(--accent) 22%, var(--card)); stroke: var(--accent); }
+  .anim .cube .top { fill: color-mix(in oklab, var(--accent) 35%, var(--card)); stroke: var(--accent); }
+  .anim .cube .side { fill: color-mix(in oklab, var(--accent) 12%, var(--card)); stroke: var(--accent); }
+  .anim .br { fill: var(--muted); font-size: 11px; }
+  .anim .tok { fill: color-mix(in oklab, var(--c3) 25%, var(--card)); stroke: var(--c3); }
+  .anim .tarcs path { fill: none; stroke: var(--c3); stroke-width: 1.4; opacity: 0; }
+  .anim .outlabel { fill: var(--accent); font-weight: 700; }
+  .playing .anim .tok { animation: tokpulse 2.4s ease-in-out infinite; }
+  .playing .anim .tarcs path { animation: arcfade 3.6s ease-in-out infinite; }
+  .playing .anim .frame.f0 { animation: framebob 2.4s ease-in-out infinite; }
+  @keyframes tokpulse { 0%, 100% { fill: color-mix(in oklab, var(--c3) 20%, var(--card)); } 45% { fill: var(--c3); } }
+  @keyframes arcfade { 0%, 100% { opacity: 0; } 40%, 60% { opacity: .85; } }
+  @keyframes framebob { 0%, 100% { transform: translate(14px, 78px); } 50% { transform: translate(14px, 74px); } }
+
+  /* VQA figure */
+  .vq { font-family: var(--serif); font-size: 16px; margin: 2px 4px 10px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+  .vwrap { position: relative; margin: 12px 0 6px; }
+  .vrow { display: grid; grid-template-columns: 20px minmax(0, 1.25fr) minmax(90px, 1fr) 42px; gap: 10px; align-items: center; padding: 3px 4px; font-size: 13.5px; border-radius: 6px; }
+  .vrow .rk { font: 11px var(--mono); color: var(--muted); text-align: right; }
+  .vrow .ans { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vrow .sc { font: 12px var(--mono); color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+  .vrow .track { height: 10px; position: relative; }
+  .vrow .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 0 4px 4px 0; background: var(--c1); transition: width .6s cubic-bezier(.2,.8,.2,1); }
+  .vrow.top .fill { background: var(--accent); }
+  .vrow.top .sc { color: var(--fg); font-weight: 700; }
+  .vlines { position: absolute; top: 0; bottom: 0; pointer-events: none; }
+  .vl { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px dashed; transition: left .6s cubic-bezier(.2,.8,.2,1); }
+  .vl.mean { border-color: var(--fg); } .vl.best { border-color: var(--accent); }
+  .vsum { display: flex; flex-wrap: wrap; gap: 4px 20px; font: 12.5px var(--mono); color: var(--muted); margin: 6px 4px; }
+  .vsum b { color: var(--fg); }
+  .vsum i { display: inline-block; width: 14px; border-top: 2px dashed; margin-right: 6px; vertical-align: middle; }
+  .vsum i.mean { border-color: var(--fg); } .vsum i.best { border-color: var(--accent); }
+  @media (max-width: 560px) { .vrow { grid-template-columns: 16px minmax(0, 1fr) 70px 38px; font-size: 12.5px; gap: 6px; } }
+
+  /* RAG scatter */
+  .sdot { fill: color-mix(in oklab, var(--c1) 55%, var(--card)); stroke: var(--c1); stroke-width: 1.2; }
+  .sdot.best { fill: color-mix(in oklab, var(--c3) 55%, var(--card)); stroke: var(--c3); }
+  .sdot.hy { fill: color-mix(in oklab, var(--accent) 55%, var(--card)); stroke: var(--accent); }
+  .slab { font: 11px var(--mono); fill: var(--fg); }
 </style>
 </head>
 <body>
+<div id="progress" aria-hidden="true"></div>
 <div class="wrap">
   <div class="topbar">
     <span class="eyebrow">portfolio</span>
     <button class="theme-btn" type="button">dark</button>
   </div>
 
-  <header class="hero">
+<article class="paper">
+  <header class="front">
     <h1>Mourya Reddy</h1>
-    <p class="eq">softmax(QKᵀ / √d) · V</p>
-    <p class="lede">
-      I build and study deep learning systems, from attention variants and optimizers to
-      reinforcement learning for language models. Below are small apps that turn those ideas
-      into things you can play with, plus the projects I've shipped.
-    </p>
-    <nav class="links">
-      <a href="#research">research</a>
-      <a href="#featured">featured</a>
-      <a href="#coursework">coursework</a>
-      <a href="#apps">apps</a>
-      <a href="#projects">projects</a>
-      <a href="https://github.com/MouryaReddy5">github</a>
-    </nav>
+    <p class="role" id="tagline">I build and measure language-model systems: RL for reasoning, scaling laws, GPU kernels and distributed systems.</p>
+    <p class="attn-hint">hover a word to see a (toy) attention pattern</p>
+    <p class="affil">B.Tech, Computer Science and Engineering, NIT Warangal (2020–2024)</p>
+    <div class="contact">
+      <a href="https://github.com/MouryaReddy5">GitHub</a>
+      <a href="#research">Research</a>
+      <a href="#artifacts">Live demos</a>
+    </div>
+    <p class="sub">Selected work, written up as a paper: every figure below is built from real results and is interactive.</p>
   </header>
 
+  <div class="stats reveal">
+    <a class="stat-tile" href="#grpo"><b><span data-count="45" data-from="12" data-suffix="%">45%</span></b><span>GSM8K accuracy of a 0.5B model after RL, up from 12%</span></a>
+    <a class="stat-tile" href="#kernels"><b><span data-count="4" data-suffix="×">4×</span></b><span>longer attention sequences with my Metal FlashAttention-2 kernels</span></a>
+    <a class="stat-tile" href="#scaling"><b><span data-count="28">28</span></b><span>models in a scaling-law study that predicted a held-out run</span></a>
+    <a class="stat-tile" href="#research"><b><span data-count="2">2</span></b><span>NIST TREC 2026 tracks: video QA and retrieval for RAG</span></a>
+  </div>
+
+  <div class="about">
+    <h2>About</h2>
+    <p>I like building things from first principles and then measuring them honestly. Recently I trained a 0.5B-parameter language model
+      with reinforcement learning (GRPO) and took its GSM8K maths accuracy from <b>12.1% to 45.3%</b> (§2); ran a 28-model scaling-law study
+      that predicted a larger training run's loss before I ran it (§3); wrote FlashAttention-2 as Metal GPU kernels that handle sequences
+      <b>4× longer</b> than the baselines can fit (§4); and built a Raft-replicated, sharded key-value store in Go (§5).
+      I'm also working on video question answering and retrieval-augmented generation for NIST TREC, and I have a paper under review at CVPR 2027 (§1).</p>
+    <p class="keywords"><b>Interests:</b> reinforcement learning for LLMs · scaling laws · GPU kernels · distributed training · video understanding</p>
+  </div>
+
+  <nav class="toc" aria-label="Contents">
+    <a href="#research">1 Research</a>
+    <a href="#grpo">2 RL for reasoning</a>
+    <a href="#scaling">3 Scaling laws</a>
+    <a href="#kernels">4 Kernels &amp; training</a>
+    <a href="#raft">5 Distributed systems</a>
+    <a href="#artifacts">6 Interactive artifacts</a>
+    <a href="#refs">References</a>
+  </nav>
+
+  <!-- 1 -->
   <section id="research">
-    <h2>Research</h2>
-    <p class="sub">Shared tasks, papers and thesis work.</p>
-    <ul class="list">
-      <li><span class="t">TREC Video Question Answering (VQA)</span><span class="m">TREC 2026</span>
-        <span class="d">NIST TREC track on answering natural-language questions about video content.</span></li>
-      <li><span class="t">TREC Retrieval-Augmented Generation (RAG)</span><span class="m">TREC</span>
-        <span class="d">NIST TREC track on retrieving supporting passages and generating grounded, cited answers.</span></li>
-      <li><span class="t">Paper under review at CVPR 2027</span><span class="m">under review</span>
-        <span class="d">Details withheld during anonymous review.</span></li>
-      <li><span class="t"><a href="https://github.com/MouryaReddy5/Parallel-CNN-Transformer-Video-Activity-Recognition">Undergraduate thesis: Parallel CNN–Transformer for Video Activity Recognition</a></span><span class="m">2024</span>
-        <span class="d">B.Tech thesis, NIT Warangal. A two-stream architecture combining parallel 3D CNNs with Transformer-based spatio-temporal tokens, evaluated on UCF datasets.</span></li>
-    </ul>
+    <h2><span class="n">1</span>Research</h2>
+    <p>Short, high-level versions of my research papers, each with one figure you can play with.</p>
+
+    <div class="rcard reveal" id="r-vqa">
+      <div class="rtag">TRECVID 2026 · Video Question Answering</div>
+      <h3>What should fill the other nine answers?</h3>
+      <p>The task asks for ten ranked answers to every question about a video. Our system uses 7B vision-language models (with an
+        audio-visual model for questions about sound), picks the answer its candidates agree on most, and fills the remaining slots with
+        rewordings that keep every content word. The larger finding concerns the scoring itself: averaging over ten answers and taking the best
+        of ten reward opposite strategies, and scores can rise with no better understanding of the video. Adding a trailing full stop alone raised
+        the score by about 0.06. The paper recommends scoring the top answer first.</p>
+      <figure id="fig-vqa">
+        <div class="plot">
+          <p class="vq"><i>“Where does the man rest his head?”</i> <span class="hint" style="margin:0">one test question, official per-answer score (METEOR)</span></p>
+          <div class="seg" id="vqaSeg"><button type="button" data-k="para" class="on">paraphrases</button><button type="button" data-k="varied">varied answers</button><button type="button" data-k="copies">near-copies</button></div>
+          <div class="vwrap">
+            <div class="vrows" id="vqaRows"></div>
+            <div class="vlines" aria-hidden="true"><span class="vl mean" id="vqaMean"></span><span class="vl best" id="vqaBest"></span></div>
+          </div>
+          <div class="vsum"><span><i class="mean"></i>average of 10: <b id="vqaMeanV"></b></span><span><i class="best"></i>best of 10: <b id="vqaBestV"></b></span></div>
+          <div class="hint" id="vqaNote"></div>
+        </div>
+        <figcaption><b>Figure R1.</b> Three ways to fill a ten-answer list for the same question. Which list “wins” depends on the measure:
+          near-copies keep the average high, while varied answers find a better hypothesis. On the earlier test set, how the slots were filled
+          accounted for most of the system's gain, about five times more than fine-tuning and audio combined.</figcaption>
+      </figure>
+    </div>
+
+    <div class="rcard reveal" id="r-rag">
+      <div class="rtag">TREC RAG 2026 · Retrieval</div>
+      <h3>Finding evidence that covers the whole question</h3>
+      <p>A long, multi-part question can be answered by a ranked list full of relevant documents that all support the same fact. The pipeline
+        splits each question into facet queries and a hypothetical answer passage, fuses their keyword searches, refines the candidates with
+        a cascade of dense, pointwise and listwise rerankers, and lets a language model decide how many documents to return. A second,
+        iterative pipeline reads the top evidence, spots what is still missing, and searches again.</p>
+      <figure id="fig-rag">
+        <div class="plot"><div class="scrollx"><div class="anim" id="ragPipe"></div></div><div class="swipe">swipe sideways to see the whole pipeline →</div></div>
+        <figcaption><b>Figure R2.</b> The retrieval pipeline. Coloured dots are candidate documents from each query; the dashed loop is the
+          evidence check used by the iterative run.</figcaption>
+      </figure>
+      <figure id="fig-rag2">
+        <div class="plot"><div class="chart" id="ragScatter"></div></div>
+        <figcaption><b>Figure R3.</b> Eight submitted runs; dot size is how many documents each returns. The most precise run is not the one
+          that covers the most facts: the iterative run returns about three times as many documents and covers far more of the facts a complete
+          answer needs. Precision is over 82 questions; facts covered over the 25 with fact-level judgments.</figcaption>
+      </figure>
+    </div>
+
+    <div class="rcard reveal" id="r-thesis">
+      <div class="rtag">B.Tech thesis, NIT Warangal, 2024 · Video action recognition</div>
+      <h3>Two views of a video: convolution and attention, in parallel</h3>
+      <p>A video model with two branches reading the same clip: a (2+1)D convolutional network for local appearance and motion, and a
+        Transformer over spatio-temporal “tubelet” tokens that can relate distant frames. Their features are joined and classified.
+        Evaluated on UCF11, UCF50, UCF101 and UCF-Crime. <a href="https://github.com/MouryaReddy5/Parallel-CNN-Transformer-Video-Activity-Recognition">Code →</a></p>
+      <figure id="fig-thesis">
+        <div class="plot"><div class="scrollx"><div class="anim" id="thesisAnim"></div></div><div class="swipe">swipe sideways to see the whole model →</div></div>
+        <figcaption><b>Figure R4.</b> The two-branch architecture. The convolutional branch processes the clip as a volume; the attention branch
+          cuts it into tubelets, turns them into tokens and lets every token attend to every other.</figcaption>
+      </figure>
+    </div>
+
+    <div class="rcard compact reveal">
+      <div class="rtag">CVPR 2027 · under review</div>
+      <h3>A paper on video understanding</h3>
+      <p>Under double-blind review. A summary will appear here after the review period.</p>
+    </div>
   </section>
 
-  <section id="education">
-    <h2>Education</h2>
-    <ul class="list">
-      <li><span class="t">National Institute of Technology, Warangal</span><span class="m">2020 – 2024</span>
-        <span class="d">B.Tech, Computer Science and Engineering</span></li>
-    </ul>
+  <!-- 2 -->
+  <section id="grpo">
+    <h2><span class="n">2</span>Teaching a small model to reason with GRPO</h2>
+    <p>Following Stanford CS336 Assignment 5, I fine-tuned Qwen2.5-0.5B on GSM8K grade-school maths, first with supervised fine-tuning (SFT)
+      and separately with Group Relative Policy Optimization (GRPO). Each GRPO step samples 8 answers to each of 16 questions, rewards an answer only
+      if its final number is exact, and pushes the model towards answers that beat their own group's average.
+      Everything ran on one MacBook: LoRA rank 64 for training, and MLX for fast sampling on the laptop's GPU <span class="cite">[<a href="#ref-cs336">CS336</a>]</span>.</p>
+
+    <figure id="fig1">
+      <div class="plot">
+        <div class="legend"><span><i style="background:var(--c1)"></i>training reward (128 samples per step)</span><span><i class="dot" style="background:var(--accent)"></i>validation accuracy (200 questions)</span></div>
+        <div class="chart" data-chart="grpo"></div>
+        <div class="viewer">
+          <div class="row"><span class="lbl">what the model wrote at step</span><div class="seg" id="stepSeg"></div></div>
+          <div class="row"><span class="badge" id="rBadge"></span><span class="pager"><button type="button" id="prevS" aria-label="previous sample">‹</button> <span class="lbl" id="sIdx"></span> <button type="button" id="nextS" aria-label="next sample">›</button></span></div>
+          <p class="q" id="rQ"></p>
+          <div class="gt" id="rGT"></div>
+          <div class="resp" id="rResp"></div>
+        </div>
+      </div>
+      <figcaption><b>Figure 1.</b> GRPO training of Qwen2.5-0.5B over 100 steps (2.4 hours). Hover over the curve, or pick a step, to read real samples
+        the model produced at that point in training (four were logged every ten steps). At step 1 only about one answer in five is well-formed, and almost none is right; by step 41 it
+        writes one short reasoning step per line and finishes with a number. Validation questions turned out easier than the test set for every model,
+        including the untrained one, so the numbers to quote are the test results in Table 1.</figcaption>
+    </figure>
+
+    <div class="tablewrap">
+    <table class="booktabs">
+      <caption><b>Table 1.</b> GSM8K test set (1,319 questions), exact-answer accuracy.</caption>
+      <thead><tr><th>Model</th><th>Accuracy</th><th>Well-formed answers</th><th>Mean tokens</th></tr></thead>
+      <tbody>
+        <tr><td>Base, zero-shot (R1 prompt)</td><td>12.1%</td><td>59.0%</td><td>210</td></tr>
+        <tr><td>Base, 4-shot</td><td>32.5%</td><td>92.7%</td><td>111</td></tr>
+        <tr><td>SFT on GSM8K solutions</td><td>36.2%</td><td>97.7%</td><td>108</td></tr>
+        <tr class="best"><td>GRPO (100 steps)</td><td>45.3%</td><td>98.0%</td><td>175</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <figure id="fig2">
+      <div class="plot" style="padding:12px">
+        <p class="q" style="font-family:var(--serif);font-size:16px;margin:0 0 4px"><i>“How many girls are in the school if 40% of a school population is made up of 240 boys?”</i></p>
+        <div class="gt" style="font:12px var(--mono);color:var(--muted);margin-bottom:10px">GSM8K test question 1107 · correct answer: 360</div>
+        <div class="seg" id="cmpSeg"><button type="button" data-k="base" class="on">base model</button><button type="button" data-k="sft">after SFT</button><button type="button" data-k="grpo">after GRPO</button></div>
+        <div class="resp" id="cmpResp" style="max-height:none"></div>
+        <div class="hint" id="cmpNote"></div>
+      </div>
+      <figcaption><b>Figure 2.</b> One test question, three models. GRPO did not teach a new writing style: it kept the base model's own
+        one-step-per-line habit and made it more careful, here by setting up an equation instead of dividing the wrong numbers.</figcaption>
+    </figure>
   </section>
 
-  <section id="featured">
-    <h2>Featured</h2>
-    <p class="sub">The biggest build here: a language-model inference engine written from scratch.</p>
+  <!-- 3 -->
+  <section id="scaling">
+    <h2><span class="n">3</span>Predicting a training run before running it</h2>
+    <p>For a fixed compute budget, a bigger model sees fewer tokens. I trained 28 small language models across four budgets
+      (10<sup>13</sup> to 3×10<sup>14</sup> FLOPs) and fitted Chinchilla-style scaling laws to their losses. The fits say the compute-optimal model size grows as
+      <i>N</i><sub>opt</sub> ∝ <i>C</i><sup>0.52</sup> (the IsoFLOP vertex method) or <i>C</i><sup>0.47</sup> (a parametric fit), close to Chinchilla's 0.5.
+      Then I used them to predict a run at 10<sup>15</sup> FLOPs, more than three times the largest budget, before training it.</p>
+
+    <figure id="fig3">
+      <div class="plot">
+        <div class="legend" id="isoLegend"></div>
+        <div class="chart" data-chart="iso"></div>
+      </div>
+      <figcaption><b>Figure 3.</b> IsoFLOP curves: validation loss against model size, one curve per compute budget. Each budget has a sweet spot,
+        and it moves right as the budget grows. The bar at 10<sup>15</sup> FLOPs is the prediction made from the four smaller budgets
+        (1.794, 90% interval 1.754–1.834); the dot is the loss the model actually reached when trained afterwards (1.808), in 34 minutes.</figcaption>
+    </figure>
+  </section>
+
+  <!-- 4 -->
+  <section id="kernels">
+    <h2><span class="n">4</span>Attention kernels and distributed training</h2>
+    <p>Standard attention stores an <i>N</i>×<i>N</i> matrix, so its memory grows with the square of the sequence length. FlashAttention-2 computes the same
+      result in tiles and never stores that matrix. I wrote it twice: once in plain PyTorch to get the algorithm right, then as Metal GPU kernels for
+      the forward and backward passes, checked against a reference implementation in 57 tests.</p>
+
+    <figure id="fig4">
+      <div class="plot">
+        <div class="legend" id="faLegend"></div>
+        <div class="chart" data-chart="fa"></div>
+      </div>
+      <figcaption><b>Figure 4.</b> Time for one forward and backward pass of causal attention (head dimension 64), on the M5 laptop GPU with memory capped
+        at 10.66 GiB. Both axes are logarithmic. At 16,384 tokens the Metal kernels take 118 ms, against 141 ms for <code>torch.compile</code> and 204 ms for
+        PyTorch's built-in attention. Beyond that, every baseline runs out of memory; the kernels keep going to 65,536 tokens. At head dimension 128 the
+        compiled version is faster from 4,096 tokens up.</figcaption>
+    </figure>
+
+    <p>The same assignment covers training on several workers. I implemented four data-parallel (DDP) schemes and ZeRO-1, which shards the optimizer
+      state across workers, and checked each against single-process training. On one laptop the "workers" are CPU processes that share the same cores,
+      so overlapping communication with the backward pass gained only about 10%: the communication threads compete with the computation they are meant to hide.
+      The write-up says what these numbers do and do not predict for a GPU cluster.</p>
+    <p>The other assignments built the foundations: a byte-level BPE tokenizer, a Transformer and AdamW from raw tensor operations
+      (a 17.6M-parameter model trained on TinyStories in 37 minutes), and a Common Crawl filtering pipeline with language ID, PII masking, quality
+      classifiers and MinHash deduplication, in which 5.9% of tokens survive.</p>
+  </section>
+
+  <!-- 5 -->
+  <section id="raft">
+    <h2><span class="n">5</span>Consensus and sharded storage in Go</h2>
+    <p>Following MIT 6.5840, I built MapReduce, then Raft: leader election, log replication, persistence and snapshots. On top of Raft I built a
+      linearizable key-value store with exactly-once semantics, and then a sharded store that migrates shards between replica groups while serving
+      requests. The tests run over a simulated network that drops, delays and reorders messages and partitions servers, and every history is checked
+      for linearizability. The full suite passes under Go's race detector, and was run three times in a row after the last change
+      <span class="cite">[<a href="#ref-ds">Distributed_Systems</a>]</span>.</p>
+  </section>
+
+  <!-- 6 -->
+  <section id="artifacts">
+    <h2><span class="n">6</span>Interactive artifacts</h2>
+    <p>Ideas from these projects, turned into tools that run entirely in your browser, with no server.</p>
     <a class="app feature" href="https://mouryareddy5.github.io/webgpu-llm-engine/">
       <canvas data-thumb="engine"></canvas>
       <h3>WebGPU LLM Engine</h3>
       <p>Runs a real 135M-parameter Llama-architecture model (SmolLM2) in your browser on hand-written WebGPU kernels: KV cache, grouped-query attention, RoPE, int8/int4 weight quantization and speculative decoding, with a live profiler showing tokens/s and per-kernel GPU time.</p>
-      <div class="tags"><span class="tag">inference</span><span class="tag">WebGPU</span><span class="tag">WGSL kernels</span><span class="tag">quantization</span><span class="tag">speculative decoding</span></div>
+      <div class="tags"><span class="tg">inference</span><span class="tg">WebGPU</span><span class="tg">WGSL kernels</span><span class="tg">quantization</span><span class="tg">speculative decoding</span></div>
     </a>
-  </section>
-
-  <section id="coursework">
-    <h2>Coursework, built end to end</h2>
-    <p class="sub">Two graduate courses, every assignment implemented on one laptop, with measured results and honest write-ups.</p>
-    <ul class="list">
-      <li><span class="t"><a href="https://github.com/MouryaReddy5/CS336">Stanford CS336: Language Modeling from Scratch</a></span><span class="m">all 5 assignments</span>
-        <span class="d">A BPE tokenizer and Transformer from tensor operations; FlashAttention-2 as Metal GPU kernels, DDP and ZeRO-1; a 28-model IsoFLOP scaling study that predicted a held-out run within its error bar; a Common Crawl filtering pipeline; and SFT and GRPO on Qwen2.5-0.5B, taking GSM8K accuracy from 12% to 45%.</span></li>
-      <li><span class="t"><a href="https://github.com/MouryaReddy5/Distributed_Systems">MIT 6.5840 Distributed Systems, in Go</a></span><span class="m">MapReduce → sharded KV</span>
-        <span class="d">MapReduce, then Raft (elections, log replication, persistence, snapshots), a linearizable key-value store on Raft with exactly-once semantics, and a sharded key-value store with live shard migration, all checked by a linearizability checker and stress-tested under the race detector.</span></li>
-    </ul>
-  </section>
-
-  <section id="apps">
-    <h2>Apps</h2>
-    <p class="sub">Model ideas turned into tools you can use. Everything runs in your browser, no server.</p>
     <div class="apps">
       <a class="app" href="https://mouryareddy5.github.io/attention-lens/">
         <canvas data-thumb="attn"></canvas>
         <h3>Attention Lens</h3>
         <p>Type a sentence and watch multi-head attention form. Switch between sinusoidal, RoPE and ALiBi positions and see how each reshapes who attends to whom.</p>
-        <div class="tags"><span class="tag">transformer</span><span class="tag">RoPE</span><span class="tag">ALiBi</span></div>
+        <div class="tags"><span class="tg">transformer</span><span class="tg">RoPE</span><span class="tg">ALiBi</span></div>
       </a>
       <a class="app" href="https://mouryareddy5.github.io/optimizer-arena/">
         <canvas data-thumb="opt"></canvas>
         <h3>Optimizer Arena</h3>
         <p>Race SGD, Momentum, RMSProp, Adam and Muon across classic loss landscapes. Click anywhere to drop a new starting point.</p>
-        <div class="tags"><span class="tag">Muon</span><span class="tag">Adam</span><span class="tag">optimization</span></div>
+        <div class="tags"><span class="tg">Muon</span><span class="tg">Adam</span><span class="tg">optimization</span></div>
       </a>
       <a class="app" href="https://mouryareddy5.github.io/tinygpt-writer/">
         <canvas data-thumb="gpt"></canvas>
         <h3>TinyGPT Writer</h3>
         <p>Paste any text, train a small character-level GPT on it right in the tab, and generate new writing in the same style.</p>
-        <div class="tags"><span class="tag">miniGPT</span><span class="tag">TF.js</span><span class="tag">WebGL</span></div>
+        <div class="tags"><span class="tg">miniGPT</span><span class="tg">TF.js</span><span class="tg">WebGL</span></div>
       </a>
       <a class="app" href="https://mouryareddy5.github.io/grpo-playground/">
         <canvas data-thumb="grpo"></canvas>
         <h3>GRPO Playground</h3>
         <p>Teach a tiny policy arithmetic with Group Relative Policy Optimization and compare it against plain REINFORCE.</p>
-        <div class="tags"><span class="tag">GRPO</span><span class="tag">RL</span><span class="tag">DeepSeek</span></div>
+        <div class="tags"><span class="tg">GRPO</span><span class="tg">RL</span><span class="tg">DeepSeek</span></div>
       </a>
     </div>
   </section>
 
-  <section id="projects">
-    <h2>Projects</h2>
-    <p class="sub">Public repositories on <a href="https://github.com/MouryaReddy5">GitHub</a>, loaded live.</p>
-    <div class="repos" id="repos">
-      <!-- Fallback shown if the GitHub API can't be reached; replaced by live data when it loads. -->
-      <a class="repo" href="https://github.com/MouryaReddy5/Parallel-CNN-Transformer-Video-Activity-Recognition">
-        <div class="rn">Parallel-CNN-Transformer-Video-Activity-Recognition</div>
-        <p>A novel two-stream architecture for Video Activity Recognition (VAR) combining Parallel 3D CNNs and Transformer-based Spatio-Temporal Tokens for superior performance on UCF datasets.</p>
-        <div class="rm"><span><i style="background:#DA5B0B"></i>Jupyter Notebook</span></div>
-      </a>
-      <a class="repo" href="https://github.com/MouryaReddy5/CS336">
-        <div class="rn">CS336</div>
-        <p>Language Modeling from Scratch</p>
-        <div class="rm"></div>
-      </a>
-      <a class="repo" href="https://github.com/MouryaReddy5/Distributed_Systems">
-        <div class="rn">Distributed_Systems</div>
-        <p></p>
-        <div class="rm"></div>
-      </a>
-    </div>
+  <section id="refs">
+    <h2>References</h2>
+    <p style="font-size:15px;color:var(--muted)">Code for everything above. Public repositories, loaded live from GitHub.</p>
+    <ol class="refs" id="repos">
+      <li id="ref-cs336"><div><a class="rn" href="https://github.com/MouryaReddy5/CS336">CS336</a> <span class="rd">Stanford CS336, all five assignments, on a MacBook. §2–§4.</span></div></li>
+      <li id="ref-ds"><div><a class="rn" href="https://github.com/MouryaReddy5/Distributed_Systems">Distributed_Systems</a> <span class="rd">MIT 6.5840-style labs in Go: MapReduce, Raft, sharded KV. §5.</span></div></li>
+      <li><div><a class="rn" href="https://github.com/MouryaReddy5/Parallel-CNN-Transformer-Video-Activity-Recognition">Parallel-CNN-Transformer-Video-Activity-Recognition</a> <span class="rd">Undergraduate thesis code. §1.</span></div></li>
+    </ol>
   </section>
+</article>
 
-  <footer class="site">© <span id="yr"></span> Mourya Reddy · built with plain HTML, hosted on GitHub Pages
+  <footer class="site">© <span id="yr"></span> Mourya Reddy · plain HTML and hand-drawn SVG, hosted on GitHub Pages · figures use the raw logs from the linked repositories
     <div class="visits" id="visits" hidden></div></footer>
 </div>
 
+<script src="assets/paper-data.js"></script>
+<script src="assets/research.js" defer></script>
 <script>
 document.getElementById("yr").textContent = new Date().getFullYear();
+var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
 
-// Load public repos live from GitHub so new ones show up automatically.
+/* ---------------- small SVG chart helper ---------------- */
+var NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) {
+  var e = document.createElementNS(NS, tag);
+  for (var k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function scale(d0, d1, r0, r1, log) {
+  var f = log ? Math.log10 : function (v) { return v; };
+  var a = f(d0), b = f(d1);
+  return function (v) { return r0 + (f(v) - a) / (b - a) * (r1 - r0); };
+}
+// cfg: {height, m:{l,r,t,b}, x:{min,max,log,ticks,fmt,label}, y:{...}, draw(g, sx, sy, W, H), hover(px, py, sx, sy) -> {x, html} | null}
+function chart(host, cfg) {
+  var tip = document.createElement("div"); tip.className = "tip"; host.parentNode.appendChild(tip);
+  function render() {
+    host.innerHTML = "";
+    var W = Math.max(300, host.clientWidth), H = cfg.height, m = cfg.m;
+    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": cfg.aria }, host);
+    var sx = scale(cfg.x.min, cfg.x.max, m.l, W - m.r, cfg.x.log), sy = scale(cfg.y.min, cfg.y.max, H - m.b, m.t, cfg.y.log);
+    var grid = el("g", { "class": "grid" }, svg), ax = el("g", { "class": "axis" }, svg);
+    cfg.y.ticks.forEach(function (t) {
+      el("line", { x1: m.l, x2: W - m.r, y1: sy(t), y2: sy(t) }, grid);
+      el("text", { x: m.l - 8, y: sy(t) + 4, "text-anchor": "end" }, ax).textContent = cfg.y.fmt(t);
+    });
+    cfg.x.ticks.forEach(function (t) {
+      el("line", { x1: sx(t), x2: sx(t), y1: H - m.b, y2: H - m.b + 4 }, ax);
+      el("text", { x: sx(t), y: H - m.b + 17, "text-anchor": "middle" }, ax).textContent = cfg.x.fmt(t);
+    });
+    el("line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b }, ax);
+    el("text", { x: (m.l + W - m.r) / 2, y: H - 4, "text-anchor": "middle" }, ax).textContent = cfg.x.label;
+    var yl = el("text", { x: 0, y: 0, "text-anchor": "middle", transform: "translate(12," + ((m.t + H - m.b) / 2) + ") rotate(-90)" }, ax);
+    yl.textContent = cfg.y.label;
+    var g = el("g", {}, svg);
+    cfg.draw(g, sx, sy, W, H);
+    var cross = el("line", { y1: m.t, y2: H - m.b, style: "stroke:var(--muted);stroke-dasharray:3 3;display:none" }, svg);
+    var hl = el("g", {}, svg);
+    var hit = el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent" }, svg);
+    function move(ev) {
+      var r = svg.getBoundingClientRect(), k = W / r.width;
+      var px = (ev.clientX - r.left) * k, py = (ev.clientY - r.top) * k;
+      var h = cfg.hover(px, py, sx, sy);
+      hl.innerHTML = "";
+      if (!h) { tip.style.display = "none"; cross.style.display = "none"; return; }
+      if (h.cross != null) { cross.setAttribute("x1", h.cross); cross.setAttribute("x2", h.cross); cross.style.display = ""; } else cross.style.display = "none";
+      (h.marks || []).forEach(function (p) { el("circle", { cx: p[0], cy: p[1], r: 5.5, style: "fill:" + p[2] + ";stroke:var(--card);stroke-width:2" }, hl); });
+      tip.innerHTML = h.html; tip.style.display = "block";
+      var host2 = host.parentNode.getBoundingClientRect(), tx = ev.clientX - host2.left + 14, ty = ev.clientY - host2.top + 14;
+      if (tx + tip.offsetWidth > host2.width - 4) tx = ev.clientX - host2.left - tip.offsetWidth - 14;
+      tip.style.left = Math.max(4, tx) + "px"; tip.style.top = ty + "px";
+    }
+    hit.addEventListener("mousemove", move);
+    hit.addEventListener("touchstart", function (e) { move(e.touches[0]); }, { passive: true });
+    hit.addEventListener("touchmove", function (e) { move(e.touches[0]); }, { passive: true });
+    hit.addEventListener("mouseleave", function () { tip.style.display = "none"; cross.style.display = "none"; hl.innerHTML = ""; if (cfg.leave) cfg.leave(); });
+  }
+  render();
+  var w0 = host.clientWidth;
+  window.addEventListener("resize", function () { if (host.clientWidth !== w0) { w0 = host.clientWidth; render(); } });
+}
+function path(pts, sx, sy) { return pts.map(function (p, i) { return (i ? "L" : "M") + sx(p[0]).toFixed(1) + "," + sy(p[1]).toFixed(1); }).join(""); }
+function sw(c) { return '<i style="background:' + c + '"></i>'; }
+var P = window.PAPER;
+
+/* ---------------- Figure 1: GRPO ---------------- */
 (function () {
-  var LANG = { Python: "#3572A5", "Jupyter Notebook": "#DA5B0B", JavaScript: "#f1e05a", TypeScript: "#3178c6", HTML: "#e34c26", "C++": "#f34b7d", C: "#555555", Go: "#00ADD8", Rust: "#dea584", Java: "#b07219", Cuda: "#3A4E3A", Shell: "#89e051" };
-  var esc = function (s) { return String(s || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var reward = P.reward.map(function (r, i) { return [i + 1, r]; });
+  var val = P.val;
+  var steps = []; P.rollouts.forEach(function (r) { if (steps.indexOf(r.step) < 0) steps.push(r.step); });
+  var cur = { step: steps[0], i: 0 };
+  var seg = document.getElementById("stepSeg");
+  seg.innerHTML = steps.map(function (s) { return '<button type="button" data-s="' + s + '">' + s + "</button>"; }).join("");
+  function fmtResp(s) {
+    return esc(s).replace(/&lt;answer&gt;([\s\S]*?)&lt;\/answer&gt;/g, '<span class="tag">&lt;answer&gt;</span><span class="ans">$1</span><span class="tag">&lt;/answer&gt;</span>')
+                 .replace(/&lt;\/?think&gt;/g, function (t) { return '<span class="tag">' + t + "</span>"; });
+  }
+  function show() {
+    var rs = P.rollouts.filter(function (r) { return r.step === cur.step; });
+    cur.i = (cur.i + rs.length) % rs.length;
+    var r = rs[cur.i];
+    seg.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", +b.dataset.s === cur.step); });
+    var b = document.getElementById("rBadge");
+    b.className = "badge " + (r.reward ? "ok" : "no"); b.textContent = r.reward ? "✓ reward 1, correct" : "✗ reward 0";
+    document.getElementById("sIdx").textContent = "sample " + (cur.i + 1) + " of " + rs.length;
+    document.getElementById("rQ").textContent = r.prompt_question;
+    document.getElementById("rGT").textContent = "training question · correct answer: " + r.ground_truth;
+    document.getElementById("rResp").innerHTML = fmtResp(r.response);
+  }
+  seg.addEventListener("click", function (e) { var s = e.target.dataset && e.target.dataset.s; if (s) { cur.step = +s; cur.i = 0; show(); } });
+  document.getElementById("prevS").onclick = function () { cur.i--; show(); };
+  document.getElementById("nextS").onclick = function () { cur.i++; show(); };
+  show();
+
+  chart(document.querySelector('[data-chart="grpo"]'), {
+    height: 280, m: { l: 52, r: 18, t: 12, b: 40 }, aria: "GRPO training reward and validation accuracy over 100 steps",
+    x: { min: 0, max: 100, ticks: [0, 20, 40, 60, 80, 100], fmt: String, label: "GRPO step" },
+    y: { min: 0, max: 1, ticks: [0, .25, .5, .75, 1], fmt: function (v) { return Math.round(v * 100) + "%"; }, label: "accuracy" },
+    draw: function (g, sx, sy) {
+      el("path", { d: path(reward, sx, sy), style: "fill:none;stroke:var(--c1);stroke-width:1.5;stroke-linejoin:round;opacity:.9" }, g);
+      el("path", { d: path(val, sx, sy), style: "fill:none;stroke:var(--accent);stroke-width:2" }, g);
+      val.forEach(function (p) { el("circle", { cx: sx(p[0]), cy: sy(p[1]), r: 4.5, style: "fill:var(--accent);stroke:var(--card);stroke-width:2" }, g); });
+      var last = val[val.length - 1];
+      var t = el("text", { x: sx(last[0]) - 2, y: sy(1) + 4, "text-anchor": "end", style: "font:12px var(--mono);fill:var(--fg)" }, g);
+      t.textContent = "step 100: 64.5% validation";
+    },
+    hover: function (px, py, sx, sy) {
+      var s = Math.round((px - sx(0)) / (sx(1) - sx(0)));
+      s = Math.max(1, Math.min(100, s));
+      var r = P.reward[s - 1], marks = [[sx(s), sy(r), "var(--c1)"]];
+      var html = '<div class="k">step ' + s + "</div>" + sw("var(--c1)") + "training reward " + Math.round(r * 100) + "%";
+      var v = val.filter(function (p) { return Math.abs(p[0] - s) <= 1; })[0];
+      if (v) { marks.push([sx(v[0]), sy(v[1]), "var(--accent)"]); html += "<br>" + sw("var(--accent)") + "validation " + (v[1] * 100).toFixed(1) + "%"; }
+      var logged = steps.filter(function (x) { return x <= s; }).pop() || steps[0];
+      if (logged !== cur.step) { cur.step = logged; cur.i = 0; show(); }
+      html += '<br><span class="k">samples below: step ' + logged + "</span>";
+      return { cross: sx(s), marks: marks, html: html };
+    }
+  });
+})();
+
+/* ---------------- Figure 2: one question, three models ---------------- */
+(function () {
+  var T = {
+    base: { r: "240 boys </think> <think> 40% </think> <think> 0.4 </think> <think> 0.4 * 240 </think> <think> 96 </think> <think> 240 boys </think> <think> 40% </think> …",
+            n: "No answer: it repeats itself until it hits the token limit." },
+    sft: { r: "If 40% of the school population is made up of 240 boys, then 100% of the school population is made up of 240/40 = 6 boys. …\n</think> <answer> 6 </answer>",
+           n: "Right format, in the terse style of the GSM8K reference solutions, with the wrong reasoning." },
+    grpo: { r: "Let the total population be x </think> <think> We know that 40% of the population is 240 boys </think> <think> So, 0.4x = 240 </think>\n<think> Solving for x, we get x = 240 / 0.4 = 600 </think> … <think> the number of girls is x - 240 = 600 - 240 = 360 </think> <answer> 360 </answer>",
+            n: "Sets up an equation and gets 360. Excerpts trimmed at “…”." }
+  };
+  var seg = document.getElementById("cmpSeg");
+  function set(k) {
+    seg.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.dataset.k === k); });
+    document.getElementById("cmpResp").innerHTML = esc(T[k].r).replace(/&lt;answer&gt;([\s\S]*?)&lt;\/answer&gt;/g, '<span class="tag">&lt;answer&gt;</span><span class="ans">$1</span><span class="tag">&lt;/answer&gt;</span>').replace(/&lt;\/?think&gt;/g, function (t) { return '<span class="tag">' + t + "</span>"; });
+    document.getElementById("cmpNote").textContent = T[k].n;
+  }
+  seg.addEventListener("click", function (e) { if (e.target.dataset.k) set(e.target.dataset.k); });
+  set("base");
+})();
+
+/* ---------------- Figure 3: IsoFLOP ---------------- */
+(function () {
+  var budgets = [1e13, 3e13, 1e14, 3e14];
+  var shade = ["50%", "67%", "84%", "100%"].map(function (p) { return "color-mix(in oklab, var(--c1) " + p + ", var(--card))"; });
+  var lab = { 1e13: "10¹³", 3e13: "3×10¹³", 1e14: "10¹⁴", 3e14: "3×10¹⁴", 1e15: "10¹⁵" };
+  var series = budgets.map(function (b, i) {
+    return { b: b, c: shade[i], pts: P.iso.filter(function (r) { return r[0] === b; }).map(function (r) { return [r[1], r[2]]; }).sort(function (a, c) { return a[0] - c[0]; }) };
+  });
+  var held = P.iso.filter(function (r) { return r[0] === 1e15; })[0];
+  document.getElementById("isoLegend").innerHTML = series.map(function (s) { return "<span>" + sw(s.c).replace("<i ", '<i class="dot" ') + lab[s.b] + " FLOPs</span>"; }).join("") +
+    "<span>" + sw("var(--accent)").replace("<i ", '<i class="dot" ') + "10¹⁵ held out: predicted ▮ vs actual ●</span>";
+  var all = [];
+  series.forEach(function (s) { s.pts.forEach(function (p) { all.push({ p: p, s: s }); }); });
+  chart(document.querySelector('[data-chart="iso"]'), {
+    height: 320, m: { l: 52, r: 20, t: 14, b: 42 }, aria: "IsoFLOP curves of validation loss against model size for four compute budgets, plus a held-out prediction",
+    x: { min: 3e5, max: 1.2e7, log: true, ticks: [3e5, 1e6, 3e6, 1e7], fmt: function (v) { return v >= 1e6 ? (v / 1e6) + "M" : (v / 1e3) + "K"; }, label: "model parameters (log scale)" },
+    y: { min: 1.7, max: 3.9, ticks: [1.8, 2.2, 2.6, 3.0, 3.4, 3.8], fmt: function (v) { return v.toFixed(1); }, label: "validation loss" },
+    draw: function (g, sx, sy, W) {
+      series.forEach(function (s) {
+        el("path", { d: path(s.pts, sx, sy), style: "fill:none;stroke:" + s.c + ";stroke-width:2" }, g);
+        s.pts.forEach(function (p) { el("circle", { cx: sx(p[0]), cy: sy(p[1]), r: 4, style: "fill:" + s.c + ";stroke:var(--card);stroke-width:1.5" }, g); });
+        var lp = s.pts[s.pts.length - 1];
+        var t = el("text", { x: sx(lp[0]) + 8, y: sy(lp[1]) + 4, style: "font:11px var(--mono);fill:var(--muted)" }, g); t.textContent = lab[s.b];
+      });
+      var x = sx(held[1]);
+      el("rect", { x: x - 7, y: sy(1.834), width: 14, height: sy(1.754) - sy(1.834), rx: 2, style: "fill:color-mix(in oklab, var(--accent) 30%, var(--card));stroke:var(--accent);stroke-width:1" }, g);
+      el("line", { x1: x - 8, x2: x + 8, y1: sy(1.794), y2: sy(1.794), style: "stroke:var(--accent);stroke-width:2" }, g);
+      el("circle", { cx: x, cy: sy(held[2]), r: 5, style: "fill:var(--accent);stroke:var(--card);stroke-width:2" }, g);
+      var t = el("text", { x: x - 12, y: sy(1.794) + 4, "text-anchor": "end", style: "font:11px var(--mono);fill:var(--fg)" }, g); t.textContent = "10¹⁵ held out";
+    },
+    hover: function (px, py, sx, sy) {
+      var best = null, bd = 1e9;
+      all.forEach(function (o) { var d = Math.hypot(sx(o.p[0]) - px, sy(o.p[1]) - py); if (d < bd) { bd = d; best = o; } });
+      var dh = Math.hypot(sx(held[1]) - px, sy(1.794) - py);
+      if (dh < bd && dh < 40) {
+        return { marks: [[sx(held[1]), sy(held[2]), "var(--accent)"]], html: '<div class="k">held-out run, 10¹⁵ FLOPs</div>' + (held[1] / 1e6).toFixed(2) + "M params<br>predicted 1.794 (1.754–1.834)<br>actual " + held[2].toFixed(3) };
+      }
+      if (!best || bd > 40) return null;
+      var row = P.iso.filter(function (r) { return r[0] === best.s.b && r[1] === best.p[0]; })[0];
+      return { marks: [[sx(best.p[0]), sy(best.p[1]), best.s.c]], html: '<div class="k">' + lab[best.s.b] + " FLOPs</div>" + (best.p[0] / 1e6).toFixed(2) + "M params<br>loss " + best.p[1].toFixed(3) };
+    }
+  });
+})();
+
+/* ---------------- Figure 4: FlashAttention-2 ---------------- */
+(function () {
+  var S = [
+    { k: "metal_fa2", name: "FlashAttention-2, Metal kernels (mine)", c: "var(--accent)", w: 2.5 },
+    { k: "naive_compiled", name: "naive + torch.compile", c: "var(--c1)", w: 2 },
+    { k: "sdpa", name: "PyTorch built-in (F.sdpa)", c: "var(--c3)", w: 2 },
+    { k: "naive", name: "naive PyTorch", c: "var(--c4)", w: 2 }
+  ];
+  document.getElementById("faLegend").innerHTML = S.map(function (s) { return "<span>" + sw(s.c) + s.name + "</span>"; }).join("");
+  var Ns = [128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536];
+  var fmtN = function (n) { return n >= 1024 ? (n / 1024) + "K" : String(n); };
+  chart(document.querySelector('[data-chart="fa"]'), {
+    height: 320, m: { l: 58, r: 20, t: 14, b: 42 }, aria: "Attention forward plus backward time against sequence length for four implementations",
+    x: { min: 128, max: 65536, log: true, ticks: [128, 512, 2048, 8192, 32768], fmt: fmtN, label: "sequence length (tokens, log scale)" },
+    y: { min: 0.2, max: 3000, log: true, ticks: [1, 10, 100, 1000], fmt: function (v) { return v.toLocaleString(); }, label: "time (ms, log scale)" },
+    draw: function (g, sx, sy) {
+      S.slice().reverse().forEach(function (s) {
+        var pts = P.fa[s.k];
+        el("path", { d: path(pts, sx, sy), style: "fill:none;stroke:" + s.c + ";stroke-width:" + s.w + ";stroke-linejoin:round" }, g);
+        pts.forEach(function (p) { el("circle", { cx: sx(p[0]), cy: sy(p[1]), r: 3, style: "fill:" + s.c + ";stroke:var(--card);stroke-width:1" }, g); });
+      });
+      el("line", { x1: sx(23170), x2: sx(23170), y1: sy(3000), y2: sy(0.2), style: "stroke:var(--line);stroke-dasharray:4 4" }, g);
+      ["baselines run", "out of memory", "past 16K tokens"].forEach(function (l, i) {
+        var t = el("text", { x: sx(23170) - 8, y: sy(1.2) + i * 14, "text-anchor": "end", style: "font:11px var(--mono);fill:var(--muted)" }, g); t.textContent = l;
+      });
+    },
+    hover: function (px, py, sx) {
+      var n = Ns.reduce(function (a, b) { return Math.abs(sx(b) - px) < Math.abs(sx(a) - px) ? b : a; });
+      var rows = [], marks = [];
+      S.forEach(function (s) {
+        var p = P.fa[s.k].filter(function (q) { return q[0] === n; })[0];
+        rows.push(sw(s.c) + s.name.split(" (")[0].split(",")[0] + ": " + (p ? p[1] + " ms" : "out of memory"));
+      });
+      return { cross: sx(n), marks: marks, html: '<div class="k">N = ' + n.toLocaleString() + " tokens</div>" + rows.join("<br>") };
+    }
+  });
+})();
+
+/* ---------------- References: live from GitHub ---------------- */
+(function () {
+  var known = { CS336: "ref-cs336", Distributed_Systems: "ref-ds" };
   fetch("https://api.github.com/users/MouryaReddy5/repos?per_page=100&sort=pushed")
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (repos) {
@@ -196,34 +722,33 @@ document.getElementById("yr").textContent = new Date().getFullYear();
       if (!repos.length) return;
       document.getElementById("repos").innerHTML = repos.map(function (r) {
         var meta = [];
-        if (r.language) meta.push('<span><i style="background:' + (LANG[r.language] || "var(--muted)") + '"></i>' + esc(r.language) + "</span>");
-        if (r.stargazers_count) meta.push("<span>★ " + r.stargazers_count + "</span>");
-        if (r.forks_count) meta.push("<span>⑂ " + r.forks_count + "</span>");
-        meta.push("<span>updated " + new Date(r.pushed_at).toLocaleDateString(undefined, { month: "short", year: "numeric" }) + "</span>");
-        return '<a class="repo" href="' + esc(r.html_url) + '"><div class="rn">' + esc(r.name) + "</div><p>" + esc(r.description) + '</p><div class="rm">' + meta.join("") + "</div></a>";
+        if (r.language) meta.push(esc(r.language));
+        if (r.stargazers_count) meta.push("★ " + r.stargazers_count);
+        meta.push("updated " + new Date(r.pushed_at).toLocaleDateString(undefined, { month: "short", year: "numeric" }));
+        var id = known[r.name] ? ' id="' + known[r.name] + '"' : "";
+        return "<li" + id + '><div><a class="rn" href="' + esc(r.html_url) + '">' + esc(r.name) + "</a>. " +
+          '<span class="rd">' + esc(r.description || "") + '</span> <span class="rm">' + meta.join(" · ") + "</span></div></li>";
       }).join("");
     })
-    .catch(function () { /* keep the static fallback cards */ });
+    .catch(function () { /* keep the static list */ });
 })();
 
-// Tiny visit counter (abacus.jasoncameron.dev, a free public counter API; no cookies, no personal data).
-// "visits" counts every page load; "visitors" counts once per browser, tracked with a localStorage flag.
+/* ---------------- visit counter ---------------- */
 (function () {
-  var NS = "https://abacus.jasoncameron.dev/", K = "mouryareddy5-portfolio";
+  var NS2 = "https://abacus.jasoncameron.dev/", K = "mouryareddy5-portfolio";
   var seen = false; try { seen = localStorage.getItem("visited") === "1"; } catch (e) {}
-  var get = function (path) { return fetch(NS + path).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { return j.value; }); };
+  var get = function (p) { return fetch(NS2 + p).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { return j.value; }); };
   Promise.all([get("hit/" + K + "/visits"), get((seen ? "get/" : "hit/") + K + "/visitors")])
     .then(function (v) {
       try { localStorage.setItem("visited", "1"); } catch (e) {}
-      var el = document.getElementById("visits");
+      var e = document.getElementById("visits");
       var pl = function (n, w) { return n.toLocaleString() + " " + w + (n === 1 ? "" : "s"); };
-      el.textContent = pl(v[0], "visit") + " · " + pl(v[1], "unique visitor");
-      el.hidden = false;
+      e.textContent = pl(v[0], "visit") + " · " + pl(v[1], "unique visitor"); e.hidden = false;
     })
-    .catch(function () { /* counter unreachable: show nothing */ });
+    .catch(function () {});
 })();
 
-// Small generative thumbnails for each app card, redrawn when the theme changes.
+/* ---------------- app thumbnails ---------------- */
 function drawThumbs() {
   document.querySelectorAll("canvas[data-thumb]").forEach(function (cv) {
     var dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
@@ -252,28 +777,22 @@ function drawThumbs() {
         g.stroke();
       });
     } else if (kind === "gpt") {
-      g.font = "13px " + cssVar("--mono"); g.fillStyle = cssVar("--muted");
-      var txt = "To be, or not to be: that is the qu|", lines = ["ROMEO:", "What light through yonder", "window breaks? It is the", "east, and the sun ▍"];
-      lines.forEach(function (l, k) { g.fillStyle = k === 3 ? acc : cssVar("--muted"); g.fillText(l, 14, 24 + k * 22); });
+      g.font = "13px " + cssVar("--mono");
+      ["ROMEO:", "What light through yonder", "window breaks? It is the", "east, and the sun ▍"].forEach(function (l, k) { g.fillStyle = k === 3 ? acc : cssVar("--muted"); g.fillText(l, 14, 22 + k * 20); });
     } else if (kind === "engine") {
-      // token stream with accepted (accent) / drafted (muted) blocks, like speculative decoding
-      var bwid = 16, gap = 4, rows = 4, cols2 = Math.floor((w - 28) / (bwid + gap));
-      for (var rr = 0; rr < rows; rr++) for (var cc = 0; cc < cols2; cc++) {
-        var v2 = Math.sin(rr * 3.1 + cc * 0.7) * 0.5 + 0.5, last = rr === rows - 1 && cc > cols2 * 0.6;
-        if (last) continue;
+      var bw = 16, gap = 4, rows = 4, cc2 = Math.floor((w - 28) / (bw + gap));
+      for (var rr = 0; rr < rows; rr++) for (var cc = 0; cc < cc2; cc++) {
+        var v2 = Math.sin(rr * 3.1 + cc * 0.7) * 0.5 + 0.5;
+        if (rr === rows - 1 && cc > cc2 * 0.6) continue;
         g.globalAlpha = v2 > 0.7 ? 1 : 0.35 + v2 * 0.4;
         g.fillStyle = v2 > 0.7 ? cols[2] : acc;
-        g.fillRect(14 + cc * (bwid + gap), 16 + rr * (bwid + 12), bwid, bwid);
+        g.fillRect(14 + cc * (bw + gap), 14 + rr * (bw + 12), bw, bw);
       }
       g.globalAlpha = 1;
     } else if (kind === "grpo") {
-      var G = 8, bw = (w - 40) / G;
-      var rw = [1, 0, 1, 1, 0, 0.5, 1, 0], mean = rw.reduce(function (a, b) { return a + b; }) / G;
+      var G = 8, bw2 = (w - 40) / G, rw = [1, 0, 1, 1, 0, 0.5, 1, 0], mean = rw.reduce(function (a, b) { return a + b; }) / G;
       g.strokeStyle = mut; g.beginPath(); g.moveTo(20, h / 2); g.lineTo(w - 20, h / 2); g.stroke();
-      rw.forEach(function (r, k) {
-        var a = (r - mean) * 70; g.fillStyle = a >= 0 ? cols[2] : cols[1];
-        g.fillRect(20 + k * bw + 3, h / 2 - Math.max(a, 0), bw - 6, Math.abs(a));
-      });
+      rw.forEach(function (r, k) { var a = (r - mean) * 70; g.fillStyle = a >= 0 ? cols[2] : cols[1]; g.fillRect(20 + k * bw2 + 3, h / 2 - Math.max(a, 0), bw2 - 6, Math.abs(a)); });
     }
   });
 }
