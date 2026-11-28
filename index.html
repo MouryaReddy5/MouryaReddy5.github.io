@@ -10,6 +10,27 @@
 <style>
   /* ---------- paper layout ---------- */
   .wrap { max-width: 780px; }
+  .side { display: none; }
+  @media (min-width: 1100px) {
+    .wrap { max-width: 1320px; padding-left: 32px; padding-right: 32px; }
+    .layout { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 64px; }
+    .side { display: block; }
+    .side-in { position: sticky; top: 40px; display: flex; flex-direction: column; gap: 18px; font: 13px var(--mono); }
+    .side-name { font: 500 18px var(--serif); color: var(--fg); }
+    .side-nav { display: flex; flex-direction: column; gap: 2px; border-left: 1px solid var(--line); }
+    .side-nav a { color: var(--muted); padding: 5px 0 5px 14px; margin-left: -1px; border-left: 2px solid transparent; transition: color .2s, border-color .2s; }
+    .side-nav a:hover { color: var(--fg); text-decoration: none; }
+    .side-nav a.on { color: var(--accent); border-left-color: var(--accent); }
+    .side-gh { color: var(--muted); }
+    .layout nav.toc { display: none; }
+    .paper > section > p, .paper > section > h3 { max-width: 74ch; }
+    .rcard { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 0 40px; align-items: start; }
+    .rcard.compact { display: block; }
+    .rtext { position: sticky; top: 40px; }
+    .rfigs figure:first-child { margin-top: 4px; }
+    .layout .apps { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (min-width: 1400px) { .layout .apps { grid-template-columns: repeat(4, 1fr); } .layout .app.feature { display: grid; grid-template-columns: 1.1fr 1fr; gap: 0 24px; align-items: center; } .layout .app.feature canvas { grid-row: span 3; height: 170px; margin: 0; } }
   .paper { font-family: var(--serif); font-size: 18px; line-height: 1.6; }
   .paper p { margin: 0 0 14px; }
   header.front { text-align: center; margin-bottom: 24px; }
@@ -128,11 +149,6 @@
   #tagline svg.attn { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
   #tagline svg.attn path { fill: none; stroke: var(--accent); stroke-linecap: round; }
   .attn-hint { font: 11px var(--mono); color: var(--muted); margin: 0 0 12px; opacity: .8; }
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 30px 0 6px; font-family: var(--sans); }
-  .stat-tile { display: flex; flex-direction: column; gap: 4px; padding: 14px 14px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--muted); font-size: 13px; line-height: 1.4; transition: border-color .2s, transform .2s; }
-  .stat-tile:hover { text-decoration: none; border-color: var(--accent); transform: translateY(-2px); }
-  .stat-tile b { font: 600 30px/1 var(--serif); color: var(--fg); font-variant-numeric: tabular-nums; }
-  @media (max-width: 680px) { .stats { grid-template-columns: repeat(2, 1fr); } }
   .reveal { opacity: 0; transform: translateY(14px); transition: opacity .7s ease, transform .7s ease; }
   .reveal.in { opacity: 1; transform: none; }
   @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
@@ -146,7 +162,8 @@
   .scrollx { overflow-x: auto; }
   .swipe { display: none; font: 11px var(--mono); color: var(--muted); margin: 4px 6px 0; }
   @media (max-width: 640px) { .swipe { display: block; } }
-  .anim svg { display: block; width: 100%; min-width: 560px; height: auto; }
+  .anim svg { display: block; width: 100%; height: auto; }
+  @media (max-width: 640px) { .anim svg { min-width: 560px; } }
   .anim .nd rect, .anim .funnel path { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
   .anim .nd.src rect { stroke: var(--accent); }
   .anim .nd.out rect, .anim .nd.fuse rect { stroke: var(--c3); }
@@ -211,7 +228,23 @@
     <button class="theme-btn" type="button">dark</button>
   </div>
 
-<article class="paper">
+<div class="layout">
+<aside class="side" aria-label="Sections">
+  <div class="side-in">
+    <a class="side-name" href="#top">Mourya Reddy</a>
+    <nav class="side-nav">
+      <a href="#research">Research</a>
+      <a href="#grpo">RL for reasoning</a>
+      <a href="#scaling">Scaling laws</a>
+      <a href="#kernels">Kernels &amp; training</a>
+      <a href="#raft">Distributed systems</a>
+      <a href="#artifacts">Interactive artifacts</a>
+      <a href="#refs">References</a>
+    </nav>
+    <a class="side-gh" href="https://github.com/MouryaReddy5">GitHub ↗</a>
+  </div>
+</aside>
+<article class="paper" id="top">
   <header class="front">
     <h1>Mourya Reddy</h1>
     <p class="role" id="tagline">I build and measure language-model systems: RL for reasoning, scaling laws, GPU kernels and distributed systems.</p>
@@ -224,13 +257,6 @@
     </div>
     <p class="sub">Selected work, written up as a paper: every figure below is built from real results and is interactive.</p>
   </header>
-
-  <div class="stats reveal">
-    <a class="stat-tile" href="#grpo"><b><span data-count="45" data-from="12" data-suffix="%">45%</span></b><span>GSM8K accuracy of a 0.5B model after RL, up from 12%</span></a>
-    <a class="stat-tile" href="#kernels"><b><span data-count="4" data-suffix="×">4×</span></b><span>longer attention sequences with my Metal FlashAttention-2 kernels</span></a>
-    <a class="stat-tile" href="#scaling"><b><span data-count="28">28</span></b><span>models in a scaling-law study that predicted a held-out run</span></a>
-    <a class="stat-tile" href="#research"><b><span data-count="2">2</span></b><span>NIST TREC 2026 tracks: video QA and retrieval for RAG</span></a>
-  </div>
 
   <div class="about">
     <h2>About</h2>
@@ -258,6 +284,7 @@
     <p>Short, high-level versions of my research papers, each with one figure you can play with.</p>
 
     <div class="rcard reveal" id="r-vqa">
+      <div class="rtext">
       <div class="rtag">TRECVID 2026 · Video Question Answering</div>
       <h3>What should fill the other nine answers?</h3>
       <p>The task asks for ten ranked answers to every question about a video. Our system uses 7B vision-language models (with an
@@ -265,6 +292,8 @@
         rewordings that keep every content word. The larger finding concerns the scoring itself: averaging over ten answers and taking the best
         of ten reward opposite strategies, and scores can rise with no better understanding of the video. Adding a trailing full stop alone raised
         the score by about 0.06. The paper recommends scoring the top answer first.</p>
+      </div>
+      <div class="rfigs">
       <figure id="fig-vqa">
         <div class="plot">
           <p class="vq"><i>“Where does the man rest his head?”</i> <span class="hint" style="margin:0">one test question, official per-answer score (METEOR)</span></p>
@@ -272,7 +301,8 @@
           <div class="vwrap">
             <div class="vrows" id="vqaRows"></div>
             <div class="vlines" aria-hidden="true"><span class="vl mean" id="vqaMean"></span><span class="vl best" id="vqaBest"></span></div>
-          </div>
+            </div>
+    </div>
           <div class="vsum"><span><i class="mean"></i>average of 10: <b id="vqaMeanV"></b></span><span><i class="best"></i>best of 10: <b id="vqaBestV"></b></span></div>
           <div class="hint" id="vqaNote"></div>
         </div>
@@ -283,12 +313,15 @@
     </div>
 
     <div class="rcard reveal" id="r-rag">
+      <div class="rtext">
       <div class="rtag">TREC RAG 2026 · Retrieval</div>
       <h3>Finding evidence that covers the whole question</h3>
       <p>A long, multi-part question can be answered by a ranked list full of relevant documents that all support the same fact. The pipeline
         splits each question into facet queries and a hypothetical answer passage, fuses their keyword searches, refines the candidates with
         a cascade of dense, pointwise and listwise rerankers, and lets a language model decide how many documents to return. A second,
         iterative pipeline reads the top evidence, spots what is still missing, and searches again.</p>
+      </div>
+      <div class="rfigs">
       <figure id="fig-rag">
         <div class="plot"><div class="scrollx"><div class="anim" id="ragPipe"></div></div><div class="swipe">swipe sideways to see the whole pipeline →</div></div>
         <figcaption><b>Figure R2.</b> The retrieval pipeline. Coloured dots are candidate documents from each query; the dashed loop is the
@@ -300,19 +333,24 @@
           that covers the most facts: the iterative run returns about three times as many documents and covers far more of the facts a complete
           answer needs. Precision is over 82 questions; facts covered over the 25 with fact-level judgments.</figcaption>
       </figure>
+      </div>
     </div>
 
     <div class="rcard reveal" id="r-thesis">
+      <div class="rtext">
       <div class="rtag">B.Tech thesis, NIT Warangal, 2024 · Video action recognition</div>
       <h3>Two views of a video: convolution and attention, in parallel</h3>
       <p>A video model with two branches reading the same clip: a (2+1)D convolutional network for local appearance and motion, and a
         Transformer over spatio-temporal “tubelet” tokens that can relate distant frames. Their features are joined and classified.
         Evaluated on UCF11, UCF50, UCF101 and UCF-Crime. <a href="https://github.com/MouryaReddy5/Parallel-CNN-Transformer-Video-Activity-Recognition">Code →</a></p>
+      </div>
+      <div class="rfigs">
       <figure id="fig-thesis">
         <div class="plot"><div class="scrollx"><div class="anim" id="thesisAnim"></div></div><div class="swipe">swipe sideways to see the whole model →</div></div>
         <figcaption><b>Figure R4.</b> The two-branch architecture. The convolutional branch processes the clip as a volume; the attention branch
           cuts it into tubelets, turns them into tokens and lets every token attend to every other.</figcaption>
       </figure>
+      </div>
     </div>
 
     <div class="rcard compact reveal">
@@ -478,6 +516,7 @@
     </ol>
   </section>
 </article>
+</div>
 
   <footer class="site">© <span id="yr"></span> Mourya Reddy · plain HTML and hand-drawn SVG, hosted on GitHub Pages · figures use the raw logs from the linked repositories
     <div class="visits" id="visits" hidden></div></footer>

@@ -37,6 +37,22 @@
     addEventListener("scroll", upd, { passive: true }); addEventListener("resize", upd); upd();
   }
 
+  /* ---------- side navigation: highlight the section in view ---------- */
+  (function () {
+    var links = document.querySelectorAll(".side-nav a");
+    if (!links.length || !("IntersectionObserver" in window)) return;
+    var map = {};
+    links.forEach(function (a) { map[a.getAttribute("href").slice(1)] = a; });
+    var obs = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        links.forEach(function (a) { a.classList.remove("on"); });
+        if (map[e.target.id]) map[e.target.id].classList.add("on");
+      });
+    }, { rootMargin: "-30% 0px -60% 0px" });
+    Object.keys(map).forEach(function (id) { var n = document.getElementById(id); if (n) obs.observe(n); });
+  })();
+
   /* ---------- header: hover a word to see a toy attention pattern ---------- */
   (function () {
     var host = document.getElementById("tagline");
