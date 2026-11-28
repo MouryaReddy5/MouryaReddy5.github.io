@@ -218,6 +218,62 @@
   .sdot.best { fill: color-mix(in oklab, var(--c3) 55%, var(--card)); stroke: var(--c3); }
   .sdot.hy { fill: color-mix(in oklab, var(--accent) 55%, var(--card)); stroke: var(--accent); }
   .slab { font: 11px var(--mono); fill: var(--fg); }
+
+  /* ---------- systems (section 2) ---------- */
+  .simbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 2px 4px 8px; }
+  .simstat { font: 12px var(--mono); color: var(--muted); }
+  .simstat b { color: var(--fg); font-weight: 600; }
+  .simlog { font: 13px/1.5 var(--sans); color: var(--fg); margin: 8px 6px 4px; min-height: 3em; }
+  .anim .cell { stroke-width: 1.3; transition: fill .3s, stroke .3s; }
+  .anim .cell.empty { fill: none; stroke: var(--line); stroke-dasharray: 2 3; }
+  .anim .cell.pend { fill: var(--card); stroke: var(--c1); }
+  .anim .cell.done { fill: color-mix(in oklab, var(--c1) 55%, var(--card)); stroke: var(--c1); }
+  .anim .cell.cut { fill: color-mix(in oklab, var(--accent) 18%, var(--card)); stroke: var(--accent); stroke-dasharray: 3 2; }
+  .anim .cell.pop { animation: cellpop .5s ease-out; transform-box: fill-box; transform-origin: center; }
+  @keyframes cellpop { from { transform: scale(.4); opacity: .2; } to { transform: none; opacity: 1; } }
+  .anim .ep { font: 10px var(--mono); fill: var(--fg); pointer-events: none; }
+  .anim .brow { transition: opacity .3s; }
+  .anim .brow.down { opacity: .35; }
+  .anim .hw line { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 4; }
+  .anim .hw text { fill: var(--accent); }
+  .anim .cons path { fill: var(--c3); }
+  .anim .pst { fill: var(--card); stroke: var(--muted); stroke-width: 1; transition: fill .3s, stroke .3s, opacity .3s; }
+  .anim .pst.score { fill: color-mix(in oklab, var(--c3) 60%, var(--card)); stroke: var(--c3); }
+  .anim .pst.skip { fill: none; stroke: var(--muted); opacity: .5; stroke-dasharray: 2 2; }
+  .anim .pst.at { stroke: var(--fg); stroke-width: 1.6; }
+  .anim .pst.piv { stroke: var(--accent); stroke-width: 2; }
+  .anim .cursor { stroke: var(--accent); stroke-width: 1.4; stroke-dasharray: 4 3; }
+  .anim .theta { fill: var(--accent); font-weight: 700; }
+  .dots svg { display: block; width: 100%; height: auto; }
+  .dots .rowlab { font: 12px var(--mono); fill: var(--fg); }
+  .dots .vlab { font: 11px var(--mono); fill: var(--muted); }
+  .sbox { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 4px 8px; }
+  .sbox input { flex: 1 1 220px; min-width: 0; font: 15px var(--mono); color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; }
+  .sbox input:focus { outline: 2px solid color-mix(in oklab, var(--accent) 50%, transparent); outline-offset: 1px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 4px 8px; }
+  .chips button { font: 12px var(--mono); color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+  .chips button:hover:not(:disabled) { color: var(--fg); border-color: var(--muted); }
+  .chips button:disabled { opacity: .5; cursor: default; }
+  .sstat { font: 12.5px/1.5 var(--mono); color: var(--muted); margin: 0 6px 6px; }
+  .sstat b { color: var(--fg); }
+  ol.hits { list-style: none; margin: 0; padding: 0 4px 4px; max-height: 430px; overflow-y: auto; }
+  ol.hits li { padding: 9px 2px; border-top: 1px solid var(--line); }
+  ol.hits .ht { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; font-weight: 600; }
+  ol.hits .hs { font: 12px var(--mono); color: var(--muted); font-weight: 400; }
+  ol.hits .hsn { font-size: 13.5px; color: var(--muted); line-height: 1.5; margin-top: 2px; }
+  ol.hits mark { background: color-mix(in oklab, var(--accent) 22%, transparent); color: var(--fg); border-radius: 3px; padding: 0 1px; }
+  .hbars { padding: 4px 6px 6px; }
+  .hg + .hg { margin-top: 14px; }
+  .hg .ht { font: 12px var(--mono); color: var(--muted); margin-bottom: 4px; }
+  .hr { display: grid; grid-template-columns: 150px minmax(0, 1fr) 82px; gap: 10px; align-items: center; font-size: 13.5px; padding: 2px 0; }
+  .hr .hv { font: 12px var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
+  .htrack { height: 12px; position: relative; }
+  .hfill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 0 4px 4px 0; transition: width .8s cubic-bezier(.2,.8,.2,1); }
+  .hbars.in .hfill { width: max(var(--w), 3px); }
+  .hfill.ex { background: var(--c1); } .hfill.w { background: var(--accent); }
+  .hg .hx { font: 12px var(--mono); color: var(--fg); margin-top: 2px; }
+  @media (max-width: 560px) { .hr { grid-template-columns: 112px minmax(0, 1fr) 70px; font-size: 12.5px; gap: 6px; } }
+  @media (prefers-reduced-motion: reduce) { .anim .cell.pop { animation: none; } .hfill { transition: none; } }
 </style>
 </head>
 <body>
@@ -234,10 +290,11 @@
     <a class="side-name" href="#top">Mourya Reddy</a>
     <nav class="side-nav">
       <a href="#research">Research</a>
+      <a href="#systems">Systems</a>
       <a href="#grpo">RL for reasoning</a>
       <a href="#scaling">Scaling laws</a>
       <a href="#kernels">Kernels &amp; training</a>
-      <a href="#raft">Distributed systems</a>
+      <a href="#raft">Consensus</a>
       <a href="#artifacts">Interactive artifacts</a>
       <a href="#refs">References</a>
     </nav>
@@ -252,27 +309,30 @@
     <div class="contact">
       <a href="https://github.com/MouryaReddy5">GitHub</a>
       <a href="#research">Research</a>
+      <a href="#systems">Systems</a>
       <a href="#artifacts">Live demos</a>
     </div>
   </header>
 
   <div class="about">
     <h2>About</h2>
-    <p>I like building things from first principles and then measuring them honestly. Recently I trained a 0.5B-parameter language model
-      with reinforcement learning (GRPO) and took its GSM8K maths accuracy from <b>12.1% to 45.3%</b> (§2); ran a 28-model scaling-law study
-      that predicted a larger training run's loss before I ran it (§3); wrote FlashAttention-2 as Metal GPU kernels that handle sequences
-      <b>4× longer</b> than the baselines can fit (§4); and built a Raft-replicated, sharded key-value store in Go (§5).
+    <p>I like building things from first principles and then measuring them honestly. I wrote a replicated, Kafka-style commit log
+      and a Lucene-style search engine in Go, and the search engine runs in this page (§2). I also trained a 0.5B-parameter language model
+      with reinforcement learning (GRPO) and took its GSM8K maths accuracy from <b>12.1% to 45.3%</b> (§3); ran a 28-model scaling-law study
+      that predicted a larger training run's loss before I ran it (§4); wrote FlashAttention-2 as Metal GPU kernels that handle sequences
+      <b>4× longer</b> than the baselines can fit (§5); and built a Raft-replicated, sharded key-value store in Go (§6).
       I'm also working on video question answering and retrieval-augmented generation for NIST TREC, and I have a paper under review at CVPR 2027 (§1).</p>
-    <p class="keywords"><b>Interests:</b> reinforcement learning for LLMs · scaling laws · GPU kernels · distributed training · video understanding</p>
+    <p class="keywords"><b>Interests:</b> distributed systems · search and storage engines · reinforcement learning for LLMs · scaling laws · GPU kernels · distributed training · video understanding</p>
   </div>
 
   <nav class="toc" aria-label="Contents">
     <a href="#research">1 Research</a>
-    <a href="#grpo">2 RL for reasoning</a>
-    <a href="#scaling">3 Scaling laws</a>
-    <a href="#kernels">4 Kernels &amp; training</a>
-    <a href="#raft">5 Distributed systems</a>
-    <a href="#artifacts">6 Interactive artifacts</a>
+    <a href="#systems">2 Systems</a>
+    <a href="#grpo">3 RL for reasoning</a>
+    <a href="#scaling">4 Scaling laws</a>
+    <a href="#kernels">5 Kernels &amp; training</a>
+    <a href="#raft">6 Consensus</a>
+    <a href="#artifacts">7 Interactive artifacts</a>
     <a href="#refs">References</a>
   </nav>
 
@@ -359,8 +419,107 @@
   </section>
 
   <!-- 2 -->
+  <section id="systems">
+    <h2><span class="n">2</span>Systems: a message log and a search engine</h2>
+    <p>Two backend systems written from scratch in Go, using only the standard library: a replicated commit log in the style of Kafka, and a
+      full-text search engine in the style of Lucene and Elasticsearch. Each is about 7,000 lines with its own tests, and each was benchmarked on one laptop.
+      The search engine below is the real code, compiled to WebAssembly and running in your browser.</p>
+
+    <div class="rcard reveal" id="s-log">
+      <div class="rtext">
+      <div class="rtag">Go · standard library only · 7,200 lines</div>
+      <h3>A replicated commit log that survives a broker crash</h3>
+      <p>Producers append records to a partition's leader, which writes them to a segmented log on disk with a CRC-32C checksum per batch. Followers fetch
+        from the leader and copy the same bytes. A record counts as committed once every in-sync replica has it; that point is the <b>high watermark</b>,
+        and consumers only read below it.</p>
+      <p>A controller tracks brokers through heartbeats. When the leader stops, the controller waits for its session to expire, then makes an in-sync
+        follower the new leader and raises the <b>leader epoch</b>. When the old leader comes back, it uses the epoch to find where its log
+        diverged, truncates the records that were never committed, and catches up as a follower. Consumer groups, offset commits and retention are built on top.</p>
+      <p>In the failover test, the cluster accepted writes again about <b>1.1 s</b> after the leader was killed (1 s session timeout, 5 trials), and none
+        of the 505 acknowledged records was lost <span class="cite">[<a href="#ref-dlog">distributed-log</a>]</span>.</p>
+      </div>
+      <div class="rfigs">
+      <figure id="fig-log">
+        <div class="plot">
+          <div class="simbar">
+            <button type="button" class="btn" id="logKill">Kill the leader</button>
+            <span class="simstat" id="logStat"></span>
+          </div>
+          <div class="anim scrollx"><svg id="logSim" viewBox="0 0 640 286" role="img" aria-label="Simulation of a three-broker replicated log with a button to kill the leader"></svg></div>
+          <p class="swipe">swipe to see the whole figure →</p>
+          <p class="simlog" id="logMsg" aria-live="polite"></p>
+        </div>
+        <figcaption><b>Figure S1.</b> A simulation of one partition replicated on three brokers (it runs in the page, not on a server). Filled cells are
+          committed; outlined cells are written on some brokers but not yet on all in-sync replicas. The number in each cell is the leader epoch it was written in. Kill the leader to watch the election, then restart it to
+          watch it truncate its uncommitted records and catch up.</figcaption>
+      </figure>
+      <figure id="fig-tput">
+        <div class="plot">
+          <div class="legend" id="tputLegend"></div>
+          <div class="dots" id="tputPlot"></div>
+        </div>
+        <figcaption><b>Figure S2.</b> Measured throughput for 1 KB messages (3 brokers, 3 partitions, replication factor 3, 8 producers, all on one laptop
+          over loopback, log scale). With <code>acks=all</code> and an fsync every 100 ms the log sustained 232,000 messages per second, about 238 MB/s.
+          Forcing an fsync before every acknowledgement costs about 40×, because macOS's full fsync waits for the drive itself.</figcaption>
+      </figure>
+      </div>
+    </div>
+
+    <div class="rcard reveal" id="s-search">
+      <div class="rtext">
+      <div class="rtag">Go · standard library only · 7,300 lines</div>
+      <h3>A search engine that skips the documents it doesn't need</h3>
+      <p>Documents are tokenized, stemmed and written into immutable index segments: a term dictionary, compressed posting lists in blocks of 128,
+        positions for phrase queries, and stored fields. New documents go to new segments; a background merger combines small ones, and a commit
+        file makes each change atomic. Queries are ranked with BM25 and support AND, OR, NOT and phrases.</p>
+      <p>Most queries only need the top ten. <b>Block-max WAND</b> keeps an upper bound on each term's score for every block of postings, and skips any
+        document that could not beat the current tenth-best result. On 156,000 Wikipedia articles this made OR queries <b>3.8× faster</b> at the median
+        and scored 53× fewer documents, with exactly the same top ten. The index can also be split into shards behind a coordinator that merges
+        their results <span class="cite">[<a href="#ref-search">mini-search</a>]</span>.</p>
+      </div>
+      <div class="rfigs">
+      <figure id="fig-search">
+        <div class="plot">
+          <div class="sbox">
+            <input id="sq" type="search" placeholder="Search 10,000 Wikipedia articles" autocomplete="off" spellcheck="false" aria-label="Search query" disabled>
+            <button type="button" class="btn" id="sload">Load the engine (4 MB)</button>
+          </div>
+          <div class="chips" id="schips"></div>
+          <p class="sstat" id="sstat">The Go engine and a prebuilt index download only when you press the button.</p>
+          <ol class="hits" id="shits"></ol>
+        </div>
+        <figcaption><b>Figure S3.</b> The real engine, compiled to WebAssembly, searching the lead paragraphs of 10,000 Wikipedia articles in your browser.
+          Every query runs twice, with WAND and scoring every match, so you can compare the work done. Timings are from your device; browsers round
+          timers, so very small values are approximate. Article text from Wikipedia, CC BY-SA 4.0.</figcaption>
+      </figure>
+      <figure id="fig-wand">
+        <div class="plot">
+          <div class="simbar">
+            <button type="button" class="btn" id="wandPlay">Play</button>
+            <button type="button" class="btn ghost" id="wandStep">Step</button>
+            <span class="simstat" id="wandStat"></span>
+          </div>
+          <div class="anim scrollx"><svg id="wandSvg" viewBox="0 0 640 236" role="img" aria-label="Animation of the WAND algorithm skipping postings"></svg></div>
+          <p class="swipe">swipe to see the whole figure →</p>
+          <p class="simlog" id="wandMsg" aria-live="polite"></p>
+        </div>
+        <figcaption><b>Figure S4.</b> WAND on a toy query, top 3. Each row is a term's posting list; the number at the left is the most that term can add to
+          any document's score. Green postings were scored, dashed ones were skipped, and outlined ones are not reached yet. Once the third-best score θ is high enough, documents that only match <i>the</i> cannot qualify and are skipped
+          without being scored. The engine applies the same test per block of 128 postings (block-max WAND).</figcaption>
+      </figure>
+      <figure id="fig-qbench">
+        <div class="plot">
+          <div class="hbars" id="qbench"></div>
+        </div>
+        <figcaption><b>Figure S5.</b> 500 multi-term OR queries over 156,289 Wikipedia articles, top 10, one thread. Both modes return identical results.</figcaption>
+      </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
   <section id="grpo">
-    <h2><span class="n">2</span>Teaching a small model to reason with GRPO</h2>
+    <h2><span class="n">3</span>Teaching a small model to reason with GRPO</h2>
     <p>Following Stanford CS336 Assignment 5, I fine-tuned Qwen2.5-0.5B on GSM8K grade-school maths, first with supervised fine-tuning (SFT)
       and separately with Group Relative Policy Optimization (GRPO). Each GRPO step samples 8 answers to each of 16 questions, rewards an answer only
       if its final number is exact, and pushes the model towards answers that beat their own group's average.
@@ -410,9 +569,9 @@
     </figure>
   </section>
 
-  <!-- 3 -->
+  <!-- 4 -->
   <section id="scaling">
-    <h2><span class="n">3</span>Predicting a training run before running it</h2>
+    <h2><span class="n">4</span>Predicting a training run before running it</h2>
     <p>For a fixed compute budget, a bigger model sees fewer tokens. I trained 28 small language models across four budgets
       (10<sup>13</sup> to 3×10<sup>14</sup> FLOPs) and fitted Chinchilla-style scaling laws to their losses. The fits say the compute-optimal model size grows as
       <i>N</i><sub>opt</sub> ∝ <i>C</i><sup>0.52</sup> (the IsoFLOP vertex method) or <i>C</i><sup>0.47</sup> (a parametric fit), close to Chinchilla's 0.5.
@@ -429,9 +588,9 @@
     </figure>
   </section>
 
-  <!-- 4 -->
+  <!-- 5 -->
   <section id="kernels">
-    <h2><span class="n">4</span>Attention kernels and distributed training</h2>
+    <h2><span class="n">5</span>Attention kernels and distributed training</h2>
     <p>Standard attention stores an <i>N</i>×<i>N</i> matrix, so its memory grows with the square of the sequence length. FlashAttention-2 computes the same
       result in tiles and never stores that matrix. I wrote it twice: once in plain PyTorch to get the algorithm right, then as Metal GPU kernels for
       the forward and backward passes, checked against a reference implementation in 57 tests.</p>
@@ -456,9 +615,9 @@
       classifiers and MinHash deduplication, in which 5.9% of tokens survive.</p>
   </section>
 
-  <!-- 5 -->
+  <!-- 6 -->
   <section id="raft">
-    <h2><span class="n">5</span>Consensus and sharded storage in Go</h2>
+    <h2><span class="n">6</span>Consensus and sharded storage in Go</h2>
     <p>Following MIT 6.5840, I built MapReduce, then Raft: leader election, log replication, persistence and snapshots. On top of Raft I built a
       linearizable key-value store with exactly-once semantics, and then a sharded store that migrates shards between replica groups while serving
       requests. The tests run over a simulated network that drops, delays and reorders messages and partitions servers, and every history is checked
@@ -466,9 +625,9 @@
       <span class="cite">[<a href="#ref-ds">Distributed_Systems</a>]</span>.</p>
   </section>
 
-  <!-- 6 -->
+  <!-- 7 -->
   <section id="artifacts">
-    <h2><span class="n">6</span>Interactive artifacts</h2>
+    <h2><span class="n">7</span>Interactive artifacts</h2>
     <p>Ideas from these projects, turned into tools that run entirely in your browser, with no server.</p>
     <a class="app feature" href="https://mouryareddy5.github.io/webgpu-llm-engine/">
       <canvas data-thumb="engine"></canvas>
@@ -508,8 +667,10 @@
     <h2>References</h2>
     <p style="font-size:15px;color:var(--muted)">Code for everything above. Public repositories, loaded live from GitHub.</p>
     <ol class="refs" id="repos">
-      <li id="ref-cs336"><div><a class="rn" href="https://github.com/MouryaReddy5/CS336">CS336</a> <span class="rd">Stanford CS336, all five assignments, on a MacBook. §2–§4.</span></div></li>
-      <li id="ref-ds"><div><a class="rn" href="https://github.com/MouryaReddy5/Distributed_Systems">Distributed_Systems</a> <span class="rd">MIT 6.5840-style labs in Go: MapReduce, Raft, sharded KV. §5.</span></div></li>
+      <li id="ref-cs336"><div><a class="rn" href="https://github.com/MouryaReddy5/CS336">CS336</a> <span class="rd">Stanford CS336, all five assignments, on a MacBook. §3–§5.</span></div></li>
+      <li id="ref-ds"><div><a class="rn" href="https://github.com/MouryaReddy5/Distributed_Systems">Distributed_Systems</a> <span class="rd">MIT 6.5840-style labs in Go: MapReduce, Raft, sharded KV. §6.</span></div></li>
+      <li id="ref-dlog"><div><a class="rn" href="https://github.com/MouryaReddy5/distributed-log">distributed-log</a> <span class="rd">Kafka-style replicated commit log in Go. §2.</span></div></li>
+      <li id="ref-search"><div><a class="rn" href="https://github.com/MouryaReddy5/mini-search">mini-search</a> <span class="rd">Lucene-style full-text search engine in Go. §2.</span></div></li>
       <li><div><a class="rn" href="https://github.com/MouryaReddy5/Parallel-CNN-Transformer-Video-Activity-Recognition">Parallel-CNN-Transformer-Video-Activity-Recognition</a> <span class="rd">Undergraduate thesis code. §1.</span></div></li>
     </ol>
   </section>
@@ -522,6 +683,7 @@
 
 <script src="assets/paper-data.js"></script>
 <script src="assets/research.js" defer></script>
+<script src="assets/systems.js?v=10" defer></script>
 <script>
 document.getElementById("yr").textContent = new Date().getFullYear();
 var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
@@ -751,7 +913,7 @@ var P = window.PAPER;
 
 /* ---------------- References: live from GitHub ---------------- */
 (function () {
-  var known = { CS336: "ref-cs336", Distributed_Systems: "ref-ds" };
+  var known = { CS336: "ref-cs336", Distributed_Systems: "ref-ds", "distributed-log": "ref-dlog", "mini-search": "ref-search" };
   fetch("https://api.github.com/users/MouryaReddy5/repos?per_page=100&sort=pushed")
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (repos) {
