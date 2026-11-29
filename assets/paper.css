@@ -426,3 +426,7 @@ a.btn { display: inline-block; text-decoration: none; }
 .card p { font-size: 14px; }
 .card .metric { font-size: 13px; margin-top: 6px; }
 @media (max-width: 620px) { .rlist.big a, .rlist.big .row { grid-template-columns: 1fr; gap: 4px; } .rlist.big .v { order: -1; font-size: 13px; } }
+/* demos folded into Projects */
+.subh { font: 500 15px var(--sans); color: var(--fg); margin: 44px 0 6px; }
+.subh span { color: var(--muted); font-weight: 400; }
+.applist b .arr { font-size: inherit; color: var(--muted); font-weight: 400; }
