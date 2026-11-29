@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A search engine that skips work · Mourya Reddy</title>
+<meta name="description" content="A Lucene-style full-text search engine in Go with block-max WAND, running in the browser via WebAssembly.">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/paper.css?v=2">
+<script src="assets/theme.js"></script>
+</head>
+<body class="proj">
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="./">← Mourya Reddy</a>
+    <button class="theme-btn" type="button">dark</button>
+  </div>
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Go · standard library only · 7,300 lines</div>
+    <h1>A search engine that skips work</h1>
+    <p class="lede">A Lucene-style engine: compressed index segments, BM25 ranking, phrase queries and background merging. Block-max WAND skips documents that cannot reach the top ten. The real engine runs below, in your browser.</p>
+    <div class="kpis"><div class="kpi"><b>3.8×</b><span>faster median OR query</span></div><div class="kpi"><b>53×</b><span>fewer documents scored</span></div><div class="kpi"><b>same</b><span>top 10 as exhaustive scoring</span></div><div class="kpi"><b>156k</b><span>Wikipedia articles indexed</span></div></div>
+    <div class="plinks"><a class="btn" href="https://github.com/MouryaReddy5/mini-search">Code on GitHub</a></div>
+  </header>
+
+  <section>
+    <h2>Try it</h2>
+    <figure id="fig-search">
+        <div class="plot">
+          <div class="sbox">
+            <input id="sq" type="search" placeholder="Search 10,000 Wikipedia articles" autocomplete="off" spellcheck="false" aria-label="Search query" disabled>
+            <button type="button" class="btn" id="sload">Load the engine (4 MB)</button>
+          </div>
+          <div class="chips" id="schips"></div>
+          <div class="sstat" id="sstat">The Go engine and a prebuilt index download only when you press the button.</div>
+          <ol class="hits" id="shits"></ol>
+        </div>
+        <figcaption><b>Figure 1.</b> The Go engine compiled to WebAssembly, searching 10,000 Wikipedia lead paragraphs. Each query runs with and without WAND so you can compare the work. Text from Wikipedia, CC BY-SA 4.0.</figcaption>
+      </figure>
+  </section>
+  <section>
+    <h2>How WAND skips</h2>
+    <figure id="fig-wand">
+        <div class="plot">
+          <div class="simbar">
+            <button type="button" class="btn" id="wandPlay">Play</button>
+            <button type="button" class="btn ghost" id="wandStep">Step</button>
+            <span class="simstat" id="wandStat"></span>
+          </div>
+          <div class="anim scrollx"><svg id="wandSvg" viewBox="0 0 640 236" role="img" aria-label="Animation of the WAND algorithm skipping postings"></svg></div>
+          <p class="swipe">swipe to see the whole figure →</p>
+          <p class="simlog" id="wandMsg" aria-live="polite"></p>
+        </div>
+        <figcaption><b>Figure 2.</b> A toy query, top 3. Each row is a posting list; the left number is the most that term can add. Once the third-best score θ is high enough, documents matching only <i>the</i> are skipped unscored.</figcaption>
+      </figure>
+  </section>
+  <section>
+    <h2>Benchmark</h2>
+    <figure id="fig-qbench">
+        <div class="plot">
+          <div class="hbars" id="qbench"></div>
+        </div>
+        <figcaption><b>Figure 3.</b> 500 multi-term OR queries over 156,289 articles, top 10, one thread. Both modes return identical results.</figcaption>
+      </figure>
+  </section>
+
+  <nav class="pnav"><a href="log.html">← Replicated log</a><a href="./#work">All projects</a><a href="grpo.html">RL for reasoning →</a></nav>
+</article>
+  <footer class="site">© <span id="yr"></span> Mourya Reddy</footer>
+</div>
+<script src="assets/systems.js?v=15" defer></script>
+<script src="assets/charts.js?v=2" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

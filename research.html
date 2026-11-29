@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research · Mourya Reddy</title>
+<meta name="description" content="High-level summaries of research on video question answering, retrieval and video recognition.">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/paper.css?v=2">
+<script src="assets/theme.js"></script>
+</head>
+<body class="proj">
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="./">← Mourya Reddy</a>
+    <button class="theme-btn" type="button">dark</button>
+  </div>
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Video understanding · retrieval</div>
+    <h1>Research</h1>
+    <p class="lede">Short, high-level versions of my research, each with a figure you can play with.</p>
+    <div class="kpis"></div>
+    <div class="plinks"></div>
+  </header>
+
+  <section id="r-vqa">
+    <div class="rtag">TRECVID 2026 · Video question answering</div>
+    <h2>What should fill the other nine answers?</h2>
+    <p>The task asks for ten ranked answers per question. Averaging over ten and taking the best of ten reward opposite strategies, so scores can rise
+      without better understanding of the video. The paper recommends scoring the top answer first.</p>
+    <figure id="fig-vqa">
+        <div class="plot">
+          <p class="vq"><i>“Where does the man rest his head?”</i> <span class="hint" style="margin:0">one test question, official per-answer score (METEOR)</span></p>
+          <div class="seg" id="vqaSeg"><button type="button" data-k="para" class="on">paraphrases</button><button type="button" data-k="varied">varied answers</button><button type="button" data-k="copies">near-copies</button></div>
+          <div class="vwrap">
+            <div class="vrows" id="vqaRows"></div>
+            <div class="vlines" aria-hidden="true"><span class="vl mean" id="vqaMean"></span><span class="vl best" id="vqaBest"></span></div>
+            </div>
+          <div class="vsum"><span><i class="mean"></i>average of 10: <b id="vqaMeanV"></b></span><span><i class="best"></i>best of 10: <b id="vqaBestV"></b></span></div>
+          <div class="hint" id="vqaNote"></div>
+        </div>
+        <figcaption><b>Figure 1.</b> Three ways to fill a ten-answer list for one question. Near-copies keep the average high; varied answers find a better best.</figcaption>
+      </figure>
+  </section>
+  <section id="r-rag">
+    <div class="rtag">TREC RAG 2026 · Retrieval</div>
+    <h2>Finding evidence that covers the whole question</h2>
+    <p>Each question is split into facet queries, searched, fused and reranked; a second pipeline checks what evidence is missing and searches again.</p>
+    <figure id="fig-rag">
+        <div class="plot"><div class="scrollx"><div class="anim" id="ragPipe"></div></div><div class="swipe">swipe sideways to see the whole pipeline →</div></div>
+        <figcaption><b>Figure 2.</b> The retrieval pipeline. Dots are candidate documents; the dashed loop is the evidence check.</figcaption>
+      </figure>
+    <figure id="fig-rag2">
+        <div class="plot"><div class="chart" id="ragScatter"></div></div>
+        <figcaption><b>Figure 3.</b> Eight submitted runs. The most precise run is not the one that covers the most facts.</figcaption>
+      </figure>
+  </section>
+  <section id="r-thesis">
+    <div class="rtag">B.Tech thesis · NIT Warangal, 2024</div>
+    <h2>Convolution and attention, in parallel</h2>
+    <p>A (2+1)D CNN branch and a Transformer branch read the same clip; their features are joined and classified. Evaluated on UCF11, UCF50, UCF101 and UCF-Crime.
+      <a href="https://github.com/MouryaReddy5/Parallel-CNN-Transformer-Video-Activity-Recognition">Code →</a></p>
+    <figure id="fig-thesis">
+        <div class="plot"><div class="scrollx"><div class="anim" id="thesisAnim"></div></div><div class="swipe">swipe sideways to see the whole model →</div></div>
+        <figcaption><b>Figure 4.</b> The two-branch architecture.</figcaption>
+      </figure>
+  </section>
+  <section id="r-cvpr">
+    <div class="rtag">CVPR 2027 · under review</div>
+    <h2>A paper on video understanding</h2>
+    <p>Under double-blind review; a summary will appear after the review period.</p>
+  </section>
+
+  <nav class="pnav"><a href="kernels.html">← Attention kernels</a><a href="./#work">All projects</a><a href="log.html">Replicated log →</a></nav>
+</article>
+  <footer class="site">© <span id="yr"></span> Mourya Reddy</footer>
+</div>
+<script src="assets/research.js" defer></script>
+<script src="assets/charts.js?v=2" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

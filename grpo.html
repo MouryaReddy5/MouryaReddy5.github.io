@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teaching a small model to reason · Mourya Reddy</title>
+<meta name="description" content="GRPO fine-tuning of Qwen2.5-0.5B on GSM8K on a laptop: 12.1% to 45.3% test accuracy.">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/paper.css?v=2">
+<script src="assets/theme.js"></script>
+</head>
+<body class="proj">
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="./">← Mourya Reddy</a>
+    <button class="theme-btn" type="button">dark</button>
+  </div>
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Stanford CS336 · reinforcement learning</div>
+    <h1>Teaching a small model to reason</h1>
+    <p class="lede">I fine-tuned Qwen2.5-0.5B on grade-school maths with GRPO: sample 8 answers per question, reward only exact final answers, and push towards answers that beat their group's average. It all ran on one MacBook.</p>
+    <div class="kpis"><div class="kpi"><b>12.1% → 45.3%</b><span>GSM8K test accuracy</span></div><div class="kpi"><b>100</b><span>GRPO steps</span></div><div class="kpi"><b>2.4 h</b><span>on one laptop</span></div></div>
+    <div class="plinks"><a class="btn" href="https://github.com/MouryaReddy5/CS336">Code on GitHub</a></div>
+  </header>
+
+  <section>
+    <h2>Training</h2>
+    <figure id="fig1">
+      <div class="plot">
+        <div class="legend"><span><i style="background:var(--c1)"></i>training reward (128 samples per step)</span><span><i class="dot" style="background:var(--accent)"></i>validation accuracy (200 questions)</span></div>
+        <div class="chart" data-chart="grpo"></div>
+        <div class="viewer">
+          <div class="row"><span class="lbl">what the model wrote at step</span><div class="seg" id="stepSeg"></div></div>
+          <div class="row"><span class="badge" id="rBadge"></span><span class="pager"><button type="button" id="prevS" aria-label="previous sample">‹</button> <span class="lbl" id="sIdx"></span> <button type="button" id="nextS" aria-label="next sample">›</button></span></div>
+          <p class="q" id="rQ"></p>
+          <div class="gt" id="rGT"></div>
+          <div class="resp" id="rResp"></div>
+        </div>
+      </div>
+      <figcaption><b>Figure 1.</b> Reward and validation accuracy over 100 steps. Pick a step to read real samples the model wrote at that point.</figcaption>
+    </figure>
+  </section>
+  <section>
+    <h2>Results</h2>
+    <div class="tablewrap">
+    <table class="booktabs">
+      <caption><b>Table 1.</b> GSM8K test set (1,319 questions), exact-answer accuracy.</caption>
+      <thead><tr><th>Model</th><th>Accuracy</th><th>Well-formed answers</th><th>Mean tokens</th></tr></thead>
+      <tbody>
+        <tr><td>Base, zero-shot (R1 prompt)</td><td>12.1%</td><td>59.0%</td><td>210</td></tr>
+        <tr><td>Base, 4-shot</td><td>32.5%</td><td>92.7%</td><td>111</td></tr>
+        <tr><td>SFT on GSM8K solutions</td><td>36.2%</td><td>97.7%</td><td>108</td></tr>
+        <tr class="best"><td>GRPO (100 steps)</td><td>45.3%</td><td>98.0%</td><td>175</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <figure id="fig2">
+      <div class="plot" style="padding:12px">
+        <p class="q" style="font-family:var(--serif);font-size:16px;margin:0 0 4px"><i>“How many girls are in the school if 40% of a school population is made up of 240 boys?”</i></p>
+        <div class="gt" style="font:12px var(--mono);color:var(--muted);margin-bottom:10px">GSM8K test question 1107 · correct answer: 360</div>
+        <div class="seg" id="cmpSeg"><button type="button" data-k="base" class="on">base model</button><button type="button" data-k="sft">after SFT</button><button type="button" data-k="grpo">after GRPO</button></div>
+        <div class="resp" id="cmpResp" style="max-height:none"></div>
+        <div class="hint" id="cmpNote"></div>
+      </div>
+      <figcaption><b>Figure 2.</b> One test question, three models. GRPO kept the base model's style and made it more careful.</figcaption>
+    </figure>
+  </section>
+
+  <nav class="pnav"><a href="search.html">← Search engine</a><a href="./#work">All projects</a><a href="scaling.html">Scaling laws →</a></nav>
+</article>
+  <footer class="site">© <span id="yr"></span> Mourya Reddy</footer>
+</div>
+<script src="assets/paper-data.js"></script>
+<script src="assets/charts.js?v=2" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

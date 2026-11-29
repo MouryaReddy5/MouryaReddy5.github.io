@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlashAttention-2 on a laptop GPU · Mourya Reddy</title>
+<meta name="description" content="FlashAttention-2 written as Metal GPU kernels, handling sequences 4x longer than the PyTorch baselines.">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/paper.css?v=2">
+<script src="assets/theme.js"></script>
+</head>
+<body class="proj">
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="./">← Mourya Reddy</a>
+    <button class="theme-btn" type="button">dark</button>
+  </div>
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Stanford CS336 · GPU kernels</div>
+    <h1>FlashAttention-2 on a laptop GPU</h1>
+    <p class="lede">Standard attention stores an N×N matrix; FlashAttention-2 computes it in tiles and never does. I wrote it in PyTorch, then as Metal kernels for the forward and backward passes.</p>
+    <div class="kpis"><div class="kpi"><b>4×</b><span>longer sequences than baselines</span></div><div class="kpi"><b>118 ms</b><span>vs 141 ms torch.compile at 16k</span></div><div class="kpi"><b>57</b><span>correctness tests</span></div></div>
+    <div class="plinks"><a class="btn" href="https://github.com/MouryaReddy5/CS336">Code on GitHub</a></div>
+  </header>
+
+  <section>
+    <figure id="fig4">
+      <div class="plot">
+        <div class="legend" id="faLegend"></div>
+        <div class="chart" data-chart="fa"></div>
+      </div>
+      <figcaption><b>Figure 1.</b> One forward and backward pass of causal attention (head dim 64), memory capped at 10.66 GiB, log axes. Past 16,384 tokens every baseline runs out of memory.</figcaption>
+    </figure>
+  </section>
+  <section>
+    <h2>Also in this work</h2>
+    <ul class="bul">
+      <li>Four data-parallel schemes and ZeRO-1 optimizer sharding, each checked against single-process training.</li>
+      <li>A byte-level BPE tokenizer, and a Transformer with AdamW from raw tensor ops (17.6M parameters, TinyStories, 37 minutes).</li>
+      <li>A Common Crawl filtering pipeline: language ID, PII masking, quality classifiers and MinHash deduplication.</li>
+    </ul>
+  </section>
+
+  <nav class="pnav"><a href="scaling.html">← Scaling laws</a><a href="./#work">All projects</a><a href="research.html">Research →</a></nav>
+</article>
+  <footer class="site">© <span id="yr"></span> Mourya Reddy</footer>
+</div>
+<script src="assets/paper-data.js"></script>
+<script src="assets/charts.js?v=2" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

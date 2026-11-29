@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A replicated commit log · Mourya Reddy</title>
+<meta name="description" content="A Kafka-style replicated commit log in Go, crash-tested 150 times with no acknowledged write lost.">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/paper.css?v=2">
+<script src="assets/theme.js"></script>
+</head>
+<body class="proj">
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="./">← Mourya Reddy</a>
+    <button class="theme-btn" type="button">dark</button>
+  </div>
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Go · standard library only · 7,200 lines</div>
+    <h1>A replicated commit log</h1>
+    <p class="lede">A Kafka-style log: leaders, followers, a controller and consumer groups, written from scratch in Go. I killed brokers 150 times under load and checked that no acknowledged write was lost.</p>
+    <div class="kpis"><div class="kpi"><b>0</b><span>of 471,555 acknowledged writes lost</span></div><div class="kpi"><b>150</b><span>broker kills under load</span></div><div class="kpi"><b>1.05 s</b><span>median time to resume writes</span></div><div class="kpi"><b>232k/s</b><span>1 KB messages, acks=all</span></div></div>
+    <div class="plinks"><a class="btn" href="https://github.com/MouryaReddy5/distributed-log">Code on GitHub</a></div>
+  </header>
+
+  <section>
+    <h2>How it works</h2>
+    <p>A record is committed once every in-sync replica has it (the <b>high watermark</b>). When a leader dies, the controller promotes an in-sync
+      follower and bumps the <b>leader epoch</b>; the old leader uses that epoch to truncate anything uncommitted when it returns.</p>
+    <figure id="fig-log">
+        <div class="plot">
+          <div class="simbar">
+            <button type="button" class="btn" id="logKill">Kill the leader</button>
+            <span class="simstat" id="logStat"></span>
+          </div>
+          <div class="anim scrollx"><svg id="logSim" viewBox="0 0 640 286" role="img" aria-label="Simulation of a three-broker replicated log with a button to kill the leader"></svg></div>
+          <p class="swipe">swipe to see the whole figure →</p>
+          <p class="simlog" id="logMsg" aria-live="polite"></p>
+        </div>
+        <figcaption><b>Figure 1.</b> A simulation of one partition on three brokers. Filled cells are committed, outlined ones are not yet on every in-sync replica. Kill the leader, then restart it.</figcaption>
+      </figure>
+  </section>
+  <section>
+    <h2>Crash test</h2>
+    <p>Four producers wrote with <code>acks=all</code> while brokers were killed with <code>SIGKILL</code>. A shorter version runs in CI on every push.</p>
+    <figure id="fig-crash">
+        <div class="plot">
+          <p class="crashsum" id="crashSum"></p>
+          <div class="simbar"><div class="seg" id="crashSeg"></div><button type="button" class="btn ghost" id="crashPlay">Replay</button></div>
+          <div class="anim scrollx"><div id="crashTl"></div></div>
+          <p class="swipe">swipe to see the whole figure →</p>
+          <ol class="evlist" id="crashEvents"></ol>
+          <div class="hg"><div class="ht" style="margin:10px 6px 0">every crash: time from the kill until writes were acknowledged again</div></div>
+          <div class="dots crashdots anim scrollx" id="crashDots"></div>
+          <div class="tip" id="crashTip"></div>
+        </div>
+        <figcaption><b>Figure 2.</b> A recorded run of the real cluster, not a simulation. Writes pause for about one session timeout (1 s) and resume once a new leader is elected. Below: every crash in the run. Delivery is at-least-once (70 records were retried and written twice).</figcaption>
+      </figure>
+  </section>
+  <section>
+    <h2>Throughput</h2>
+    <figure id="fig-tput">
+        <div class="plot">
+          <div class="legend" id="tputLegend"></div>
+          <div class="dots" id="tputPlot"></div>
+        </div>
+        <figcaption><b>Figure 3.</b> 1 KB messages, 3 brokers, replication factor 3, one laptop, log scale. Forcing an fsync before every acknowledgement costs about 40×.</figcaption>
+      </figure>
+  </section>
+
+  <nav class="pnav"><a href="research.html">← Research</a><a href="./#work">All projects</a><a href="search.html">Search engine →</a></nav>
+</article>
+  <footer class="site">© <span id="yr"></span> Mourya Reddy</footer>
+</div>
+<script src="assets/chaos-data.js?v=2" defer></script>
+<script src="assets/systems.js?v=15" defer></script>
+<script src="assets/charts.js?v=2" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

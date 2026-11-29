@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predicting a training run before running it · Mourya Reddy</title>
+<meta name="description" content="A 28-model IsoFLOP scaling-law study that predicted a larger run's loss before training it.">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/paper.css?v=2">
+<script src="assets/theme.js"></script>
+</head>
+<body class="proj">
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="./">← Mourya Reddy</a>
+    <button class="theme-btn" type="button">dark</button>
+  </div>
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Stanford CS336 · scaling laws</div>
+    <h1>Predicting a training run before running it</h1>
+    <p class="lede">I trained 28 small language models across four compute budgets, fitted Chinchilla-style scaling laws, and predicted the loss of a run 3× larger than any of them before training it.</p>
+    <div class="kpis"><div class="kpi"><b>1.794</b><span>predicted loss</span></div><div class="kpi"><b>1.808</b><span>actual loss</span></div><div class="kpi"><b>28</b><span>models trained</span></div><div class="kpi"><b>C<sup>0.52</sup></b><span>optimal size scaling</span></div></div>
+    <div class="plinks"><a class="btn" href="https://github.com/MouryaReddy5/CS336">Code on GitHub</a></div>
+  </header>
+
+  <section>
+    <figure id="fig3">
+      <div class="plot">
+        <div class="legend" id="isoLegend"></div>
+        <div class="chart" data-chart="iso"></div>
+      </div>
+      <figcaption><b>Figure 1.</b> Loss against model size, one curve per budget. The bar at 10<sup>15</sup> FLOPs is the prediction (90% interval 1.754–1.834); the dot is the result of the run trained afterwards.</figcaption>
+    </figure>
+  </section>
+
+  <nav class="pnav"><a href="grpo.html">← RL for reasoning</a><a href="./#work">All projects</a><a href="kernels.html">Attention kernels →</a></nav>
+</article>
+  <footer class="site">© <span id="yr"></span> Mourya Reddy</footer>
+</div>
+<script src="assets/paper-data.js"></script>
+<script src="assets/charts.js?v=2" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
