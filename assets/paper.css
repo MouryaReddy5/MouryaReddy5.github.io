@@ -429,3 +429,16 @@ a.btn { display: inline-block; text-decoration: none; }
 /* demos folded into Projects */
 .cards + .applist { margin-top: 36px; }
 .applist b .arr { font-size: inherit; color: var(--muted); font-weight: 400; }
+/* keyboard focus */
+a:focus-visible, button:focus-visible, .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+.card:focus-visible { border-radius: 14px; }
+/* 12th tile */
+.card.more { border: 1.5px dashed var(--line); border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 9; align-self: start; text-align: center; transition: border-color .15s; }
+.card.more:hover { border-color: var(--accent); }
+.card.more .more-in { display: flex; flex-direction: column; gap: 4px; }
+.card.more b { font-weight: 500; font-size: 16px; color: var(--fg); }
+.card.more .more-in > span { color: var(--muted); font-size: 14px; }
+.card.more:hover b { color: var(--accent); }
+.rlist .t .arr { color: var(--muted); font-weight: 400; transition: transform .15s, color .15s; display: inline-block; }
+.rlist a:hover .t .arr { color: var(--accent); transform: translateX(2px); }
+[id] { scroll-margin-top: 72px; }
