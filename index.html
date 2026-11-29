@@ -6,24 +6,34 @@
 <title>Mourya Reddy</title>
 <meta name="description" content="Mourya Reddy: machine learning and distributed systems. A replicated log, a search engine, RL for reasoning, scaling laws and GPU attention kernels.">
 <link rel="stylesheet" href="assets/site.css">
-<link rel="stylesheet" href="assets/paper.css?v=5">
+<link rel="stylesheet" href="assets/paper.css?v=7">
 <script src="assets/theme.js?v=2"></script>
 </head>
 <body class="home">
 <header class="nav"><div class="nav-in">
   <a class="me" href="./">Mourya Reddy</a>
-  <nav><a href="#work">Work</a><a href="research.html">Research</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+  <nav><a href="#research">Research</a><a href="#work">Projects</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
 </div></header>
 <div class="wrap">
 
   <header class="hero paper">
-    <h1 class="fade">Mourya Reddy</h1>
-    <p class="role fade d1" id="tagline">I build machine learning and distributed systems: I train language models, write GPU kernels for attention, and design replicated storage that keeps every confirmed write when machines crash.</p>
-    <p class="affil fade d2">B.Tech, Computer Science and Engineering, NIT Warangal</p>
+    <h1>Mourya Reddy</h1>
+    <p class="role" id="tagline">I build machine learning and distributed systems: I train language models, write GPU kernels for attention, and design replicated storage that keeps every confirmed write when machines crash.</p>
+    <p class="affil">B.Tech, Computer Science and Engineering, NIT Warangal</p>
   </header>
 
-  <section class="hsec fade d3" id="work">
-    <h2>Selected work</h2>
+  <section class="hsec" id="research">
+    <h2>Research</h2>
+    <ul class="rlist big">
+      <li><a href="research.html#r-vqa"><span class="t">Why ten-answer scoring rewards opposite strategies in video QA</span><span class="v">TRECVID 2026</span><span class="d">Averaging over ten answers and taking the best of ten favour opposite strategies, so scores can rise without better video understanding.</span></a></li>
+      <li><a href="research.html#r-rag"><span class="t">Retrieving evidence that covers the whole question</span><span class="v">TREC RAG 2026</span><span class="d">Facet queries, fused search and a reranking cascade, plus a loop that searches again for missing evidence.</span></a></li>
+      <li><div class="row"><span class="t">A paper on video understanding</span><span class="v">CVPR 2027 · under review</span><span class="d">Under double-blind review; a summary will follow.</span></div></li>
+      <li><a href="research.html#r-thesis"><span class="t">Parallel CNN and Transformer for video action recognition</span><span class="v">B.Tech thesis, 2024</span><span class="d">A (2+1)D convolutional branch and a Transformer branch read the same clip side by side.</span></a></li>
+    </ul>
+  </section>
+
+  <section class="hsec" id="work">
+    <h2>Projects</h2>
     <div class="cards">
       <a class="card" href="log.html">
         <div class="shot"><canvas data-thumb="log" aria-hidden="true"></canvas></div>
@@ -62,16 +72,6 @@
         <div class="metric">passes under the <b>race detector</b></div>
       </a>
     </div>
-  </section>
-
-  <section class="hsec" id="research">
-    <h2>Research</h2>
-    <ul class="rlist">
-      <li><a href="research.html#r-vqa"><span class="t">Why ten-answer scoring rewards opposite strategies in video QA</span><span class="v">TRECVID 2026</span></a></li>
-      <li><a href="research.html#r-rag"><span class="t">Retrieving evidence that covers the whole question</span><span class="v">TREC RAG 2026</span></a></li>
-      <li><div class="row"><span class="t soon">A paper on video understanding, under review</span><span class="v">CVPR 2027</span></div></li>
-      <li><a href="research.html#r-thesis"><span class="t">Parallel CNN and Transformer for video action recognition</span><span class="v">B.Tech thesis, 2024</span></a></li>
-    </ul>
   </section>
 
   <section class="hsec" id="apps">

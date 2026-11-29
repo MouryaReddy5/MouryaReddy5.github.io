@@ -413,3 +413,16 @@ a.btn { display: inline-block; text-decoration: none; }
   .applist span { text-align: left; }
   .pnav { grid-template-columns: 1fr; }
 }
+
+/* research first, smaller project cards */
+.rlist.big a, .rlist.big .row { grid-template-columns: 1fr auto; padding: 20px 2px; }
+.rlist.big .t { font-size: 18px; font-weight: 500; letter-spacing: -.005em; }
+.rlist.big .d { grid-column: 1 / -1; font-size: 15px; color: var(--muted); line-height: 1.55; max-width: 70ch; }
+.cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 22px; }
+@media (max-width: 900px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .cards { grid-template-columns: 1fr; } }
+.card .shot { aspect-ratio: 16 / 9; border-radius: 12px; }
+.card h3 { font-size: 16px; margin: 12px 0 3px; }
+.card p { font-size: 14px; }
+.card .metric { font-size: 13px; margin-top: 6px; }
+@media (max-width: 620px) { .rlist.big a, .rlist.big .row { grid-template-columns: 1fr; gap: 4px; } .rlist.big .v { order: -1; font-size: 13px; } }
