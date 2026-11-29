@@ -274,36 +274,43 @@ function drawThumbs() {
     var acc = cssVar("--accent"), mut = cssVar("--line"), cols = ["--c1","--c2","--c3","--c4","--c5"].map(cssVar);
     var kind = cv.dataset.thumb;
     if (kind === "attn") {
-      var n = 12, s = Math.min((w - 20) / n, (h - 20) / n), ox = (w - s * n) / 2, oy = (h - s * n) / 2;
-      for (var i = 0; i < n; i++) for (var j = 0; j <= i; j++) {
-        var v = Math.exp(-Math.abs(i - j) * 0.45) * (0.5 + 0.5 * Math.cos(i * 1.7 + j));
-        g.globalAlpha = 0.12 + 0.88 * v; g.fillStyle = acc;
-        g.fillRect(ox + j * s + 1, oy + i * s + 1, s - 2, s - 2);
+      var heads = 4, n = 8, gapH = w * 0.04, s = Math.min((w - gapH * (heads + 1)) / heads / n, (h * 0.62) / n), tot = heads * n * s + (heads - 1) * gapH, ox = (w - tot) / 2, oy = (h - n * s) / 2;
+      for (var hd = 0; hd < heads; hd++) for (var i = 0; i < n; i++) for (var j = 0; j <= i; j++) {
+        var v = hd === 0 ? (i === j ? 1 : 0.08) : hd === 1 ? (j === i - 1 || (i === 0 && j === 0) ? 1 : 0.08) : hd === 2 ? (j === 0 ? 1 : 0.1) : 1 / (i + 1) + 0.1;
+        g.globalAlpha = Math.min(1, 0.1 + 0.9 * v); g.fillStyle = hd % 2 ? cols[0] : acc;
+        g.beginPath(); g.roundRect ? g.roundRect(ox + hd * (n * s + gapH) + j * s + 1, oy + i * s + 1, s - 2, s - 2, 1.5) : g.rect(ox + hd * (n * s + gapH) + j * s + 1, oy + i * s + 1, s - 2, s - 2); g.fill();
       }
+      g.globalAlpha = 1;
     } else if (kind === "opt") {
+      var cx5 = w * 0.62, cy5 = h * 0.55;
       g.strokeStyle = mut; g.lineWidth = 1;
-      for (var r = 1; r < 9; r++) { g.beginPath(); g.ellipse(w / 2, h / 2, r * w / 18, r * h / 22, 0.4, 0, 7); g.stroke(); }
-      cols.slice(0, 4).forEach(function (c, k) {
+      for (var r = 1; r < 8; r++) { g.beginPath(); g.ellipse(cx5, cy5, r * w / 16, r * h / 26, -0.25, 0, 7); g.stroke(); }
+      var starts = [[0.1, 0.18], [0.08, 0.5], [0.14, 0.85]];
+      [cols[1], cols[0], cols[2]].forEach(function (c, k) {
         g.strokeStyle = c; g.lineWidth = 2; g.beginPath();
-        var x = 20 + k * 6, y = 15 + k * 22;
-        for (var t = 0; t < 60; t++) {
-          x += (w / 2 - x) * (0.05 + k * 0.02) + Math.sin(t * (0.5 + k * 0.3)) * (6 - k) * Math.exp(-t / 20);
-          y += (h / 2 - y) * (0.07 + k * 0.01);
+        var x = w * starts[k][0], y = h * starts[k][1], rate = [0.05, 0.09, 0.16][k], wob = [10, 5, 1][k];
+        for (var t = 0; t < 70; t++) {
+          x += (cx5 - x) * rate; y += (cy5 - y) * rate + Math.sin(t * 1.9) * wob * Math.exp(-t / 14);
           t ? g.lineTo(x, y) : g.moveTo(x, y);
         }
-        g.stroke();
+        g.stroke(); g.fillStyle = c; g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill();
       });
     } else if (kind === "gpt") {
-      g.font = "13px " + cssVar("--mono");
-      ["ROMEO:", "What light through yonder", "window breaks? It is the", "east, and the sun ▍"].forEach(function (l, k) { g.fillStyle = k === 3 ? acc : cssVar("--muted"); g.fillText(l, 14, 22 + k * 20); });
+      var fs = Math.max(10, Math.round(Math.min(h / 10, w / 19))), lines = ["ROMEO:", "What light through yonder", "window breaks? It is the", "east, and the sun ▍"], lh = fs * 1.55;
+      g.font = fs + "px " + cssVar("--mono"); g.textBaseline = "middle";
+      var oy3 = (h - lh * (lines.length - 1)) / 2;
+      lines.forEach(function (l, k) { g.fillStyle = k === 3 ? acc : cssVar("--muted"); g.fillText(l, w * 0.08, oy3 + k * lh); });
     } else if (kind === "engine") {
-      var bw = 16, gap = 4, rows = 4, cc2 = Math.floor((w - 28) / (bw + gap));
+      var rows = 4, bw = Math.round(h / 11), gap = Math.round(bw * 0.35), cc2 = Math.floor((w * 0.84) / (bw + gap)), rg = bw * 0.9;
+      var ox4 = (w - (cc2 * (bw + gap) - gap)) / 2, oy4 = (h - (rows * bw + (rows - 1) * rg)) / 2;
       for (var rr = 0; rr < rows; rr++) for (var cc = 0; cc < cc2; cc++) {
+        if (rr === rows - 1 && cc > cc2 * 0.6) {
+          if (cc < cc2 * 0.6 + 1) { g.globalAlpha = 1; g.fillStyle = acc; g.fillRect(ox4 + cc * (bw + gap), oy4 + rr * (bw + rg), 2, bw); }
+          continue;
+        }
         var v2 = Math.sin(rr * 3.1 + cc * 0.7) * 0.5 + 0.5;
-        if (rr === rows - 1 && cc > cc2 * 0.6) continue;
-        g.globalAlpha = v2 > 0.7 ? 1 : 0.35 + v2 * 0.4;
-        g.fillStyle = v2 > 0.7 ? cols[2] : acc;
-        g.fillRect(14 + cc * (bw + gap), 14 + rr * (bw + 12), bw, bw);
+        g.globalAlpha = v2 > 0.7 ? 1 : 0.35 + v2 * 0.4; g.fillStyle = v2 > 0.7 ? cols[2] : acc;
+        g.beginPath(); g.roundRect ? g.roundRect(ox4 + cc * (bw + gap), oy4 + rr * (bw + rg), bw, bw, 2) : g.rect(ox4 + cc * (bw + gap), oy4 + rr * (bw + rg), bw, bw); g.fill();
       }
       g.globalAlpha = 1;
     } else if (kind === "log") {
@@ -364,6 +371,18 @@ function drawThumbs() {
       vals.forEach(function (v3, k4) { g.fillStyle = k4 === 0 ? acc : cols[0]; g.globalAlpha = k4 === 0 ? 1 : 0.7; g.fillRect(14, 10 + k4 * bh + 1, (w - 28) * v3, bh - 4); });
       g.globalAlpha = 1; var mx = 14 + (w - 28) * 0.46;
       g.strokeStyle = cssVar("--fg"); g.setLineDash([4, 3]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(mx, 6); g.lineTo(mx, h - 6); g.stroke(); g.setLineDash([]);
+    } else if (kind === "duel") {
+      var px3 = w * 0.08, py3 = h * 0.16, W3 = w - 2 * px3, H3 = h - 2 * py3;
+      g.strokeStyle = mut; g.lineWidth = 1; g.beginPath(); g.moveTo(px3, h - py3); g.lineTo(w - px3, h - py3); g.stroke();
+      [[cols[2], 4.2, 0.03], [cols[1], 1.8, 0.11]].forEach(function (sp, k) {
+        g.strokeStyle = sp[0]; g.lineWidth = 2; g.beginPath();
+        for (var t3 = 0; t3 <= 60; t3++) {
+          var f = 1 - Math.exp(-sp[1] * t3 / 60), nz = (Math.sin(t3 * (0.55 + 0.2 * k)) + Math.sin(t3 * 0.23 + k) * 0.7) * sp[2] * 0.6;
+          var x4 = px3 + W3 * t3 / 60, y4 = h - py3 - H3 * Math.min(1, Math.max(0, f * (k ? 0.7 : 0.95) + nz));
+          t3 ? g.lineTo(x4, y4) : g.moveTo(x4, y4);
+        }
+        g.stroke();
+      });
     } else if (kind === "grpo") {
       var G = 8, px = w * 0.08, bw2 = (w - 2 * px) / G, rw = [1, 0, 1, 1, 0, 0.5, 1, 0], mean = rw.reduce(function (a, b) { return a + b; }) / G, amp = h * 0.5;
       g.strokeStyle = mut; g.lineWidth = 1; g.beginPath(); g.moveTo(px, h / 2); g.lineTo(w - px, h / 2); g.stroke();
