@@ -6,107 +6,89 @@
 <title>Mourya Reddy</title>
 <meta name="description" content="Mourya Reddy: machine learning and distributed systems. A replicated log, a search engine, RL for reasoning, scaling laws and GPU attention kernels.">
 <link rel="stylesheet" href="assets/site.css">
-<link rel="stylesheet" href="assets/paper.css?v=2">
-<script src="assets/theme.js"></script>
+<link rel="stylesheet" href="assets/paper.css?v=5">
+<script src="assets/theme.js?v=2"></script>
 </head>
 <body class="home">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="./">Mourya Reddy</a>
+  <nav><a href="#work">Work</a><a href="research.html">Research</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
 <div class="wrap">
-  <div class="topbar">
-    <span class="eyebrow">portfolio</span>
-    <button class="theme-btn" type="button">dark</button>
-  </div>
 
   <header class="hero paper">
-    <h1>Mourya Reddy</h1>
-    <p class="role" id="tagline">I build machine learning and distributed systems: I train language models, write GPU kernels for attention, and design replicated storage that keeps every confirmed write when machines crash.</p>
-    <p class="affil">B.Tech, Computer Science and Engineering, NIT Warangal</p>
-    <div class="contact">
-      <a class="btn" href="#work">Projects</a>
-      <a class="btn ghost" href="research.html">Research</a>
-      <a class="btn ghost" href="https://github.com/MouryaReddy5">GitHub ↗</a>
-    </div>
+    <h1 class="fade">Mourya Reddy</h1>
+    <p class="role fade d1" id="tagline">I build machine learning and distributed systems: I train language models, write GPU kernels for attention, and design replicated storage that keeps every confirmed write when machines crash.</p>
+    <p class="affil fade d2">B.Tech, Computer Science and Engineering, NIT Warangal</p>
   </header>
 
-  <section class="hsec" id="work">
+  <section class="hsec fade d3" id="work">
     <h2>Selected work</h2>
     <div class="cards">
-      <div class="card">
-        <canvas data-thumb="log" aria-hidden="true"></canvas>
-        <div class="ct">Distributed systems · Go</div>
-        <h3><a href="log.html">Replicated commit log</a></h3>
-        <p>A Kafka-style log with leader election, crash-tested by killing brokers under load.</p>
-        <div class="nums"><span><b>0</b> of 471,555 writes lost</span><span><b>~1 s</b> failover</span></div>
-        <div class="cl"><a href="log.html">Details →</a><a href="https://github.com/MouryaReddy5/distributed-log">Code</a></div>
-      </div>
-      <div class="card">
-        <canvas data-thumb="search" aria-hidden="true"></canvas>
-        <div class="ct">Search · Go → WebAssembly</div>
-        <h3><a href="search.html">Search engine</a></h3>
-        <p>A Lucene-style engine with block-max WAND. It runs in your browser.</p>
-        <div class="nums"><span><b>53×</b> fewer docs scored</span><span><b>3.8×</b> faster</span></div>
-        <div class="cl"><a href="search.html">Try it →</a><a href="https://github.com/MouryaReddy5/mini-search">Code</a></div>
-      </div>
-      <div class="card">
-        <canvas data-thumb="grpo" aria-hidden="true"></canvas>
-        <div class="ct">Reinforcement learning · LLMs</div>
-        <h3><a href="grpo.html">Teaching a small model to reason</a></h3>
-        <p>GRPO fine-tuning of a 0.5B model on grade-school maths, on one laptop.</p>
-        <div class="nums"><span>GSM8K <b>12.1% → 45.3%</b></span></div>
-        <div class="cl"><a href="grpo.html">Details →</a><a href="https://github.com/MouryaReddy5/CS336">Code</a></div>
-      </div>
-      <div class="card">
-        <canvas data-thumb="iso" aria-hidden="true"></canvas>
-        <div class="ct">Scaling laws</div>
-        <h3><a href="scaling.html">Predicting a run before running it</a></h3>
-        <p>28 models, Chinchilla-style fits, and a forecast for a 3× larger run.</p>
-        <div class="nums"><span>predicted <b>1.794</b></span><span>got <b>1.808</b></span></div>
-        <div class="cl"><a href="scaling.html">Details →</a><a href="https://github.com/MouryaReddy5/CS336">Code</a></div>
-      </div>
-      <div class="card">
-        <canvas data-thumb="flash" aria-hidden="true"></canvas>
-        <div class="ct">GPU kernels · Metal</div>
-        <h3><a href="kernels.html">FlashAttention-2 kernels</a></h3>
-        <p>Tiled attention, forward and backward, that never stores the N×N matrix.</p>
-        <div class="nums"><span><b>4×</b> longer sequences</span><span><b>57</b> tests</span></div>
-        <div class="cl"><a href="kernels.html">Details →</a><a href="https://github.com/MouryaReddy5/CS336">Code</a></div>
-      </div>
-      <div class="card">
-        <canvas data-thumb="raft" aria-hidden="true"></canvas>
-        <div class="ct">Consensus · Go</div>
-        <h3><a href="https://github.com/MouryaReddy5/Distributed_Systems">Raft and a sharded KV store</a></h3>
-        <p>Raft, a linearizable key-value store, and live shard migration, tested over a lossy simulated network.</p>
-        <div class="nums"><span>passes under the <b>race detector</b></span></div>
-        <div class="cl"><a href="https://github.com/MouryaReddy5/Distributed_Systems">Code →</a></div>
-      </div>
+      <a class="card" href="log.html">
+        <div class="shot"><canvas data-thumb="log" aria-hidden="true"></canvas></div>
+        <h3>Replicated commit log <span class="arr">→</span></h3>
+        <p>A Kafka-style log in Go, crash-tested by killing brokers under load.</p>
+        <div class="metric"><b>0</b> of 471,555 acknowledged writes lost</div>
+      </a>
+      <a class="card" href="search.html">
+        <div class="shot"><canvas data-thumb="search" aria-hidden="true"></canvas></div>
+        <h3>Search engine <span class="arr">→</span></h3>
+        <p>A Lucene-style engine in Go that runs in your browser.</p>
+        <div class="metric"><b>53×</b> fewer documents scored, same results</div>
+      </a>
+      <a class="card" href="grpo.html">
+        <div class="shot"><canvas data-thumb="grpo" aria-hidden="true"></canvas></div>
+        <h3>Teaching a small model to reason <span class="arr">→</span></h3>
+        <p>Reinforcement learning (GRPO) on a 0.5B model, on one laptop.</p>
+        <div class="metric">GSM8K <b>12.1% → 45.3%</b></div>
+      </a>
+      <a class="card" href="scaling.html">
+        <div class="shot"><canvas data-thumb="iso" aria-hidden="true"></canvas></div>
+        <h3>Predicting a run before running it <span class="arr">→</span></h3>
+        <p>Scaling laws fitted on 28 models, used to forecast a larger one.</p>
+        <div class="metric">predicted <b>1.794</b>, measured <b>1.808</b></div>
+      </a>
+      <a class="card" href="kernels.html">
+        <div class="shot"><canvas data-thumb="flash" aria-hidden="true"></canvas></div>
+        <h3>FlashAttention-2 kernels <span class="arr">→</span></h3>
+        <p>Tiled attention for the GPU, forward and backward passes.</p>
+        <div class="metric"><b>4×</b> longer sequences than the baselines</div>
+      </a>
+      <a class="card" href="https://github.com/MouryaReddy5/Distributed_Systems">
+        <div class="shot"><canvas data-thumb="raft" aria-hidden="true"></canvas></div>
+        <h3>Raft and a sharded key-value store <span class="arr">↗</span></h3>
+        <p>Consensus, linearizable storage and live shard migration in Go.</p>
+        <div class="metric">passes under the <b>race detector</b></div>
+      </a>
     </div>
   </section>
 
   <section class="hsec" id="research">
     <h2>Research</h2>
     <ul class="rlist">
-      <li><span class="v">TRECVID 2026</span><a class="t" href="research.html#r-vqa">How ten-answer scoring rewards opposite strategies in video QA</a><a class="go" href="research.html#r-vqa">→</a></li>
-      <li><span class="v">TREC RAG 2026</span><a class="t" href="research.html#r-rag">Retrieving evidence that covers the whole question</a><a class="go" href="research.html#r-rag">→</a></li>
-      <li><span class="v">CVPR 2027</span><span class="t">A paper on video understanding · under review</span><span></span></li>
-      <li><span class="v">B.Tech thesis, 2024</span><a class="t" href="research.html#r-thesis">Parallel CNN and Transformer for video action recognition</a><a class="go" href="research.html#r-thesis">→</a></li>
+      <li><a href="research.html#r-vqa"><span class="t">Why ten-answer scoring rewards opposite strategies in video QA</span><span class="v">TRECVID 2026</span></a></li>
+      <li><a href="research.html#r-rag"><span class="t">Retrieving evidence that covers the whole question</span><span class="v">TREC RAG 2026</span></a></li>
+      <li><div class="row"><span class="t soon">A paper on video understanding, under review</span><span class="v">CVPR 2027</span></div></li>
+      <li><a href="research.html#r-thesis"><span class="t">Parallel CNN and Transformer for video action recognition</span><span class="v">B.Tech thesis, 2024</span></a></li>
     </ul>
   </section>
 
   <section class="hsec" id="apps">
-    <h2>In-browser apps</h2>
-    <div class="tiles">
-      <a class="tile" href="https://mouryareddy5.github.io/webgpu-llm-engine/"><canvas data-thumb="engine"></canvas><b>WebGPU LLM Engine</b><span>A 135M model on hand-written WebGPU kernels</span></a>
-      <a class="tile" href="https://mouryareddy5.github.io/attention-lens/"><canvas data-thumb="attn"></canvas><b>Attention Lens</b><span>Watch attention form; RoPE vs ALiBi</span></a>
-      <a class="tile" href="https://mouryareddy5.github.io/optimizer-arena/"><canvas data-thumb="opt"></canvas><b>Optimizer Arena</b><span>SGD, Adam and Muon race</span></a>
-      <a class="tile" href="https://mouryareddy5.github.io/tinygpt-writer/"><canvas data-thumb="gpt"></canvas><b>TinyGPT Writer</b><span>Train a char GPT in the tab</span></a>
-      <a class="tile" href="https://mouryareddy5.github.io/grpo-playground/"><canvas data-thumb="grpo"></canvas><b>GRPO Playground</b><span>GRPO vs REINFORCE</span></a>
-    </div>
+    <h2>Runs in your browser</h2>
+    <ul class="applist">
+      <li><a href="https://mouryareddy5.github.io/webgpu-llm-engine/"><b>WebGPU LLM engine</b><span>a 135M model on hand-written kernels</span></a></li>
+      <li><a href="https://mouryareddy5.github.io/attention-lens/"><b>Attention Lens</b><span>watch attention heads form</span></a></li>
+      <li><a href="https://mouryareddy5.github.io/optimizer-arena/"><b>Optimizer Arena</b><span>SGD, Adam and Muon race</span></a></li>
+      <li><a href="https://mouryareddy5.github.io/tinygpt-writer/"><b>TinyGPT Writer</b><span>train a small GPT in the tab</span></a></li>
+      <li><a href="https://mouryareddy5.github.io/grpo-playground/"><b>GRPO Playground</b><span>GRPO against REINFORCE</span></a></li>
+    </ul>
   </section>
 
-  <footer class="site">© <span id="yr"></span> Mourya Reddy · plain HTML, hosted on GitHub Pages
-    <div class="visits" id="visits" hidden></div></footer>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><span class="visits" id="visits" hidden></span></footer>
 </div>
 <script src="assets/research.js" defer></script>
-<script src="assets/charts.js?v=2" defer></script>
+<script src="assets/charts.js?v=5" defer></script>
 <!-- GoatCounter analytics (no cookies). Dashboard: https://mouryareddy5.goatcounter.com -->
 <script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>

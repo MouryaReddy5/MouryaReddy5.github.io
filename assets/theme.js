@@ -9,7 +9,11 @@
   document.addEventListener("DOMContentLoaded", function () {
     var btn = document.querySelector(".theme-btn");
     if (!btn) return;
-    var label = function () { btn.textContent = current() === "dark" ? "light" : "dark"; };
+    var label = function () {
+      var d = current() === "dark";
+      if (btn.classList.contains("icon")) { btn.textContent = d ? "\u2600" : "\u263E"; btn.setAttribute("aria-label", d ? "Switch to light mode" : "Switch to dark mode"); }
+      else btn.textContent = d ? "light" : "dark";
+    };
     label();
     btn.addEventListener("click", function () {
       root.dataset.theme = current() === "dark" ? "light" : "dark";
@@ -17,6 +21,8 @@
       label();
       window.dispatchEvent(new Event("themechange"));
     });
+    var nav = document.querySelector(".nav");
+    if (nav) { var f = function () { nav.classList.toggle("scrolled", scrollY > 8); }; addEventListener("scroll", f, { passive: true }); f(); }
   });
 })();
 

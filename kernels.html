@@ -6,22 +6,21 @@
 <title>FlashAttention-2 on a laptop GPU · Mourya Reddy</title>
 <meta name="description" content="FlashAttention-2 written as Metal GPU kernels, handling sequences 4x longer than the PyTorch baselines.">
 <link rel="stylesheet" href="assets/site.css">
-<link rel="stylesheet" href="assets/paper.css?v=2">
-<script src="assets/theme.js"></script>
+<link rel="stylesheet" href="assets/paper.css?v=5">
+<script src="assets/theme.js?v=2"></script>
 </head>
 <body class="proj">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="./">Mourya Reddy</a>
+  <nav><a href="./#work">Work</a><a href="research.html">Research</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
 <div class="wrap">
-  <div class="topbar">
-    <a class="back" href="./">← Mourya Reddy</a>
-    <button class="theme-btn" type="button">dark</button>
-  </div>
 <article class="paper">
   <header class="phead">
-    <div class="rtag">Stanford CS336 · GPU kernels</div>
-    <h1>FlashAttention-2 on a laptop GPU</h1>
-    <p class="lede">Standard attention stores an N×N matrix; FlashAttention-2 computes it in tiles and never does. I wrote it in PyTorch, then as Metal kernels for the forward and backward passes.</p>
-    <div class="kpis"><div class="kpi"><b>4×</b><span>longer sequences than baselines</span></div><div class="kpi"><b>118 ms</b><span>vs 141 ms torch.compile at 16k</span></div><div class="kpi"><b>57</b><span>correctness tests</span></div></div>
-    <div class="plinks"><a class="btn" href="https://github.com/MouryaReddy5/CS336">Code on GitHub</a></div>
+    <div class="rtag fade">Stanford CS336 · GPU kernels</div>
+    <h1 class="fade">FlashAttention-2 on a laptop GPU</h1>
+    <p class="lede fade d1">Standard attention stores an N×N matrix; FlashAttention-2 computes it in tiles and never does. I wrote it in PyTorch, then as Metal kernels for the forward and backward passes.</p>
+    <div class="stats fade d2"><div class="stat2"><b>4×</b><span>longer sequences than baselines</span></div><div class="stat2"><b>118 ms</b><span>vs 141 ms torch.compile at 16k</span></div><div class="stat2"><b>57</b><span>correctness tests</span></div></div><a class="codelink" href="https://github.com/MouryaReddy5/CS336">View the code on GitHub ↗</a>
   </header>
 
   <section>
@@ -42,12 +41,12 @@
     </ul>
   </section>
 
-  <nav class="pnav"><a href="scaling.html">← Scaling laws</a><a href="./#work">All projects</a><a href="research.html">Research →</a></nav>
+  <nav class="pnav"><a href="scaling.html"><small>← Previous</small><b>Scaling laws</b></a><a class="next" href="research.html"><small>Next →</small><b>Research</b></a></nav>
 </article>
-  <footer class="site">© <span id="yr"></span> Mourya Reddy</footer>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="./">All work</a></footer>
 </div>
 <script src="assets/paper-data.js"></script>
-<script src="assets/charts.js?v=2" defer></script>
+<script src="assets/charts.js?v=5" defer></script>
 <script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
