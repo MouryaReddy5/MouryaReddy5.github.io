@@ -383,6 +383,33 @@ function drawThumbs() {
         }
         g.stroke();
       });
+    } else if (kind === "rag") {
+      var L = 9, cxL = w * 0.14, cxM = w * 0.5, cxR = w * 0.84;
+      for (var q2 = 0; q2 < L; q2++) {
+        var yL = h * (0.14 + 0.72 * q2 / (L - 1));
+        g.strokeStyle = mut; g.lineWidth = 1; g.beginPath(); g.moveTo(cxL, yL); g.lineTo(cxM, h * (0.3 + 0.4 * (q2 % 4) / 3)); g.stroke();
+        g.fillStyle = cols[0]; g.globalAlpha = 0.55; g.beginPath(); g.arc(cxL, yL, Math.max(2.5, h / 34), 0, 7); g.fill(); g.globalAlpha = 1;
+      }
+      for (var q3 = 0; q3 < 4; q3++) {
+        var yM = h * (0.3 + 0.4 * q3 / 3), yR = h * (0.38 + 0.24 * Math.min(q3, 2) / 2);
+        if (q3 < 3) { g.strokeStyle = mut; g.beginPath(); g.moveTo(cxM, yM); g.lineTo(cxR, yR); g.stroke(); }
+        g.fillStyle = cols[0]; g.beginPath(); g.arc(cxM, yM, Math.max(3, h / 26), 0, 7); g.fill();
+      }
+      for (var q4 = 0; q4 < 3; q4++) { g.fillStyle = cols[2]; g.beginPath(); g.arc(cxR, h * (0.38 + 0.12 * q4), Math.max(3.5, h / 22), 0, 7); g.fill(); }
+      g.strokeStyle = acc; g.lineWidth = 1.5; g.setLineDash([4, 3]); g.beginPath();
+      g.moveTo(cxR, h * 0.24); g.bezierCurveTo(cxR, h * 0.04, cxM, h * 0.04, cxM, h * 0.2); g.stroke(); g.setLineDash([]);
+    } else if (kind === "thesis") {
+      var nb2 = 5, sz = Math.max(6, h / 9), gx = sz * 0.5, x0b = w * 0.1, yA = h * 0.3, yB = h * 0.7;
+      for (var k5 = 0; k5 < nb2; k5++) {
+        g.fillStyle = cols[0]; g.globalAlpha = 0.35 + 0.13 * k5;
+        g.beginPath(); g.roundRect ? g.roundRect(x0b + k5 * (sz + gx), yA - sz / 2, sz, sz, 2) : g.rect(x0b + k5 * (sz + gx), yA - sz / 2, sz, sz); g.fill();
+        g.fillStyle = cols[2]; g.globalAlpha = 0.35 + 0.13 * k5;
+        g.beginPath(); g.arc(x0b + k5 * (sz + gx) + sz / 2, yB, sz / 2, 0, 7); g.fill();
+      }
+      g.globalAlpha = 1;
+      var xe = x0b + nb2 * (sz + gx), xm = w * 0.8;
+      [yA, yB].forEach(function (yy3) { g.strokeStyle = mut; g.lineWidth = 1.5; g.beginPath(); g.moveTo(xe, yy3); g.bezierCurveTo(xm - sz * 2, yy3, xm - sz * 2, h / 2, xm - sz, h / 2); g.stroke(); });
+      g.fillStyle = acc; g.beginPath(); g.arc(xm, h / 2, sz * 0.75, 0, 7); g.fill();
     } else if (kind === "grpo") {
       var G = 8, px = w * 0.08, bw2 = (w - 2 * px) / G, rw = [1, 0, 1, 1, 0, 0.5, 1, 0], mean = rw.reduce(function (a, b) { return a + b; }) / G, amp = h * 0.5;
       g.strokeStyle = mut; g.lineWidth = 1; g.beginPath(); g.moveTo(px, h / 2); g.lineTo(w - px, h / 2); g.stroke();
