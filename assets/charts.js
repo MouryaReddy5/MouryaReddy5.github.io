@@ -266,13 +266,17 @@ var P = window.PAPER;
 })();
 
 /* ---------------- app thumbnails ---------------- */
-function drawThumbs() {
-  document.querySelectorAll("canvas[data-thumb]").forEach(function (cv) {
+var SPECIAL = { opt: 1, duel: 1, grpo: 1, log: 1, vqa: 1 };
+function drawThumbs() { document.querySelectorAll("canvas[data-thumb]").forEach(function (cv) { drawThumb(cv, 1); }); }
+function drawThumb(cv, P) {
+  if (P == null) P = 1;
+  (function () {
     var dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
     cv.width = w * dpr; cv.height = h * dpr;
     var g = cv.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
     var acc = cssVar("--accent"), mut = cssVar("--line"), cols = ["--c1","--c2","--c3","--c4","--c5"].map(cssVar);
     var kind = cv.dataset.thumb;
+    if (P < 1 && !SPECIAL[kind]) { g.save(); g.beginPath(); g.rect(0, 0, w * P, h); g.clip(); }
     if (kind === "attn") {
       var heads = 4, n = 8, gapH = w * 0.04, s = Math.min((w - gapH * (heads + 1)) / heads / n, (h * 0.62) / n), tot = heads * n * s + (heads - 1) * gapH, ox = (w - tot) / 2, oy = (h - n * s) / 2;
       for (var hd = 0; hd < heads; hd++) for (var i = 0; i < n; i++) for (var j = 0; j <= i; j++) {
@@ -289,7 +293,7 @@ function drawThumbs() {
       [cols[1], cols[0], cols[2]].forEach(function (c, k) {
         g.strokeStyle = c; g.lineWidth = 2; g.beginPath();
         var x = w * starts[k][0], y = h * starts[k][1], rate = [0.05, 0.09, 0.16][k], wob = [10, 5, 1][k];
-        for (var t = 0; t < 70; t++) {
+        for (var t = 0; t < Math.max(2, 70 * P); t++) {
           x += (cx5 - x) * rate; y += (cy5 - y) * rate + Math.sin(t * 1.9) * wob * Math.exp(-t / 14);
           t ? g.lineTo(x, y) : g.moveTo(x, y);
         }
@@ -319,7 +323,7 @@ function drawThumbs() {
       var lx = Math.round(cw * 0.7 + g.measureText("follower").width + cw * 0.8);
       var nb = Math.floor((w - lx - cw * 1.2) / (cw + gp)), hwI = nb - 4, rowH = (h - 2 * padY) / 2;
       ["leader", "follower", "follower"].forEach(function (nm, b) {
-        var yy = padY + b * rowH - cw / 2, have = nb - (b === 2 ? 3 : b === 1 ? 1 : 0);
+        var yy = padY + b * rowH - cw / 2, have = Math.round((nb - (b === 2 ? 3 : b === 1 ? 1 : 0)) * (b === 0 ? 0.55 + 0.45 * P : 0.45 + 0.55 * Math.max(0, P * 1.15 - 0.15)));
         g.fillStyle = b === 0 ? acc : cssVar("--muted"); g.fillText(nm, cw * 0.7, yy + cw / 2);
         for (var c = 0; c < have; c++) {
           var x0 = lx + c * (cw + gp), col = b === 0 ? acc : cols[0];
@@ -368,7 +372,7 @@ function drawThumbs() {
       pts.forEach(function (p2, k3) { g.fillStyle = k3 === 0 ? acc : cols[0]; g.beginPath(); g.arc(p2[0], p2[1], k3 === 0 ? 9 : 7, 0, 7); g.fill(); });
     } else if (kind === "vqa") {
       var vals = [0.62, 0.58, 0.55, 0.47, 0.44, 0.40, 0.33, 0.29], bh = (h - 20) / vals.length;
-      vals.forEach(function (v3, k4) { g.fillStyle = k4 === 0 ? acc : cols[0]; g.globalAlpha = k4 === 0 ? 1 : 0.7; g.fillRect(14, 10 + k4 * bh + 1, (w - 28) * v3, bh - 4); });
+      vals.forEach(function (v3, k4) { g.fillStyle = k4 === 0 ? acc : cols[0]; g.globalAlpha = k4 === 0 ? 1 : 0.7; g.fillRect(14, 10 + k4 * bh + 1, (w - 28) * v3 * Math.min(1, Math.max(0.02, P * 1.4 - k4 * 0.05)), bh - 4); });
       g.globalAlpha = 1; var mx = 14 + (w - 28) * 0.46;
       g.strokeStyle = cssVar("--fg"); g.setLineDash([4, 3]); g.lineWidth = 1.5; g.beginPath(); g.moveTo(mx, 6); g.lineTo(mx, h - 6); g.stroke(); g.setLineDash([]);
     } else if (kind === "duel") {
@@ -376,7 +380,7 @@ function drawThumbs() {
       g.strokeStyle = mut; g.lineWidth = 1; g.beginPath(); g.moveTo(px3, h - py3); g.lineTo(w - px3, h - py3); g.stroke();
       [[cols[2], 4.2, 0.03], [cols[1], 1.8, 0.11]].forEach(function (sp, k) {
         g.strokeStyle = sp[0]; g.lineWidth = 2; g.beginPath();
-        for (var t3 = 0; t3 <= 60; t3++) {
+        for (var t3 = 0; t3 <= Math.max(1, 60 * P); t3++) {
           var f = 1 - Math.exp(-sp[1] * t3 / 60), nz = (Math.sin(t3 * (0.55 + 0.2 * k)) + Math.sin(t3 * 0.23 + k) * 0.7) * sp[2] * 0.6;
           var x4 = px3 + W3 * t3 / 60, y4 = h - py3 - H3 * Math.min(1, Math.max(0, f * (k ? 0.7 : 0.95) + nz));
           t3 ? g.lineTo(x4, y4) : g.moveTo(x4, y4);
@@ -411,12 +415,40 @@ function drawThumbs() {
       [yA, yB].forEach(function (yy3) { g.strokeStyle = mut; g.lineWidth = 1.5; g.beginPath(); g.moveTo(xe, yy3); g.bezierCurveTo(xm - sz * 2, yy3, xm - sz * 2, h / 2, xm - sz, h / 2); g.stroke(); });
       g.fillStyle = acc; g.beginPath(); g.arc(xm, h / 2, sz * 0.75, 0, 7); g.fill();
     } else if (kind === "grpo") {
-      var G = 8, px = w * 0.08, bw2 = (w - 2 * px) / G, rw = [1, 0, 1, 1, 0, 0.5, 1, 0], mean = rw.reduce(function (a, b) { return a + b; }) / G, amp = h * 0.5;
+      var G = 8, px = w * 0.08, bw2 = (w - 2 * px) / G, rw = [1, 0, 1, 1, 0, 0.5, 1, 0], mean = rw.reduce(function (a, b) { return a + b; }) / G, amp = h * 0.5 * (0.15 + 0.85 * P);
       g.strokeStyle = mut; g.lineWidth = 1; g.beginPath(); g.moveTo(px, h / 2); g.lineTo(w - px, h / 2); g.stroke();
       rw.forEach(function (r, k) { var a = (r - mean) * amp, gap = bw2 * 0.18; g.fillStyle = a >= 0 ? cols[2] : cols[1]; g.beginPath(); g.roundRect ? g.roundRect(px + k * bw2 + gap, h / 2 - Math.max(a, 0), bw2 - 2 * gap, Math.max(Math.abs(a), 3), 3) : g.rect(px + k * bw2 + gap, h / 2 - Math.max(a, 0), bw2 - 2 * gap, Math.abs(a)); g.fill(); });
     }
-  });
+    if (P < 1 && !SPECIAL[kind]) g.restore();
+  })();
 }
+/* replay a card picture: on hover (mouse), or once when scrolled into view (touch) */
+(function () {
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var running = new WeakMap();
+  function play(cv) {
+    if (running.get(cv)) return; running.set(cv, 1);
+    var t0 = performance.now(), D = 1100;
+    (function step(now) {
+      var x = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - x, 3);
+      drawThumb(cv, e);
+      if (x < 1) requestAnimationFrame(step); else running.set(cv, 0);
+    })(t0);
+  }
+  window.playThumb = play;
+  function setup() {
+    var hover = matchMedia("(hover: hover)").matches;
+    document.querySelectorAll("a.card, .rlist a").forEach(function (a) {
+      var cv = a.querySelector("canvas[data-thumb]"); if (!cv) return;
+      if (hover) a.addEventListener("mouseenter", function () { play(cv); });
+    });
+    if (!hover && "IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { play(e.target); io.unobserve(e.target); } }); }, { threshold: 0.6 });
+      document.querySelectorAll("a.card canvas[data-thumb]").forEach(function (cv) { io.observe(cv); });
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup); else setup();
+})();
 window.addEventListener("load", drawThumbs);
 window.addEventListener("resize", drawThumbs);
 window.addEventListener("themechange", drawThumbs);

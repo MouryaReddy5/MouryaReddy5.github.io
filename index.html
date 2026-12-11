@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mourya Reddy</title>
-<meta name="description" content="Mourya Reddy: research on video understanding and retrieval, plus systems work: a replicated log, a search engine, RL for reasoning, scaling laws and GPU attention kernels.">
+<meta name="description" content="Mourya Reddy: AI research and systems engineering. Video understanding and retrieval, language model training, GPU attention kernels, a search engine and a replicated log.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://mouryareddy5.github.io/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Mourya Reddy">
-<meta property="og:description" content="Mourya Reddy: research on video understanding and retrieval, plus systems work: a replicated log, a search engine, RL for reasoning, scaling laws and GPU attention kernels.">
+<meta property="og:description" content="Mourya Reddy: AI research and systems engineering. Video understanding and retrieval, language model training, GPU attention kernels, a search engine and a replicated log.">
 <meta property="og:url" content="https://mouryareddy5.github.io/">
 <meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="assets/site.css">
-<link rel="stylesheet" href="assets/paper.css?v=15">
+<link rel="stylesheet" href="assets/paper.css?v=17">
 <script src="assets/theme.js?v=2"></script>
 </head>
 <body class="home">
@@ -27,8 +27,12 @@
 <div class="wrap">
 
   <header class="hero paper">
+    <div class="hero-text">
     <h1>Mourya Reddy</h1>
-    <p class="role" id="tagline">I research video understanding and retrieval, and build the systems machine learning runs on: language model training, GPU attention kernels, and replicated storage that keeps every confirmed write through crashes.</p>
+    <p class="tracks"><span>AI research</span><span>Systems engineering</span></p>
+    <p class="role" id="tagline">I work on both sides of machine learning. I research video understanding and retrieval and train language models, and I build the systems they run on: GPU attention kernels, a search engine, and replicated storage that keeps every confirmed write through crashes.</p>
+    </div>
+    <figure class="hero-art" aria-hidden="true"><canvas id="heroArt"></canvas></figure>
   </header>
 
   <section class="hsec" id="research">
@@ -44,19 +48,19 @@
   <section class="hsec" id="work">
     <h2>Projects</h2>
     <div class="cards">
-      <a class="card" href="log.html">
+      <a class="card flag" href="log.html">
         <div class="shot"><canvas data-thumb="log" aria-hidden="true"></canvas></div>
         <h3>Replicated commit log <span class="arr">→</span></h3>
         <p>A Kafka-style log in Go, crash-tested by killing brokers under load.</p>
         <div class="metric"><b>0</b> of 471,555 acknowledged writes lost</div>
       </a>
-      <a class="card" href="search.html">
+      <a class="card flag" href="search.html">
         <div class="shot"><canvas data-thumb="search" aria-hidden="true"></canvas></div>
         <h3>Search engine <span class="arr">→</span></h3>
         <p>A Lucene-style engine in Go that runs in your browser.</p>
         <div class="metric"><b>53×</b> fewer documents scored, same results</div>
       </a>
-      <a class="card" href="grpo.html">
+      <a class="card flag" href="grpo.html">
         <div class="shot"><canvas data-thumb="grpo" aria-hidden="true"></canvas></div>
         <h3>Teaching a small model to reason <span class="arr">→</span></h3>
         <p>Reinforcement learning (GRPO) on a 0.5B model, on one laptop.</p>
@@ -110,7 +114,7 @@
         <p>GRPO and REINFORCE compared, step by step.</p>
         <div class="metric"><b>Live demo</b> · runs in your browser</div>
       </a>
-      <a class="card more" href="https://github.com/MouryaReddy5?tab=repositories">
+      <a class="card more bar" href="https://github.com/MouryaReddy5?tab=repositories">
         <span class="more-in"><b>More on GitHub <span class="arr">↗</span></b><span>All public repositories</span></span>
       </a>
     </div>
@@ -119,7 +123,8 @@
   <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><span class="visits" id="visits" hidden></span></footer>
 </div>
 <script src="assets/research.js" defer></script>
-<script src="assets/charts.js?v=8" defer></script>
+<script src="assets/charts.js?v=9" defer></script>
+<script src="assets/hero.js?v=1" defer></script>
 <!-- GoatCounter analytics (no cookies). Dashboard: https://mouryareddy5.goatcounter.com -->
 <script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>

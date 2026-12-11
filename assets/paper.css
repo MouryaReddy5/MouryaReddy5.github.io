@@ -462,3 +462,39 @@ a:focus-visible, button:focus-visible, .card:focus-visible { outline: 2px solid 
 /* code link as a button */
 .codelink { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 9px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--fg); font: 500 14px var(--sans); transition: border-color .15s, color .15s; }
 .codelink:hover { text-decoration: none; border-color: var(--accent); color: var(--accent); }
+/* ===== redesign: hero drawing, next questions, flagship projects ===== */
+.hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px; align-items: center; }
+.hero .hero-art { margin: 0; position: relative; aspect-ratio: 5 / 4; }
+.hero .hero-art canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+@media (max-width: 860px) { .hero { grid-template-columns: minmax(0, 1fr); gap: 8px; } .hero .hero-art { aspect-ratio: 16 / 9; max-width: 460px; } }
+
+.cards { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 30px 22px; }
+.cards > .card { grid-column: span 3; }
+.cards > .card.flag { grid-column: span 4; }
+.cards > .card.flag .shot { aspect-ratio: 16 / 11; border-radius: 14px; }
+.cards > .card.flag h3 { font-size: 19px; margin-top: 14px; }
+.cards > .card.flag p { font-size: 15px; }
+.cards > .card.flag .metric { font-size: 14.5px; margin-top: 8px; color: var(--fg); }
+.cards > .card.flag .metric b { color: var(--accent); }
+.cards > .card:not(.flag) h3 { font-size: 15px; }
+.cards > .card:not(.flag) p { font-size: 13.5px; }
+.cards > .card.flag:nth-child(3) { margin-bottom: 18px; }
+.cards > .card.more.bar { grid-column: 1 / -1; aspect-ratio: auto; padding: 16px 20px; justify-content: flex-start; text-align: left; }
+.cards > .card.more.bar .more-in { flex-direction: row; align-items: baseline; gap: 12px; }
+@media (max-width: 900px) {
+  .cards > .card, .cards > .card.flag { grid-column: span 4; }
+  .cards > .card.flag .shot { aspect-ratio: 16 / 10; }
+}
+@media (max-width: 640px) {
+  .cards { gap: 26px 14px; }
+  .cards > .card.flag { grid-column: 1 / -1; }
+  .cards > .card { grid-column: span 6; }
+  .cards > .card:not(.flag) p { display: none; }
+  .cards > .card:not(.flag) .metric { font-size: 12.5px; }
+  .cards > .card:not(.flag) h3 { font-size: 14px; margin-top: 8px; }
+}
+.hero .hero-art canvas { -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.hero .tracks { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.hero .tracks span { font: 500 13.5px var(--sans); padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg); background: var(--card); }
+.hero .tracks span:first-child { border-color: color-mix(in oklab, var(--accent) 50%, var(--line)); color: var(--accent); }
+.hero .tracks span:last-child { border-color: color-mix(in oklab, var(--c1) 50%, var(--line)); color: var(--c1); }
