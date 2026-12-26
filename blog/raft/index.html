@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How do servers agree when some of them crash? · Mourya Reddy</title>
+<meta name="description" content="Five servers run the real Raft algorithm in your browser. Crash the leader, cut the network, and see why nothing that was promised gets lost.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/raft/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How do servers agree when some of them crash? · Mourya Reddy">
+<meta property="og:description" content="Five servers run the real Raft algorithm in your browser. Crash the leader, cut the network, and see why nothing that was promised gets lost.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/raft/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=4">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Distributed systems</div>
+    <h1>How do servers agree when some of them crash?</h1>
+    <p class="lede">Important data is kept on several servers, so losing one doesn't lose the data. But then they have to agree, even while some are down. Here are five of them. Try to break them.</p>
+    <p class="meta">December 2026 · 7 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="A live group of five servers running Raft">
+    <div class="plot">
+      <div class="raft">
+        <div><svg id="net" role="group" aria-label="Five connected servers. Press one to crash or restart it."></svg></div>
+        <div><div class="lhead">each server's log</div><div id="logs"></div></div>
+      </div>
+      <div class="rkey"><span><i style="background:var(--accent)"></i>leader</span><span><i style="background:var(--c5)"></i>asking for votes</span><span><i style="background:var(--c1)"></i>new data</span><span><i style="border:3px solid var(--c1);width:8px;height:8px"></i>time left to wait</span></div>
+      <div class="rtext" aria-live="polite"><p class="stop-title" id="rTitle"></p><p id="rSay"></p></div>
+      <div class="rbar"><button type="button" class="btn" id="bWrite">Send a write</button><button type="button" class="btn ghost" id="bLead">Crash the leader</button><button type="button" class="btn ghost" id="bCut">Cut the network</button><button type="button" class="btn ghost" id="bAll">Repair everything</button><button type="button" class="btn ghost" id="bPause">Pause</button></div>
+    </div>
+    <figcaption><b>This is the real algorithm, running in your browser.</b> Only the network between the servers is simulated, and time is slowed down about 18 times. Tap any server to crash or restart it. The small number beside each letter is the term it was written in.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Three things to try</h2>
+    <ul class="contrib">
+      <li><b>Crash the leader.</b> The others notice the silence, vote, and carry on. Every filled letter survives.</li>
+      <li><b>Cut the network, then send a write.</b> For a while there are two leaders. Only the one with three servers can commit. Mend the network, and watch the other side's letter disappear.</li>
+      <li><b>Crash three servers.</b> Everything stops. That's on purpose: with no majority, the safe answer is no answer.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>One rule does most of the work</h2>
+    <p>The algorithm is called <b>Raft</b>. One server is the leader. It puts every write in order, and it calls a write <b>committed</b> once a majority has it.</p>
+    <p>Why a majority? Because <b>any two majorities share at least one server</b>. If three of five have your data, then any three that later choose a new leader must include one that has it. And servers refuse to vote for anyone whose log is behind their own, so the new leader has it too.</p>
+    <figure>
+      <div class="plot"><div id="sizes5"></div></div>
+      <figcaption><b>A fourth server doesn't help.</b> Four servers can lose only one, the same as three. That's why these groups usually have an odd number.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Terms: whose turn is it?</h2>
+    <p>Servers can't rely on their clocks agreeing. So Raft counts elections instead. Each one starts a new <b>term</b>, numbered 1, 2, 3 and so on, and every message carries its sender's term.</p>
+    <p>That settles most arguments. If a leader comes back from a crash and hears a higher number, it knows it has been replaced, and steps down. Each server votes only once per term, so a term can never have two leaders.</p>
+  </section>
+
+  <section>
+    <h2>Why the wait is random</h2>
+    <p>When a leader dies, the others wait a little before asking for votes. If they all waited the same time, they would all ask at once, all vote for themselves, and nobody would win. Then they'd do it again.</p>
+    <figure>
+      <div class="plot"><div id="elect"></div></div>
+      <figcaption><b>A little randomness breaks the tie.</b> I crashed the leader 1,000 times for each setting. Everyone waits 150 ms, plus a random extra. With no extra at all, no group chose a leader within 5 seconds.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Trying to break my own version</h2>
+    <p>Code like this can look right and still lose data once in a thousand crashes. So before drawing anything, I ran it through <b>2,894 random runs</b> with 48,681 crashes and 7,297 network cuts. After every step, a checker looked for a lost write, a disagreement, or two leaders in one term. It found none.</p>
+    <p>But would the checker notice a real bug? To find out, I planted four on purpose.</p>
+    <figure>
+      <div class="plot"><table class="bugs">
+        <tr><th>Mistake I planted</th><th>What went wrong</th><th>Found by random testing?</th></tr>
+        <tr><td>Win with 2 votes of 5</td><td>Two leaders in one term</td><td><b>Yes,</b> within 3 runs</td></tr>
+        <tr><td>Vote for a server that's behind</td><td>New leader is missing a committed write</td><td><b>Yes,</b> within 3 runs</td></tr>
+        <tr><td>Forget your vote in a crash</td><td>Two leaders in one term</td><td><b>Barely,</b> once in 1,266 runs</td></tr>
+        <tr><td>Commit an old term's write just by counting copies</td><td>A committed write is erased</td><td><b>No,</b> missed in 1,096 runs</td></tr>
+      </table></div>
+      <figcaption><b>Passing many random tests isn't proof.</b> The last bug is a rare case described in the Raft paper. I had to set up the exact order of crashes by hand to make it happen.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Where you'll find it</h2>
+    <p>Raft runs inside <b>etcd</b>, the database where Kubernetes keeps its state, and Kafka uses a version of it to manage its own clusters.</p>
+    <p>It also answers a question from my own <a href="../../log.html">replicated commit log</a>. There, a separate controller notices when a leader dies and picks the next one. That keeps the servers simple, but someone still has to look after the controller. Raft lets a group look after itself.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>The network here is gentle.</b> In the demo, messages are never lost at random and take 10 to 20 ms. My tests used harsher settings.</li>
+      <li><b>Saving is instant.</b> A real server must finish writing to disk before it answers, and that is often the slowest part.</li>
+      <li><b>Logs grow forever here.</b> Real systems replace old entries with a snapshot, and can add or remove servers while running. I left both out.</li>
+      <li><b>Servers crash, but they never lie.</b> Raft doesn't protect against a server that sends false messages on purpose.</li>
+      <li><b>A committed entry can show as outlined for a moment.</b> Followers learn that it's committed from the leader's next message.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://raft.github.io/raft.pdf">The Raft paper</a>, written to be easy to understand. Figure 8 is the rare bug above.</li>
+      <li><a href="https://raft.github.io/">The Raft website</a>, with another visualization and a list of implementations.</li>
+      <li><a href="https://kafka.apache.org/41/operations/kraft/">Kafka's KRaft guide</a>, on running Kafka with its built-in version.</li>
+      <li><a href="https://github.com/MouryaReddy5/mouryareddy5.github.io/blob/main/assets/blog/raft-core.js">My implementation</a>, the code running in this page.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/raft-core.js?v=1" defer></script>
+<script src="../../assets/blog/raft.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
