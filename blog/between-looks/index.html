@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What does a model do between looks? · Mourya Reddy</title>
+<meta name="description" content="After every look back at the text, a model works on each word alone. See its 4,864 switches, and the one that makes it say Monday morning.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/between-looks/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="What does a model do between looks? · Mourya Reddy">
+<meta property="og:description" content="After every look back at the text, a model works on each word alone. See its 4,864 switches, and the one that makes it say Monday morning.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/between-looks/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=9">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Foundations</div>
+    <h1>What does a model do between looks?</h1>
+    <p class="lede">Attention lets words look at each other. Then, in every layer, the model stops looking and works on each word alone. Most explanations skip this half, yet it holds 64% of the model's numbers.</p>
+    <p class="meta">December 2026 · 12 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="The 4,864 switches in one layer">
+    <div class="plot">
+      <div class="qs" id="who" role="group" aria-label="Choose a word"></div>
+      <div class="wallbox"><canvas id="wall" role="img" aria-label="4,864 small squares, one for each switch, brighter when the chosen word opens it"></canvas><div id="marks" aria-hidden="true"></div></div>
+      <div class="vstats"><div><b id="s0"></b><span>days switch</span></div><div><b id="s1"></b><span>numbers switch</span></div><div><b id="s2"></b><span>instruments switch</span></div></div>
+      <p class="say" id="wallSay"></p>
+    </div>
+    <figcaption><b>Every square is a real switch.</b> These are the 4,864 switches in layer 17 of Qwen2.5-0.5B, recorded on my laptop. Stronger colour means the word makes that switch do more. The three names are mine.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Look, then think</h2>
+    <p>A layer has two halves. First comes <a href="../attention/">attention</a>, where each word collects information from the words before it. Then comes this half, where each word is worked on <b>separately</b>. No word can see any other.</p>
+    <p>So attention gathers, and this half decides what the gathered pieces mean. In <a href="../text-to-numbers/">the chapter on numbers</a>, &ldquo;bank&rdquo; began with one list and ended up with two meanings. That takes both halves: one to bring &ldquo;river&rdquo; over to &ldquo;bank&rdquo;, and one to conclude &ldquo;riverside&rdquo;.</p>
+    <p>It works in three moves:</p>
+    <div class="flow"><span><b>896</b>numbers for one word</span><i>&rarr;</i><span><b>4,864</b>switches, most of them shut</span><i>&rarr;</i><span><b>896</b>numbers to add to the word</span></div>
+    <p>It needs three learned tables. One decides how far each switch opens, one decides what each switch lets through, and one squeezes the results back to 896. Books call this half the <b>feed-forward network</b>, or MLP.</p>
+  </section>
+
+  <section>
+    <h2>Work one out by hand</h2>
+    <p>Here is a tiny layer with two switches. The word is &ldquo;bank&rdquo;, and attention may have brought it news of a river or of money. As before, I made these numbers up.</p>
+    <figure>
+      <div class="plot toy">
+        <p class="tstep"><b>1. What the word's list says.</b> Tap to change it.</p>
+        <div class="qs" id="xs" role="group" aria-label="What the list says"><button type="button" id="x_bank">is &ldquo;bank&rdquo;</button><button type="button" id="x_river">near a river</button><button type="button" id="x_money">near money</button></div>
+        <p class="tstep"><b>2. How well does each switch match?</b> Multiply, add up, take away 12.</p>
+        <div id="lMatch"></div>
+        <p class="tstep tsw"><span><b>3. Open or shut?</b> Below zero, almost nothing gets through.</span><button type="button" id="sw" class="tgl" role="switch"></button></p>
+        <div id="lOpen"></div>
+        <p class="tstep"><b>4. Multiply by 0.25 and add it to the word's list.</b></p>
+        <div id="lOut"></div>
+        <p class="say" id="lSay"></p>
+      </div>
+      <figcaption><b>A switch can mean &ldquo;both of these together&rdquo;.</b> The 12 is chosen so that one match (8) isn't enough, but two (16) are.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Now tap <b>switches in place</b> to take them out. Each word then adds the same amount every time, whatever else is there. That's fine for adding up, but useless for ideas like &ldquo;a bank <b>and</b> a river&rdquo;.</p>
+    <p>The real rule is one line. SiLU is the name of this switch: a number well above zero passes through, and a number well below zero becomes almost nothing.</p>
+    <p class="formula">output = squeeze &times; ( SiLU(gate &middot; word) &times; (amount &middot; word) )</p>
+  </section>
+
+  <section>
+    <h2>What if you take it away?</h2>
+    <p>I ran the whole model on 2,816 tokens it had never seen, and counted how often it guessed the next one.</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>What I changed, in all 24 layers</th><th>Next token right</th></tr>
+        <tr><td>Nothing</td><td><b>26.8%</b></td></tr>
+        <tr><td>No thinking half</td><td><b>1.2%</b></td></tr>
+        <tr><td>No attention</td><td><b>0.0%</b></td></tr>
+        <tr><td>Both halves there, but no switches</td><td><b>0.1%</b></td></tr>
+      </table></div>
+      <figcaption><b>The switches matter as much as the numbers.</b> In the last row I kept every learned number and only let everything pass straight through.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Usually only about <b>one switch in five</b> is open. Which ones open depends on the word, so each word gets its own path through the same tables.</p>
+  </section>
+
+  <section>
+    <h2>Does one switch really mean something?</h2>
+    <p>To name a switch, I searched for ones that open for five words of one kind and stay shut for 55 others. But with about 117,000 switches to search, some will fit by <b>pure luck</b>. So I tested each one on new words that the search never saw.</p>
+    <figure>
+      <div class="plot">
+        <div class="qs" id="swPick" role="group" aria-label="Choose a switch"></div>
+        <div id="swBars"></div>
+        <p class="say" id="swSay"></p>
+      </div>
+      <figcaption><b>Three held up, and one didn't.</b> The bars show how much each word makes the switch do. All four are in layer 17.</figcaption>
+    </figure>
+    <p style="margin-top:22px">That's worth remembering whenever someone shows you &ldquo;the neuron for X&rdquo;. Ask what happened on words it wasn't picked for.</p>
+  </section>
+
+  <section>
+    <h2>What does the days switch do?</h2>
+    <p>Knowing when a switch opens is half the story. The other half is what it <b>writes</b>. I took the numbers this switch adds and asked which words they push the model toward. The top four were <b>evening</b>, <b>morning</b>, <b>afternoon</b> and <b>night</b>.</p>
+    <p>That makes sense: after &ldquo;Monday&rdquo; often comes &ldquo;morning&rdquo;. To check that it's a cause and not a coincidence, I used 35 sentences like &ldquo;We are meeting on Monday&rdquo; and shut that single switch.</p>
+    <figure>
+      <div class="plot"><div class="vrow"><span>Everything on</span><div><i style="width:82.7%"></i></div><b>24.8%</b></div><div class="vrow"><span>Another strong switch off</span><div><i style="width:83.7%"></i></div><b>25.1%</b></div><div class="vrow"><span>The days switch off</span><div><i class="hot" style="width:17.3%"></i></div><b>5.2%</b></div></div>
+      <figcaption><b>One switch out of 117,000.</b> The chance that the next word is morning, afternoon, evening or night. It fell in all 35 sentences. The middle bar is the average of ten other strong switches, shut one at a time.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Where is &ldquo;Paris&rdquo; kept?</h2>
+    <p>Ask for &ldquo;The capital of France is&rdquo; and the model must fetch something that isn't in the text. I expected to find the layers where such facts live. So I removed this half from three layers at a time, and checked 36 countries.</p>
+    <p>I didn't find a place. Anywhere from layer 7 to layer 21, the right capital still beat the other 35 <b>every time</b>. The knowledge is spread out, with plenty of backup.</p>
+    <p>A finer test showed more. I switched off one half, in four layers, <b>at a single word</b>:</p>
+    <figure>
+      <div class="plot"><div class="heat" role="table" aria-label="How often the right capital still wins when one half is switched off at one word"><div role="row" class="hh"><span role="columnheader">layers switched off</span><b role="columnheader">1&ndash;4</b><b role="columnheader">5&ndash;8</b><b role="columnheader">9&ndash;12</b><b role="columnheader">13&ndash;16</b><b role="columnheader">17&ndash;20</b><b role="columnheader">21&ndash;24</b></div><p>At the country word</p><div role="row"><span role="rowheader">thinking alone</span><b role="cell" style="--h:60%">3%</b><b role="cell" style="--h:0%">100%</b><b role="cell" style="--h:0%">100%</b><b role="cell" style="--h:0%">100%</b><b role="cell" style="--h:0%">100%</b><b role="cell" style="--h:0%">100%</b></div><div role="row"><span role="rowheader">looking back</span><b role="cell" style="--h:58%">6%</b><b role="cell" style="--h:0%">100%</b><b role="cell" style="--h:0%">100%</b><b role="cell" style="--h:0%">100%</b><b role="cell" style="--h:0%">100%</b><b role="cell" style="--h:0%">100%</b></div><p>At the last word</p><div role="row"><span role="rowheader">thinking alone</span><b role="cell" style="--h:36%">42%</b><b role="cell" style="--h:2%">97%</b><b role="cell" style="--h:0%">100%</b><b role="cell" style="--h:0%">100%</b><b role="cell" style="--h:4%">94%</b><b role="cell" style="--h:14%">78%</b></div><div role="row"><span role="rowheader">looking back</span><b role="cell" style="--h:4%">94%</b><b role="cell" style="--h:0%">100%</b><b role="cell" style="--h:0%">100%</b><b role="cell" style="--h:0%">100%</b><b role="cell" style="--h:0%">100%</b><b role="cell" style="--h:58%">6%</b></div></div></div>
+      <figcaption><b>Two moments matter most.</b> How often the right capital still beats the other 35. Stronger colour means more damage. The last word is &ldquo;is&rdquo;, where the answer must come out.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Early on, the work happens <b>at the country's name</b>. Late, in layers 21 to 24, the last word <b>looks back</b> and collects the result. In between, no single block is essential.</p>
+  </section>
+
+  <section>
+    <h2>Watch the answer arrive</h2>
+    <p>You can also stop the model after any layer and ask for its best guess so far.</p>
+    <figure>
+      <div class="plot"><div class="cbox" id="winChart"><div class="cv"></div><div class="tip"></div></div></div>
+      <figcaption><b>Nothing for 17 layers, then all at once.</b> Out of 36 capitals, a blind guess is right 3% of the time. After layer 21 it's 39%, and after layer 22 it's 100%.</figcaption>
+    </figure>
+    <p style="margin-top:22px">That fits the grid above: the answer appears just as the last word looks back. For France, the best guess after layer 15 is a scrap of computer code. After layer 21 it's a blank line to fill in, and after layer 22 it's <b>Paris</b>.</p>
+    <p>The early layers aren't idle. They are preparing a list that isn't ready to be read as a word yet.</p>
+  </section>
+
+  <section>
+    <h2>Write it yourself</h2>
+    <p>This is the tiny layer from above. The function has the same shape as the real one.</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost" id="copy">Copy</button><pre id="code" tabindex="0" aria-label="Python code for one half layer"><code>import numpy as np
+
+def think(x, gate, amount, squeeze):
+    g = gate @ x                      # how strongly does each switch match?
+    on = g / (1 + np.exp(-g))         # SiLU: a negative match ends up near 0
+    work = on * (amount @ x)          # open switches let their amount through
+    return x + squeeze @ work         # squeeze back, then ADD to the word&#x27;s list
+
+# a word&#x27;s list: [always 1, is &quot;bank&quot;, near &quot;river&quot;, near &quot;money&quot;, riverside, money place]
+gate    = np.array([[-12, 8, 8, 0, 0, 0],     # opens for bank AND river
+                    [-12, 8, 0, 8, 0, 0]])    # opens for bank AND money
+amount  = np.array([[0.25, 0, 0, 0, 0, 0],
+                    [0.25, 0, 0, 0, 0, 0]])
+squeeze = np.zeros((6, 2))
+squeeze[4, 0] = 1                             # switch 1 writes &quot;riverside&quot;
+squeeze[5, 1] = 1                             # switch 2 writes &quot;money place&quot;
+
+for name, x in [(&quot;bank + river&quot;, [1, 1, 1, 0, 0, 0]),
+                (&quot;bank + money&quot;, [1, 1, 0, 1, 0, 0]),
+                (&quot;river alone &quot;, [1, 0, 1, 0, 0, 0])]:
+    out = think(np.array(x, float), gate, amount, squeeze)
+    print(name, &quot; riverside&quot;, round(out[4], 2), &quot; money place&quot;, round(out[5], 2))</code></pre></div>
+      <figcaption><b>&ldquo;bank + river&rdquo; prints 0.98 for riverside.</b> I gave the same rule the real tables from four layers of the model. It matched the model's own output to within 0.0002.</figcaption>
+    </figure>
+    <p style="margin-top:22px"><b>Now break it.</b> Replace the SiLU line with <code>on = g</code> and run it again. Then change &minus;12 to &minus;4. Which words can open the switches now?</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>Most switches have no neat name.</b> I went looking for tidy ones. Many respond to a mix of unrelated things, and most ideas are spread over many switches.</li>
+      <li><b>The names are my guesses.</b> The &ldquo;days&rdquo; switch also opens for &ldquo;tomorrow&rdquo; and &ldquo;yesterday&rdquo;, and a little for &ldquo;weekend&rdquo;.</li>
+      <li><b>Beating 35 capitals is an easy test.</b> With every word allowed, the capital was the top guess only 47% of the time. Often the model wanted to write something else first.</li>
+      <li><b>The first layers matter for everything.</b> Removing them breaks all text, not just capitals. So the left column of the grid can't be read as &ldquo;facts are stored here&rdquo;.</li>
+      <li><b>Reading half-finished layers is unfair to them.</b> I used the model's final step on lists that weren't meant for it yet.</li>
+      <li><b>I left out a small step.</b> The numbers are rescaled before each half so they don't grow out of control.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>Qwen2.5-0.5B in PyTorch on an Apple M5 laptop. &ldquo;Off&rdquo; means the output was set to zero. A word's strength on a switch is the average over three short sentences. The search used 60 words of twelve kinds, and the new words were chosen afterwards. The test text is from four posts on this blog.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://arxiv.org/abs/2012.14913">Transformer Feed-Forward Layers Are Key-Value Memories</a>, on what switches respond to and what they write.</li>
+      <li><a href="https://arxiv.org/abs/2304.14767">Dissecting Recall of Factual Associations</a>, which traces facts from the name to the answer in other models.</li>
+      <li><a href="https://arxiv.org/abs/2002.05202">GLU Variants Improve Transformer</a>, where this kind of switch comes from.</li>
+      <li><a href="https://huggingface.co/Qwen/Qwen2.5-0.5B">Qwen2.5-0.5B</a>, the model used here.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../kv-cache/"><span>Next in the story</span><b>Why do long chats fill up a GPU?</b></a>
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/layer-data.js?v=1" defer></script>
+<script src="../../assets/blog/layer.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

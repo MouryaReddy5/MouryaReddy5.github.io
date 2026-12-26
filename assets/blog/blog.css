@@ -378,3 +378,21 @@ table.wide td:nth-child(1) { white-space: nowrap; font-weight: 600; }
 @media (max-width: 640px) {
   .pieces { height: 142px; } .joins em { font-size: 12.5px; } .joins li { font-size: 13.5px; gap: 4px; } .joins span { width: 62px; } .simgrid { grid-template-columns: 74px minmax(0, 1fr); gap: 6px; } #gridL { font-size: 11.5px; } table.wide { font-size: 12.5px; } table.wide td:nth-child(1) { white-space: normal; } .ids button { padding: 6px 9px; }
 }
+
+/* between looks */
+#who, #swPick, #xs { flex-wrap: wrap; overflow: visible; }
+.wallbox { position: relative; margin: 16px 0; } #wall { display: block; width: 100%; }
+#marks span { position: absolute; width: 0; height: 0; } #marks i { position: absolute; width: 16px; height: 16px; margin: -10px; border: 2px solid var(--accent); border-radius: 50%; } #marks b { position: absolute; left: 13px; top: -11px; font: 600 12.5px/1.2 var(--sans); padding: 3px 7px; border-radius: 6px; background: var(--card); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; } #marks .l b { left: auto; right: 13px; }
+#marks .on i { background: var(--accent); } #marks .on b { color: var(--fg); border-color: var(--accent); }
+body.proj .paper #wallSay { margin: 16px 0 0; min-height: 3.2em; }
+body.proj .paper .tsw { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.tgl { display: inline-flex; align-items: center; gap: 8px; font: 500 14px var(--sans); color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 6px 14px 6px 8px; cursor: pointer; } .tgl i { width: 30px; height: 18px; border-radius: 99px; background: var(--line); position: relative; } .tgl i::after { content: ""; position: absolute; width: 14px; height: 14px; top: 2px; left: 2px; border-radius: 50%; background: var(--card); transition: left .15s; } .tgl[aria-checked="true"] i { background: var(--accent); } .tgl[aria-checked="true"] i::after { left: 14px; }
+.tr.lr { grid-template-columns: 124px 1fr 56px; } .tr.lr > b:last-child { text-align: right; } .pm { position: relative; height: 12px; border-left: 0; } .pm::before { content: ""; position: absolute; left: 25%; top: -5px; bottom: -5px; width: 1px; background: var(--muted); } .tr .pm i { position: absolute; top: 0; bottom: 0; padding: 0; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--c1); } .tr .pm i.neg { background: var(--accent); border-radius: 4px 0 0 4px; }
+body.proj .paper #lSay { margin: 16px 0 0; min-height: 3.2em; }
+#swBars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 18px; min-height: 262px; align-content: start; } body.proj .paper .grp p { font-size: 13.5px; color: var(--muted); margin: 0 0 6px; }
+.sb { display: grid; grid-template-columns: 82px 1fr 38px; gap: 8px; align-items: center; height: 29px; font-size: 14.5px; } .sb > div { height: 12px; } .sb i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--c1); } .sb.g1 i { background: var(--accent); } .sb.g2 i { background: var(--muted); } .sb b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+body.proj .paper #swSay { margin: 14px 0 0; min-height: 3.2em; } .vrow i.hot { background: var(--accent); }
+.heat > div { display: grid; grid-template-columns: 150px repeat(6, 1fr); gap: 3px; margin-bottom: 3px; align-items: center; font-size: 14px; } .heat span { color: var(--muted); } .heat b { height: 40px; display: grid; place-items: center; border-radius: 5px; font-weight: 600; font-variant-numeric: tabular-nums; background: color-mix(in oklab, var(--accent) var(--h, 0%), color-mix(in oklab, var(--line) 45%, var(--card))); } .heat .hh b { background: none; font-weight: 500; color: var(--muted); height: 26px; white-space: nowrap; } body.proj .paper .heat p { font-size: 14px; font-weight: 600; margin: 12px 0 6px; }
+@media (max-width: 640px) {
+  #swBars { grid-template-columns: 1fr; gap: 14px; min-height: 0; } .sb { height: 25px; font-size: 13.5px; } .heat > div { grid-template-columns: 74px repeat(6, 1fr); font-size: 11.5px; gap: 2px; } .heat b { height: 34px; } .tr.lr { grid-template-columns: 104px 1fr 48px; } #marks b { font-size: 11px; padding: 2px 5px; } body.proj .paper #wallSay, body.proj .paper #lSay { min-height: 6.4em; } body.proj .paper #swSay { min-height: 6.4em; }
+}
