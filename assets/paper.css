@@ -501,3 +501,15 @@ a:focus-visible, button:focus-visible, .card:focus-visible { outline: 2px solid 
 /* four menu links on phones */
 .nav .me { white-space: nowrap; }
 @media (max-width: 520px) { .nav nav { gap: 13px; font-size: 14px; } }
+
+/* home page: newest blog posts */
+body.home #blog h2 { display: flex; justify-content: space-between; align-items: baseline; }
+body.home #blog h2 a { font-weight: 500; color: var(--accent); }
+.posts .shot svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.posts .kind { font: 500 13px var(--sans); color: var(--accent); margin-top: 12px; }
+.cards.posts > .card.flag h3 { font-size: 17px; margin: 2px 0 0; text-wrap: balance; }
+.cards.posts > .card.flag:nth-child(3) { margin-bottom: 0; }
+@media (max-width: 560px) {
+  .cards.posts > .card.flag { display: grid; grid-template-columns: 112px 1fr; column-gap: 14px; align-content: center; }
+  .posts .shot { grid-row: 1 / 3; } .posts .kind { margin: 0; align-self: end; } .cards.posts > .card.flag h3 { font-size: 16px; align-self: start; }
+}
