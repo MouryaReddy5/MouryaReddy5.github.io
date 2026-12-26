@@ -498,3 +498,6 @@ a:focus-visible, button:focus-visible, .card:focus-visible { outline: 2px solid 
 .hero .tracks span { font: 500 13.5px var(--sans); padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg); background: var(--card); }
 .hero .tracks span:first-child { border-color: color-mix(in oklab, var(--accent) 50%, var(--line)); color: var(--accent); }
 .hero .tracks span:last-child { border-color: color-mix(in oklab, var(--c1) 50%, var(--line)); color: var(--c1); }
+/* four menu links on phones */
+.nav .me { white-space: nowrap; }
+@media (max-width: 520px) { .nav nav { gap: 13px; font-size: 14px; } }

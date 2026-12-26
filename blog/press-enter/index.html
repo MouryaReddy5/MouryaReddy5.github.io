@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What happens when you press Enter? · Mourya Reddy</title>
+<meta name="description" content="Follow one question through a language model, from your keyboard to the first word of the answer. Interactive, with real recorded numbers.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/press-enter/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="What happens when you press Enter? · Mourya Reddy">
+<meta property="og:description" content="Follow one question through a language model, from your keyboard to the first word of the answer. Interactive, with real recorded numbers.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/press-enter/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=1">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">AI inference</div>
+    <h1>What happens when you press Enter?</h1>
+    <p class="lede">You ask a chatbot a question, and words start to appear. Between the two there are six stops. Follow one question through all of them.</p>
+    <p class="meta">December 2026 · 6 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="Interactive journey of a question through a language model">
+    <div class="plot">
+      <div class="qs" id="qs" role="group" aria-label="Choose a question"></div>
+      <div class="rail" id="rail"></div>
+      <p class="stop-title" id="stopTitle"></p>
+      <div class="scene" id="scene"></div>
+      <p class="say" id="say"></p>
+      <div class="jbar"><button type="button" class="btn" id="play">Play</button><button type="button" class="btn ghost" id="prev">Back</button><button type="button" class="btn ghost" id="next">Next stop</button></div>
+    </div>
+    <figcaption><b>What's real here.</b> The tokens, attention and word chances were recorded from Qwen2.5-0.5B, a small open model, running on my laptop. No model runs in this page. The seating plan at stop 2 is an illustration.</figcaption>
+  </figure>
+
+  <section>
+    <h2><span class="num">1</span>Your text becomes tokens</h2>
+    <p>A model works with numbers, so your sentence is cut into pieces called <b>tokens</b>, and each piece is swapped for its number in a fixed list. A token can be a word, part of a word, or a symbol.</p>
+    <p>The same word can even be cut in different ways. In the question about airplanes, “airplanes” is one token. When the model starts its answer with “Airplanes”, it writes two: “Air” and “planes”.</p>
+    <button type="button" class="see" data-goto="0">See this stop ↑</button>
+  </section>
+
+  <section>
+    <h2><span class="num">2</span>It waits for a seat</h2>
+    <p>You're not the only one asking. A GPU is much more efficient when it answers many people at once, so your question joins a group. As soon as one answer finishes, the next person takes that seat.</p>
+    <figure>
+      <div class="plot"><div id="batchChart"></div></div>
+      <figcaption><b>Sharing barely slows anyone down.</b> With 32 people instead of one, the same laptop produced <b>18 times</b> as many words a second, and each person's next word took under twice as long. “Words” here means tokens.</figcaption>
+    </figure>
+    <button type="button" class="see" data-goto="1">See this stop ↑</button>
+  </section>
+
+  <section>
+    <h2><span class="num">3</span>The model reads it</h2>
+    <p>To make sense of a token, the model looks back at the ones before it and decides how much each one matters. This is <b>attention</b>. It happens again in every layer, and this small model has 24 of them.</p>
+    <p>The whole question is read in one go. That's why the first word of an answer usually takes longer than the ones that follow, especially after a long message.</p>
+    <button type="button" class="see" data-goto="2">See this stop ↑</button>
+  </section>
+
+  <section>
+    <h2><span class="num">4</span>It keeps notes</h2>
+    <p>To write the next word, the model needs everything that came before. Reading it all again for every word would be a huge waste, so it saves its working for each token. These notes are the <b>KV cache</b>.</p>
+    <figure>
+      <div class="plot">
+        <div class="legend"><span><i style="background:var(--accent)"></i>without notes</span><span><i style="background:var(--c1)"></i>with notes</span></div>
+        <div class="cbox" id="cacheChart"><div class="cv"></div><div class="tip"></div></div>
+      </div>
+      <figcaption><b>Notes keep long chats fast.</b> At 2,048 tokens, a new word took 182 ms without notes and 14 ms with them: <b>13 times faster</b>.</figcaption>
+    </figure>
+    <p style="margin-top:22px">The catch is memory. This small model saves about 12 KB for every token, so 2,048 tokens need about 25 MB for one person. Bigger models usually need far more, which is why memory often limits how many people a GPU can serve.</p>
+    <button type="button" class="see" data-goto="3">See this stop ↑</button>
+  </section>
+
+  <section>
+    <h2><span class="num">5</span>It picks a word</h2>
+    <p>The model doesn't produce a sentence. It produces a <b>chance for every token in its list</b>, and one is chosen. Always taking the likeliest gives steady but sometimes dull answers, so chatbots usually allow a little randomness.</p>
+    <button type="button" class="see" data-goto="4">See this stop ↑</button>
+  </section>
+
+  <section>
+    <h2><span class="num">6</span>It does it again</h2>
+    <p>The chosen token is added to the text, and the model goes round again until it decides to stop. The words appear one by one because they are <b>made</b> one by one.</p>
+    <p>Try the fridge question. The answer is fluent, and it's wrong. Nothing in this loop checks facts: every step only asks what is likely to come next.</p>
+    <button type="button" class="see" data-goto="5">See this stop ↑</button>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>I gave the model a hint.</b> This model wasn't trained to chat, so the recording also included one example question and answer. The tokens you see are only your question.</li>
+      <li><b>Attention isn't a full explanation.</b> The lines show one layer of 24, averaged, and only between the words of the question. They don't tell you what the model “thinks”.</li>
+      <li><b>Answers stop at the first full stop,</b> and the recording always takes the likeliest word.</li>
+      <li><b>Real services do more.</b> They also route requests between machines, reuse notes between chats and run safety checks.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>Qwen2.5-0.5B in 16-bit on an Apple M5 laptop with PyTorch. Every setting was measured in 36 rounds, taking turns so that any slowdown affected them all equally, and the charts show the middle value. The people-at-once test used 128 tokens per person. A server GPU would be much faster, but I'd expect the same overall shape.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a>, the paper that introduced this kind of model.</li>
+      <li><a href="https://www.usenix.org/conference/osdi22/presentation/yu">Orca</a>, which introduced giving up a seat as soon as an answer ends.</li>
+      <li><a href="https://arxiv.org/abs/2309.06180">PagedAttention and vLLM</a>, on fitting everyone's notes into memory.</li>
+      <li><a href="https://huggingface.co/Qwen/Qwen2.5-0.5B">Qwen2.5-0.5B</a>, the model used here.</li>
+    </ul>
+  </section>
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/press-enter-data.js?v=1" defer></script>
+<script src="../../assets/blog/press-enter.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
