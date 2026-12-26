@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How does one GPU answer many people at once? · Mourya Reddy</title>
+<meta name="description" content="Twelve people ask an AI at the same moment, and there are four seats. Try three ways to share them, and see who waits.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/batching/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How does one GPU answer many people at once? · Mourya Reddy">
+<meta property="og:description" content="Twelve people ask an AI at the same moment, and there are four seats. Try three ways to share them, and see who waits.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/batching/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=6">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">AI inference</div>
+    <h1>How does one GPU answer many people at once?</h1>
+    <p class="lede">Twelve people ask a question at the same moment. The GPU has seats for four. How you fill those seats decides who waits, and for how long.</p>
+    <p class="meta">December 2026 · 6 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="Twelve people sharing four seats on one GPU">
+    <div class="plot">
+      <div class="rbar how"><span class="seg" role="group" aria-label="How to fill the seats"><button type="button" id="h_one">One at a time</button><button type="button" id="h_group">Fixed groups</button><button type="button" id="h_swap">Swap seats</button></span><span class="seg" role="group" aria-label="Answer lengths"><button type="button" id="j_mixed">Mixed lengths</button><button type="button" id="j_same">All the same</button></span></div>
+      <div class="line"><span>people</span><div id="line"></div></div>
+      <div id="seats" role="img" aria-label="Four seats over time. Each bar is one person's answer."></div>
+      <div class="axis"><span>0</span><span>1 s</span><span>2 s</span><span>3 s</span><span>4 s</span><span>5 s</span></div>
+      <div class="rkey"><span><i class="k1"></i>writing an answer</span><span><i class="k2"></i>the longest answer</span><span><i class="k3"></i>empty seat</span></div>
+      <div class="vstats"><div><b id="nTime"></b><span>time so far</span></div><div><b id="nDone"></b><span>people finished</span></div><div><b id="nBusy"></b><span>of seats in use</span></div></div>
+      <div class="rtext btext"><p class="stop-title" id="qTitle"></p><p id="qSay"></p></div>
+      <div class="mbar2"><button type="button" class="btn" id="bPlay">Play</button><input type="range" id="bAt" min="0" max="100" value="0" aria-label="Time"></div>
+    </div>
+    <figcaption><b>The timing is real, slowed down 3 times.</b> It uses speeds I measured on my laptop with a small AI model. Each letter is a person, and a longer bar is a longer answer.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Three ways to fill the seats</h2>
+    <ul class="contrib">
+      <li><b>One at a time.</b> Simple and fair, but most of the GPU sits idle.</li>
+      <li><b>Fixed groups.</b> Four people start together. If three get short answers, their seats stay empty until the fourth is done.</li>
+      <li><b>Swap seats.</b> When someone finishes, the next person sits down at once. This is called <b>continuous batching</b>, and it's what modern AI servers do.</li>
+    </ul>
+    <p>Now switch the answers to <b>All the same</b>. Fixed groups are suddenly just as good. Swapping only helps because real answers have different lengths, and nobody knows them in advance.</p>
+  </section>
+
+  <section>
+    <h2>Why sharing is almost free</h2>
+    <p>To write one word, the GPU has to read the whole model from its memory. For this small model that's about 1 GB, every single word.</p>
+    <p>But one trip through memory can serve everybody. That reading is usually the slow part, and it happens once, whether 1 person is waiting or 32.</p>
+    <figure>
+      <div class="plot"><div id="cheap"></div></div>
+      <figcaption><b>32 times the people, 1.4 times the wait.</b> Time for everyone to get their next word, at different group sizes. &ldquo;Words&rdquo; here means tokens.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Does the picture match a real run?</h2>
+    <p>A simulation can be wrong in a way that looks right. So I also ran the real model with the same 12 people, all three ways.</p>
+    <figure>
+      <div class="plot"><table class="bugs" id="real">
+        <tr><th>Mixed lengths</th><th>Picture says</th><th>Real run</th><th>Wait for first word</th></tr>
+        <tr><td>One at a time</td><td>4.78 s</td><td><b>4.89 s</b></td><td>2.31 s</td></tr>
+        <tr><td>Fixed groups</td><td>2.32 s</td><td><b>2.45 s</b></td><td>0.99 s</td></tr>
+        <tr><td>Swap seats</td><td>1.58 s</td><td><b>1.59 s</b></td><td>0.47 s</td></tr>
+      </table></div>
+      <figcaption><b>Same laptop, same questions, three times faster.</b> Time until all 12 are done, and the average wait for a first word in the real runs. Middle result of six runs each.</figcaption>
+    </figure>
+    <p>With equal lengths, the real runs agreed too: both methods took 1.24 seconds.</p>
+  </section>
+
+  <section>
+    <h2>The problem with a long question</h2>
+    <p>Swapping has a catch. Before a newcomer can get an answer, the GPU must read their question. A short one takes a moment. A long document holds up everyone who is already seated.</p>
+    <figure>
+      <div class="plot"><div id="pause"></div></div>
+      <figcaption><b>Each bar is the wait for one more word.</b> Four people are getting answers when a fifth arrives with a 3,000-token document. Cut into pieces, the document slows them for longer, but nobody freezes.</figcaption>
+    </figure>
+    <p>Reading in pieces isn't free: the newcomer waited 356 ms for a first word instead of 312. With even smaller pieces, of 128 tokens, the longest pause fell to 29 ms but the newcomer waited 608. Someone always pays, and the server has to choose who.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>Four seats is tiny.</b> Real servers seat many more, and the limit is usually memory for everyone's notes. That's the story of <a href="../kv-cache/">why long chats fill up a GPU</a>.</li>
+      <li><b>Everyone arrives together here.</b> Real people arrive at any moment. That makes fixed groups look even worse, because a latecomer can't join a group that has started.</li>
+      <li><b>One laptop, one small model.</b> Your numbers would differ. The first post measured the same effect with other software and got a different speedup.</li>
+      <li><b>Answers had a set length.</b> I fixed how many words each person got, so that all three methods did exactly the same work.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://www.usenix.org/conference/osdi22/presentation/yu">Orca</a>, the paper that made swapping at every word popular.</li>
+      <li><a href="https://arxiv.org/abs/2403.02310">Sarathi-Serve</a>, on reading long questions in pieces.</li>
+      <li><a href="https://docs.vllm.ai/en/latest/">vLLM</a>, a widely used open server that does both.</li>
+      <li><a href="../press-enter/">What happens when you press Enter?</a> Where the seat fits in the whole journey.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/batch-sim.js?v=1" defer></script>
+<script src="../../assets/blog/batching.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
