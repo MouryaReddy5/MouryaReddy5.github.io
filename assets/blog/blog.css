@@ -396,3 +396,16 @@ body.proj .paper #swSay { margin: 14px 0 0; min-height: 3.2em; } .vrow i.hot { b
 @media (max-width: 640px) {
   #swBars { grid-template-columns: 1fr; gap: 14px; min-height: 0; } .sb { height: 25px; font-size: 13.5px; } .heat > div { grid-template-columns: 74px repeat(6, 1fr); font-size: 11.5px; gap: 2px; } .heat b { height: 34px; } .tr.lr { grid-template-columns: 104px 1fr 48px; } #marks b { font-size: 11px; padding: 2px 5px; } body.proj .paper #wallSay, body.proj .paper #lSay { min-height: 6.4em; } body.proj .paper #swSay { min-height: 6.4em; }
 }
+
+/* next word */
+#pr, #keep, #tSet, #tStart { flex-wrap: wrap; overflow: visible; } .krow .qs { margin: 0; padding: 0; }
+body.proj .paper .pline { font-size: 18px; margin: 0 0 14px; min-height: 1.7em; } .pline b { color: var(--accent); }
+.pk { display: grid; grid-template-columns: 116px 1fr 58px; gap: 10px; align-items: center; height: 30px; font-size: 15px; } .pk > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pk > div { height: 14px; } .pk i { display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--c1); } .pk b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; } .pk.oth i { background: var(--muted); } .pk.on i { background: var(--accent); } .pk.on > span, .pk.on b { font-weight: 700; }
+.pbar { margin: 18px 0 14px; } .pbar label { font-size: 14.5px; white-space: nowrap; } .pbar label b { display: inline-block; min-width: 2em; font-variant-numeric: tabular-nums; }
+.krow { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; } .krow > span { font-size: 14.5px; color: var(--muted); flex: none; min-width: 84px; }
+#picks { display: flex; flex-wrap: wrap; gap: 6px; height: 31px; overflow: hidden; margin-top: 14px; font-size: 14px; } #picks span { padding: 4px 10px; border-radius: 7px; background: var(--accent-soft); height: 31px; box-sizing: border-box; white-space: nowrap; } #picks em { color: var(--muted); font-style: normal; line-height: 31px; }
+body.proj .paper #txt { margin: 4px 0 12px; font-size: 16.5px; line-height: 1.65; height: 15em; overflow-y: auto; overflow-wrap: anywhere; white-space: pre-line; } #txt .q { color: var(--muted); } #txt mark { background: var(--accent-soft); color: inherit; border-radius: 3px; } #txt em { color: var(--muted); font-style: normal; }
+body.proj .paper #txtSay { margin: 0; min-height: 1.7em; } body.proj .paper .hs { margin: 16px 0 0; min-height: 0; } .tscroll { overflow-x: auto; } .bugs .ref td { border-top: 2px solid var(--muted); font-weight: 600; }
+@media (max-width: 640px) {
+  .pk { grid-template-columns: 96px 1fr 50px; font-size: 14px; gap: 8px; height: 27px; } body.proj .paper .pline { font-size: 16.5px; min-height: 3.4em; } .krow { flex-direction: column; align-items: flex-start; gap: 6px; } .pbar { flex-wrap: wrap; gap: 10px 14px; } .pbar input { flex: 1 0 100%; } body.proj .paper #txt { font-size: 15.5px; height: 23.5em; } body.proj .paper #txtSay { min-height: 3.4em; } #hand { font-size: 13px; } #hand th, #hand td { padding-left: 4px; padding-right: 4px; }
+}

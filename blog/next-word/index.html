@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How does it choose the next word? · Mourya Reddy</title>
+<meta name="description" content="A model never picks a word directly. It gives every word a chance, then draws one. Try the draw yourself with real scores, and see why the settings matter.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/next-word/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How does it choose the next word? · Mourya Reddy">
+<meta property="og:description" content="A model never picks a word directly. It gives every word a chance, then draws one. Try the draw yourself with real scores, and see why the settings matter.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/next-word/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=10">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Foundations</div>
+    <h1>How does it choose the next word?</h1>
+    <p class="lede">It doesn't, quite. The model gives every word it knows a chance, and then something much simpler draws one. That draw is why the same question can get two different answers.</p>
+    <p class="meta">December 2026 · 12 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="Draw the next word">
+    <div class="plot">
+      <div class="qs" id="pr" role="group" aria-label="Choose a sentence"></div>
+      <p class="pline" id="prompt"></p>
+      <div id="bars"></div>
+      <div class="mbar2 pbar"><button type="button" class="btn" id="pick">Pick a word</button><label for="temp">Temperature <b id="tVal"></b></label><input type="range" id="temp" min="0.1" max="2" step="0.1" value="1"></div>
+      <div class="krow"><span>Draw from</span><div class="qs" id="keep" role="group" aria-label="Which words stay in the draw"></div></div>
+      <div class="vstats"><div><b id="p0"></b><span>chance of the top word</span></div><div><b id="p1"></b><span>chance of a word not listed</span></div><div><b id="p2"></b><span>words in the draw</span></div></div>
+      <div id="picks" aria-live="polite"></div>
+    </div>
+    <figcaption><b>These are a real model's chances.</b> I recorded its scores for every possible next word. Your browser turns them into chances and makes the draw. &ldquo;____&rdquo; is a blank to fill in, as in a school quiz.</figcaption>
+  </figure>
+
+  <section>
+    <h2>From a list to a score for every word</h2>
+    <p>In <a href="../between-looks/">the last chapter</a>, the last word's list of 896 numbers went through 24 layers. Now it has to become a word.</p>
+    <p>The model takes out the table from <a href="../text-to-numbers/">the chapter on numbers</a>, the one with a row of 896 numbers for every word it knows. It multiplies the finished list with <b>every row</b> and adds up. A row that points the same way as the list gets a high score.</p>
+    <div class="flow"><span><b>896</b>numbers for the last word</span><i>&times;</i><span><b>151,936</b>rows in the table</span><i>=</i><span><b>151,936</b>scores, one for each row</span></div>
+    <p>For &ldquo;The sky is blue because of the&rdquo;, I multiplied the row for &ldquo;scattering&rdquo; myself and got <b>18.10</b>. That's the model's own score for it, and the highest of all. Next came &ldquo;way&rdquo; with 16.03.</p>
+  </section>
+
+  <section>
+    <h2>Turn scores into chances by hand</h2>
+    <p>Scores can be any size, even negative. Chances have to be positive and add up to 100%. Here are the four best words, with their real scores.</p>
+    <figure>
+      <div class="plot">
+        <div class="mbar2 pbar"><label for="ht">Temperature <b id="htVal"></b></label><input type="range" id="ht" min="0.2" max="2" step="0.1" value="1"></div>
+        <div class="tscroll"><table class="bugs num" id="hand"></table></div>
+        <p class="say hs">The fourth column adds up to <b id="hSum"></b>. Divide each number by that, and you have the chances.</p>
+      </div>
+      <figcaption><b>Small gaps in score become big gaps in chance.</b> With only four words, &ldquo;scattering&rdquo; gets 78% at temperature 1. With all 151,936 in the draw, it gets 50%.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Step by step:</p>
+    <ul class="contrib">
+      <li><b>Subtract the best score.</b> Only the gaps matter, so the best word becomes 0.</li>
+      <li><b>Divide by the temperature.</b> Below 1, the gaps grow and the favourite wins more often. Above 1, they shrink and the others catch up.</li>
+      <li><b>Raise e (about 2.718) to that number.</b> Every result is positive, and each step of 1 behind the best makes a word about 2.7 times less likely.</li>
+      <li><b>Divide by the total,</b> so that everything adds up to 100%.</li>
+    </ul>
+    <p>Books call this <b>softmax</b>. It's the same step that <a href="../attention/">attention</a> uses to share out its 100%.</p>
+    <p class="formula">chance = e^(score &divide; temperature) &divide; total</p>
+  </section>
+
+  <section>
+    <h2>Why not always take the top word?</h2>
+    <p>It sounds safest. But I gave the model eight openings and always took its favourite, and <b>47%</b> of what it wrote was something it had already said.</p>
+    <figure>
+      <div class="plot">
+        <div class="krow"><span>Opening</span><div class="qs" id="tStart" role="group" aria-label="Choose an opening"></div></div>
+        <div class="krow"><span>Temperature</span><div class="qs" id="tSet" role="group" aria-label="Choose a temperature"></div></div>
+        <p id="txt"></p>
+        <p class="say" id="txtSay"></p>
+      </div>
+      <figcaption><b>Too careful gets stuck, too loose falls apart.</b> These are the first texts the model wrote at each setting, not the best ones. The marked parts repeat something from earlier.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Why does it loop? I wrote the same sentence eight times in a row, and checked how likely the model found each word of it.</p>
+    <figure>
+      <div class="plot"><div class="vrow"><span>First time</span><div><i style="width:16%"></i></div><b>16%</b></div><div class="vrow"><span>Second</span><div><i style="width:48%"></i></div><b>48%</b></div><div class="vrow"><span>Third</span><div><i style="width:77%"></i></div><b>77%</b></div><div class="vrow"><span>Fourth</span><div><i style="width:85%"></i></div><b>85%</b></div><div class="vrow"><span>Eighth</span><div><i style="width:97%"></i></div><b>97%</b></div></div>
+      <figcaption><b>Every copy makes the next one more likely.</b> The average chance of each word, over six sentences. By the eighth copy, almost nothing else can win.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>How much luck does real writing have?</h2>
+    <p>I measured two kinds of trouble at each setting: repeating, and picking a word that the model itself ranked <b>below its first 1,000</b>. Then I ran the same check on text from this blog.</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>How the word was chosen</th><th>Repeated</th><th>Very rare words</th></tr>
+        <tr><td>Always the top word</td><td><b>47.4%</b></td><td>0%</td></tr>
+        <tr><td>Temperature 0.3</td><td><b>32.7%</b></td><td>0%</td></tr>
+        <tr><td>Temperature 0.7</td><td>7.3%</td><td>&lt;0.1%</td></tr>
+        <tr><td>Temperature 1.0</td><td>1.1%</td><td>2.7%</td></tr>
+        <tr><td>Temperature 1.0, only the top 90%</td><td>5.6%</td><td>0.1%</td></tr>
+        <tr><td>Temperature 1.5</td><td>0%</td><td><b>68.9%</b></td></tr>
+        <tr class="ref"><td>Text from this blog</td><td>0.4%</td><td>2.4%</td></tr>
+      </table></div>
+      <figcaption><b>Real writing surprises the model too.</b> Temperature 1 is the only setting that comes close to the blog on both counts.</figcaption>
+    </figure>
+    <p style="margin-top:22px">In the blog text, the actual next word was the model's favourite only <b>30%</b> of the time. Always taking the favourite isn't just dull. It isn't how language behaves.</p>
+  </section>
+
+  <section>
+    <h2>Cut off the tail</h2>
+    <p>So why not simply use temperature 1? Because of the long tail. After &ldquo;because of the&rdquo;, the best <b>44</b> words hold 90% of the chance. The last 10% is spread over about 150,000 others.</p>
+    <p>Each of those is nearly impossible on its own. Together, they come up <b>one time in ten</b>. And the model has to carry on from whatever was drawn, so one strange word can spoil the rest.</p>
+    <p>There are two common ways to cut:</p>
+    <ul class="contrib">
+      <li><b>Keep the top 50</b> (top-k). Simple, but 50 is too many when the answer is obvious and too few when anything could follow.</li>
+      <li><b>Keep the top 90%</b> (top-p). Take the best words until their chances add up to 90%, and drop the rest. The number of words then changes with every step.</li>
+    </ul>
+    <p>Try it in the first picture: set the draw to <b>the top 90%</b>, and switch between <b>the sky</b> and <b>a story</b>. One needs 44 words, and the other needs about 560.</p>
+  </section>
+
+  <section>
+    <h2>When it says 70%, is it right 70% of the time?</h2>
+    <p>These chances would mean little if they were made up. So I had the model read 8,178 places in this blog, which was written after the model came out, and compared how sure it was with how often it was right.</p>
+    <figure>
+      <div class="plot"><div class="cbox" id="cal"><div class="cv"></div><div class="tip"></div></div></div>
+      <figcaption><b>Fairly honest, and a little too sure.</b> When it gave its top word about 65%, it was right 55% of the time. That was the biggest gap.</figcaption>
+    </figure>
+    <p style="margin-top:22px">But look at what is being measured: whether the word <b>comes next</b>, not whether it's <b>true</b>. After &ldquo;The capital of France is&rdquo;, Paris gets only 32%. The model knows the answer. It just also expects a quiz with a blank to fill in.</p>
+  </section>
+
+  <section>
+    <h2>Same question, different answers</h2>
+    <p>I asked about the sky 50 times at each setting, and counted how many different openings came back.</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Temperature</th><th>Different first words</th><th>Different first 12 pieces</th></tr>
+        <tr><td>Always the top word</td><td>1</td><td>1</td></tr>
+        <tr><td>0.3</td><td>1</td><td><b>33</b></td></tr>
+        <tr><td>0.7</td><td>9</td><td><b>50</b></td></tr>
+        <tr><td>1.0</td><td>29</td><td><b>50</b></td></tr>
+      </table></div>
+      <figcaption><b>Small choices add up quickly.</b> At 0.3, all 50 answers began with the same word. Twelve pieces in, there were 33 versions.</figcaption>
+    </figure>
+    <p style="margin-top:22px">The drawing uses ordinary random numbers. Start them from the same point, called a <b>seed</b>, and you get the same answer again.</p>
+    <p>Always taking the top word should also give the same answer each time. On my laptop, it did. In a busy service it may not: your question is worked on together with other people's, which can change the rounding in the last decimals. When two words are almost tied, that's enough to swap them.</p>
+  </section>
+
+  <section>
+    <h2>And then it starts again</h2>
+    <p>The chosen word is added to the text, and everything so far in this story runs again to choose the next one. It ends when the model draws a special piece that means <b>stop</b>. That piece has a chance like any other word, which is why answers end by themselves.</p>
+    <p>One word at a time, all the way through every layer. That sounds terribly wasteful, and the next chapter is about how to avoid it.</p>
+  </section>
+
+  <section>
+    <h2>Write it yourself</h2>
+    <p>The whole step fits in one function: temperature, softmax and the 90% cut.</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost" id="copy">Copy</button><pre id="code" tabindex="0" aria-label="Python code for choosing the next word"><code>import numpy as np
+
+def chances(scores, temperature=1.0, keep=1.0):
+    s = np.array(scores) / temperature        # low: gaps grow. high: gaps shrink
+    p = np.exp(s - s.max())                   # make every score positive
+    p = p / p.sum()                           # make them add up to 1
+    order = np.argsort(-p)                    # most likely first
+    before = np.cumsum(p[order]) - p[order]   # how much came before each word
+    p[order[before &gt;= keep]] = 0              # cut the tail
+    return p / p.sum()
+
+words  = [&quot;scattering&quot;, &quot;way&quot;, &quot;light&quot;, &quot;absorption&quot;]
+scores = [18.10, 16.03, 15.70, 15.33]         # the model&#x27;s real scores
+rng = np.random.default_rng(0)
+
+for t, keep in [(0.3, 1.0), (1.0, 1.0), (2.0, 1.0), (1.0, 0.9)]:
+    p = chances(scores, t, keep)
+    picks = rng.choice(words, size=1000, p=p)
+    print(&quot;temperature&quot;, t, &quot; keep&quot;, keep)
+    for w, chance in zip(words, p):
+        print(&quot;  &quot;, w.ljust(11), f&quot;{chance:6.1%}&quot;, &quot; picked&quot;, (picks == w).sum())</code></pre></div>
+      <figcaption><b>At temperature 1, &ldquo;scattering&rdquo; has a 78.2% chance.</b> In 1,000 draws it was picked 785 times.</figcaption>
+    </figure>
+    <p style="margin-top:22px"><b>Now try this.</b> Set the temperature to 0.01, then to 100. What does each one turn into? Then add 1,000 to every score. Why does nothing change?</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>I say &ldquo;word&rdquo;, but it's a piece.</b> Long or rare words take several draws.</li>
+      <li><b>This is a small model without chat training.</b> The assistants you talk to are trained further. That usually makes them surer of one answer, so they can behave differently at the same temperature.</li>
+      <li><b>There are more ways to cut and draw.</b> Some keep only words with a big enough share of the favourite's chance. Others lower the chance of words already used.</li>
+      <li><b>Repeating isn't always bad.</b> Code and tables repeat a lot, and there a low temperature often works well.</li>
+      <li><b>The two trouble counts aren't quality.</b> A text can pass both and still be wrong or dull.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>Qwen2.5-0.5B in PyTorch on an Apple M5 laptop. For the settings table, the model continued eight openings by 120 pieces, four times each (once when always taking the top word). &ldquo;Repeated&rdquo; is the share of four-piece runs that had already appeared in the same text. For this blog, that count uses 22 stretches of the same length from four chapters, and the rare-word count uses eight chapters.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://arxiv.org/abs/1904.09751">The Curious Case of Neural Text Degeneration</a>, on why the top word loops, and where top-p comes from.</li>
+      <li><a href="https://arxiv.org/abs/2407.01082">Turning Up the Heat: Min-p Sampling</a>, a newer way to cut the tail.</li>
+      <li><a href="https://arxiv.org/abs/1706.04599">On Calibration of Modern Neural Networks</a>, on whether 70% means 70%.</li>
+      <li><a href="https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/">Defeating Nondeterminism in LLM Inference</a>, on why answers change even without a draw.</li>
+      <li><a href="https://huggingface.co/Qwen/Qwen2.5-0.5B">Qwen2.5-0.5B</a>, the model used here.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../kv-cache/"><span>Next in the story</span><b>Why do long chats fill up a GPU?</b></a>
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/pick-data.js?v=1" defer></script>
+<script src="../../assets/blog/pick.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
