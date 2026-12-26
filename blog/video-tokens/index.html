@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How does a video become tokens? · Mourya Reddy</title>
+<meta name="description" content="Drag a video from ten seconds to two hours and see what an AI model really gets: a grid of small blocks that gets blurrier, then starts missing things.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/video-tokens/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How does a video become tokens? · Mourya Reddy">
+<meta property="og:description" content="Drag a video from ten seconds to two hours and see what an AI model really gets: a grid of small blocks that gets blurrier, then starts missing things.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/video-tokens/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=5">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Video models</div>
+    <h1>How does a video become tokens?</h1>
+    <p class="lede">An AI model doesn't watch a video. It looks at a few still frames, cut into small blocks. Make the video longer, and see what it stops noticing.</p>
+    <p class="meta">December 2026 · 6 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="What a model gets from videos of different lengths">
+    <div class="plot">
+      <div class="vpic"><canvas id="frame" width="1280" height="720" role="img"></canvas><span id="tag"></span></div>
+      <div class="vlen"><label for="len">Video length</label><input type="range" id="len" min="0" max="8" step="1" value="0"><b id="lenName"></b></div>
+      <div class="vstats"><div><b id="sGap"></b><span>looks at a frame</span></div><div><b id="sPer"></b><span>blocks in each frame</span></div><div><b id="sTok"></b><span>tokens in total</span></div></div>
+      <div class="vstrip"><svg id="strip" viewBox="0 0 800 58" preserveAspectRatio="none" aria-hidden="true"></svg><div class="rkey"><span id="stripSay"></span><span><i class="vband"></i>cat on screen</span><span><i class="vtick"></i>frame the model sees</span></div></div>
+      <div class="vtext" aria-live="polite"><p class="stop-title" id="vTitle"></p><p id="vSay"></p></div>
+      <div class="rbar"><button type="button" class="btn ghost" id="bOrig" aria-pressed="false">Show the original</button><button type="button" class="btn ghost" id="bCat">Move the cat</button><span class="seg" role="group" aria-label="Token budget"><button type="button" id="bSmall" aria-pressed="true">Small budget</button><button type="button" id="bLarge" aria-pressed="false">Large budget</button></span></div>
+    </div>
+    <figcaption><b>The sizes are real, the street is drawn.</b> They follow the published settings of Qwen3-VL, an open model that reads video. Each square of the grid is one block. A cat walks past for 2 seconds somewhere in the video.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Three things to try</h2>
+    <ul class="contrib">
+      <li><b>Drag the length to 5 minutes, then read the note on the door.</b> The number of tokens hardly changes. The picture pays for it.</li>
+      <li><b>Drag it to 1 hour.</b> The picture stops shrinking, and the looks spread out instead. Now the cat can walk past between two of them.</li>
+      <li><b>Switch to the large budget.</b> The picture gets much clearer, but the cat is still missing.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>What one token holds</h2>
+    <p>A language model reads a list of tokens, and each token is a list of numbers. So a video has to become a list too.</p>
+    <figure>
+      <div class="plot"><svg class="vcut" viewBox="0 0 720 230" role="img" aria-label="The same 32 by 32 pixel block from two neighbouring frames becomes one token">
+        <g style="stroke:var(--line);stroke-width:1.5">
+          <rect x="62" y="22" width="224" height="126" rx="4" style="fill:var(--bg)"/>
+          <rect x="30" y="54" width="224" height="126" rx="4" style="fill:var(--card)"/>
+          <path style="fill:none" d="M62 54v126M94 54v126M126 54v126M158 54v126M190 54v126M222 54v126M30 86h224M30 118h224M30 150h224"/>
+        </g>
+        <rect x="158" y="86" width="32" height="32" style="fill:var(--accent)"/><path d="M158 86l32-32h32l-32 32z" style="fill:var(--accent);opacity:.55"/><path d="M190 118v-32l32-32v32z" style="fill:var(--accent);opacity:.75"/>
+        <path d="M300 102h84m-10-7 10 7-10 7" style="fill:none;stroke:var(--muted);stroke-width:2"/>
+        <g id="vec" style="fill:var(--accent)"><rect x="410" y="84" width="22" height="36" rx="3" opacity=".9"/><rect x="436" y="84" width="22" height="36" rx="3" opacity=".35"/><rect x="462" y="84" width="22" height="36" rx="3" opacity=".65"/><rect x="488" y="84" width="22" height="36" rx="3" opacity=".2"/><rect x="514" y="84" width="22" height="36" rx="3" opacity=".8"/><rect x="540" y="84" width="22" height="36" rx="3" opacity=".5"/><rect x="566" y="84" width="22" height="36" rx="3" opacity=".28"/><rect x="592" y="84" width="22" height="36" rx="3" opacity=".7"/></g>
+        <text x="624" y="108">…</text>
+        <text x="30" y="210">2 frames, 32 × 32 pixels each</text><text x="410" y="66" class="b">1 token</text><text x="410" y="148">2,048 numbers</text>
+      </svg></div>
+      <figcaption><b>One block, two frames deep.</b> It starts as 6,144 color values: 32 × 32 pixels, 3 colors, 2 frames. In the 2B version of the model it becomes 2,048 learned numbers.</figcaption>
+    </figure>
+    <p>A second network, the <b>vision encoder</b>, does the turning. It compares the blocks with each other first, so a token can describe "part of a cat" and not just "dark pixels".</p>
+  </section>
+
+  <section>
+    <h2>One minute, squeezed 139 times</h2>
+    <p>Cutting up everything would be hopeless. One minute of ordinary HD video would be more than a million blocks. Three shortcuts bring that down.</p>
+    <figure>
+      <div class="plot"><div id="save"></div></div>
+      <figcaption><b>Most of a video never reaches the model.</b> Tokens for one minute at 1280 × 720 and 30 frames a second, after each shortcut, with the small budget.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>The budget decides what goes</h2>
+    <p>The model sets a limit for the whole video, however long it is. As the video grows, something has to give, and it happens in a fixed order: <b>first sharpness, then time</b>.</p>
+    <p>Up to about 6 minutes, the model still looks twice a second and just shrinks the frames. After that it hits a second limit of 768 frames, so it spaces them out.</p>
+    <figure>
+      <div class="plot"><table class="bugs vsizes" id="sizes"></table></div>
+      <figcaption><b>For long videos, about ten times the tokens, but the same gaps.</b> The small budget is what you get from the settings in the model's own files. The large one is what its makers' video tool uses. Both stop at 768 frames.</figcaption>
+    </figure>
+    <p>This is why asking about a long video can go wrong in two different ways. If the answer needs small text, the frame may be too blurry. If it needs a quick moment, that moment may never have been looked at. The model can't tell you about either one, because it never got them.</p>
+  </section>
+
+  <section>
+    <h2>Making a video costs far more than watching one</h2>
+    <p>A model that <i>creates</i> video can't skip frames, because you would notice. Wan 2.1, an open video generator, also works on blocks. For 5 seconds at 832 × 480 it handles <b>32,760 tokens at once</b>. The reading model above would use <b>1,950</b> for the same clip.</p>
+    <p>And the generator goes over all of them again and again, 50 times by default, removing a little noise each time. That's a big part of why making video is slow.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>I checked the sizes, not the answers.</b> My version of the sizing rules matched the published code on 30,000 test videos. I didn't run the model, so nothing here shows how well it understands a frame.</li>
+      <li><b>Blocks are cut smaller first.</b> The encoder works on 16 × 16 pieces, then joins each group of four into one token.</li>
+      <li><b>Time costs a few tokens too.</b> Before each pair of frames the model gets a note such as "&lt;3.2 seconds&gt;". My totals leave those out.</li>
+      <li><b>You can change the settings.</b> More looks per second catch more, for more tokens. Other models have other limits, but they face the same choice.</li>
+      <li><b>Blurry to you isn't always blurry to a model.</b> The grid shows what it receives, not what it can work out.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://arxiv.org/abs/2511.21631">The Qwen3-VL report</a>, on the model used in this page.</li>
+      <li><a href="https://github.com/QwenLM/Qwen3-VL">Its code</a>, including the video tool with the large budget.</li>
+      <li><a href="https://arxiv.org/abs/2010.11929">An Image is Worth 16x16 Words</a>, the paper that made cutting pictures into blocks popular.</li>
+      <li><a href="https://github.com/Wan-Video/Wan2.1">Wan 2.1</a>, the open video generator.</li>
+      <li><a href="../attention/">How does a model know which words matter?</a> What happens to the tokens next.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/video-rule.js?v=1" defer></script>
+<script src="../../assets/blog/video-tokens.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
