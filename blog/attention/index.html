@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="../../assets/site.css">
 <link rel="stylesheet" href="../../assets/paper.css?v=18">
-<link rel="stylesheet" href="../../assets/blog/blog.css?v=6">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=7">
 <script src="../../assets/theme.js?v=2"></script>
 </head>
 <body class="proj post">
@@ -28,10 +28,10 @@
 <div class="wrap">
 <article class="paper">
   <header class="phead">
-    <div class="rtag">AI inference</div>
+    <div class="rtag">Foundations</div>
     <h1>How does a model know which words matter?</h1>
     <p class="lede">To write the next word, a language model has to look back at the right earlier one. That skill is called attention. Here it is, finding a surname.</p>
-    <p class="meta">December 2026 · 6 minute read</p>
+    <p class="meta">December 2026 · 12 minute read</p>
   </header>
 
   <figure class="journey" aria-label="Attention in four steps">
@@ -55,8 +55,95 @@
   </section>
 
   <section>
+    <h2>Where the three lists come from</h2>
+    <p>By the time a word reaches this layer, the model holds it as a list of <b>896 numbers</b>. That list describes the word so far: what it is, and what earlier layers noticed about it.</p>
+    <p>Each head has three tables of numbers, all learned in training. Multiply a word's list by the first table and you get its query. The second gives its key, and the third gives its value.</p>
+    <div class="flow"><span><b>896</b>numbers for “John”</span><i>&times;</i><span><b>64 &times; 896</b>table for questions</span><i>=</i><span><b>64</b>numbers: John's query</span></div>
+    <p>So a head is really just those tables. Change the numbers in them, and the same head would ask a different question.</p>
+  </section>
+
+  <section>
+    <h2>Work one out by hand</h2>
+    <p>Sixty-four numbers are too many to follow, so here is a tiny head that uses four. I made these numbers up and gave each position a meaning. A real head's numbers have no such names.</p>
+    <figure>
+      <div class="plot toy">
+        <p class="tstep"><b>1. The question.</b> Pick who is asking, or change the numbers yourself.</p>
+        <div class="qs" id="tWho" role="group" aria-label="Who is asking"></div>
+        <div class="tq" id="tQ"></div>
+        <p class="tstep"><b>2. Multiply each pair, add them up, then divide by &radic;4 = 2.</b></p>
+        <div id="tRows"></div>
+        <p class="tstep"><b>3. Raise e to each score, then divide by the total.</b> <span id="tSum"></span></p>
+        <div id="tShare"></div>
+        <p class="tstep"><b>4. Take that share of each value and add them.</b></p>
+        <p class="tout" id="tOut"></p>
+      </div>
+      <figcaption><b>That's the whole of attention.</b> Everything else is doing it with more numbers, more words and more heads. Here e is about 2.718.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Try <b>Nobody</b>. The question matches every surname equally, so each gets the same share. Then raise one number a step at a time: the score climbs steadily, but the share jumps. That's what raising e to a power does.</p>
+    <p>All of it fits on one line:</p>
+    <p class="formula">output = softmax(query &middot; keys &divide; &radic;d) &times; values</p>
+    <p>The dot is step 2, softmax is step 3, and <b>d</b> is how many numbers are in each key: 4 here, 64 in the real head.</p>
+  </section>
+
+  <section>
+    <h2>The same sum in the real model</h2>
+    <p>Here are the real 64 multiplications from the first picture, when John asks. Tap a word to compare it with John's question.</p>
+    <figure>
+      <div class="plot">
+        <div class="sent" id="mSent"></div>
+        <div class="cbox" id="mChart"><div class="cv"></div><div class="tip"></div></div>
+        <div class="legend"><span><i style="background:var(--c1)"></i>pushes the score up</span><span><i style="background:var(--accent)"></i>pulls it down</span></div>
+        <p class="say" id="mSay"></p>
+      </div>
+      <figcaption><b>Many small agreements add up.</b> Each bar is one number of John's query times one number of the word's key. For Foster, 52 of the 64 push the score up.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Two bars stand out. Tap a few words and you'll see that numbers 32 and 64 drag down <b>almost every word</b>, so they can't be what picks Foster out. The other 62 do that: they add up to 182 for Foster, and 105 for the next best, Miller.</p>
+    <p>Now tap the very first word, <b>The</b>. It matches nothing, but it also escapes the big drag, so it ends up in second place. That makes it a good place for this head to rest when no word fits the question.</p>
+  </section>
+
+  <section>
+    <h2>How does it know the order?</h2>
+    <p>Nothing above mentions <b>where</b> a word is. Shuffle the earlier words and every score stays the same. Yet “the word before” can't work without order.</p>
+    <p>This model's answer is to <b>turn</b> the numbers. It treats each query and key as 32 pairs, like 32 clock hands, and turns each hand by an amount that depends on the word's position. Some hands turn fast and some very slowly.</p>
+    <p>When two words are compared, the shared part of the turn cancels out. Only the <b>distance</b> between them is left. That's why a head can learn “one word back” and have it work anywhere in the text. The method is called <b>rotary position embedding</b>, or RoPE.</p>
+  </section>
+
+  <section>
+    <h2>Why divide by &radic;64?</h2>
+    <p>It looks like a detail. But adding up more products gives bigger totals, even when the lists are random and mean nothing. Softmax then turns a lucky lead into almost everything.</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Numbers in each list</th><th>Typical score</th><th>Top share, not divided</th><th>Top share, divided</th></tr>
+        <tr><td>4</td><td>&plusmn;2</td><td>41%</td><td><b>22%</b></td></tr>
+        <tr><td>64</td><td>&plusmn;8</td><td>84%</td><td><b>23%</b></td></tr>
+        <tr><td>1,024</td><td>&plusmn;32</td><td>96%</td><td><b>23%</b></td></tr>
+      </table></div>
+      <figcaption><b>Random lists should have no clear winner.</b> I compared random questions with 18 random labels, 4,000 times for each size. Without dividing, one label takes nearly everything by luck.</figcaption>
+    </figure>
+    <p style="margin-top:22px">The typical score grows with the square root of the length: 2, 8, 32. So dividing by that square root undoes it exactly. It matters most in training, because a softmax that is already near 100% barely responds to corrections.</p>
+  </section>
+
+  <section>
+    <h2>Take one piece away</h2>
+    <p>The best way to see what a piece does is to remove it. I did that to the whole model, one piece at a time, and asked it to guess every next token in text it had never seen: four other posts from this blog.</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>What I changed</th><th>Next token right</th><th>John's attention on Foster</th></tr>
+        <tr><td>Nothing</td><td><b>27.0%</b></td><td>98%</td></tr>
+        <tr><td>No dividing by &radic;64</td><td><b>16.9%</b></td><td>100%</td></tr>
+        <tr><td>No positions</td><td><b>12.5%</b></td><td>under 1%</td></tr>
+        <tr><td>Equal shares for every word</td><td><b>6.2%</b></td><td>6%</td></tr>
+        <tr><td>Allowed to see later words</td><td><b>92.4%</b></td><td>100%</td></tr>
+      </table></div>
+      <figcaption><b>One change makes it look brilliant.</b> That one is cheating. The test used 2,816 tokens, and the model was trained with every piece in place.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Look at the last row. If later words are visible, the answer is sitting right there, and the model takes it. The surprise is <b>who</b> goes looking for it: our own lookup head. It asks “what came right after this word?”, and now it can simply look. It put 86% of its attention on the very next word, and seven other heads did so even more strongly.</p>
+    <p>That's why a model must be stopped from looking ahead while it trains. Every later word gets a score of <b>minus infinity</b>, which softmax turns into a share of exactly zero. This is called the <b>causal mask</b>. Without it, the model would learn to copy the answer and never learn to predict it.</p>
+  </section>
+
+  <section>
     <h2>Heads do different jobs</h2>
-    <p>Here is one sentence as three heads see it. Pick a head, then tap any word to see where it looks.</p>
+    <p>Everything so far was one head. Here is one sentence as three heads see it. Pick a head, then tap any word to see where it looks.</p>
     <figure>
       <div class="plot">
         <div class="qs" id="heads" role="group" aria-label="Choose a head"></div>
@@ -96,14 +183,42 @@
   </section>
 
   <section>
-    <h2>The same thing in maths</h2>
-    <p class="formula">output = softmax(query · keys ÷ √64) × values</p>
-    <p>The dot compares the question with every label. Dividing by √64 keeps the scores in a sensible range, because each list has 64 numbers here. <b>Softmax</b> is the step that turns scores into shares.</p>
+    <h2>Putting the heads back together</h2>
+    <p>All 14 heads in a layer work at the same time, and each hands back 64 numbers. Laid end to end, that's 14 &times; 64 = <b>896</b>, the size we started with. One more learned table mixes them, and the result is <b>added</b> to the word's list. Nothing is replaced, which is how the first runner's note was still there for the second.</p>
+    <p>One detail is easy to miss. This model has 14 sets of questions but only <b>2</b> sets of keys and values, so seven heads share each set. That gives up a little variety to save a lot of memory.</p>
+  </section>
+
+  <section>
+    <h2>Write it yourself</h2>
+    <p>This is the tiny head from above, for a whole sentence at once. It needs only Python and NumPy.</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost" id="copy">Copy</button><pre id="code" tabindex="0" aria-label="Python code for attention"><code>import numpy as np
+
+def attention(q, k, v):
+    scores = q @ k.T / np.sqrt(k.shape[1])          # compare every question with every label
+    ahead = np.triu(np.ones_like(scores), 1) == 1   # words that haven&#x27;t been written yet
+    scores[ahead] = -np.inf                         # can&#x27;t be looked at
+    shares = np.exp(scores)
+    shares /= shares.sum(axis=1, keepdims=True)     # softmax: each row adds up to 1
+    return shares @ v, shares                       # mix the contents by share
+
+words = [&quot;Baker&quot;, &quot;Foster&quot;, &quot;Miller&quot;, &quot;John&quot;]
+k = np.array([[3,0,0,1], [0,3,0,1], [0,0,3,1], [0,0,0,0]], float)
+v = np.array([[2,0], [0,2], [1,1], [0,0]], float)
+q = np.array([[0,0,0,0], [0,0,0,0], [0,0,0,0], [0,3,0,1]], float)
+
+out, shares = attention(q, k, v)
+for word, share in zip(words, shares[-1]):
+    print(f&quot;{word:7}{share:6.1%}&quot;)
+print(&quot;John takes away&quot;, out[-1].round(2))</code></pre></div>
+      <figcaption><b>It prints 97.2% for Foster,</b> the same as the tiny head above. I also gave this function the real head's numbers, already turned for position. Its shares matched the model's to within 0.000001.</figcaption>
+    </figure>
+    <p style="margin-top:22px"><b>Now break it.</b> Delete the line that sets scores to minus infinity and print every row, not just the last. Or give John's question a 6 where it has a 3. Try to guess what will happen before you run it.</p>
   </section>
 
   <section>
     <h2>Why it gets expensive</h2>
-    <p>Every word looks at every word before it, so doubling the text means about <b>four times</b> as many comparisons. For 2,048 tokens, each head makes about 2.1 million.</p>
+    <p>Every word looks at every word before it, so doubling the text means about <b>four times</b> as many comparisons. For 2,048 tokens, each head makes about 2.1 million, and every one is 64 multiplications.</p>
     <p>When the model writes one more word, though, the earlier keys and values haven't changed. It can save them and compare only the new question. That saved pile is the <b>KV cache</b>, and it has <a href="../kv-cache/">its own post</a>.</p>
   </section>
 
@@ -114,6 +229,7 @@
       <li><b>Most heads aren't this tidy.</b> I picked heads with clear jobs. Many mix several, or do something nobody can name.</li>
       <li><b>Attention isn't an explanation by itself.</b> A head can look at a word without it changing the answer. That's why I switched heads off.</li>
       <li><b>The first word gets a lot of attention,</b> even when it means nothing. A common explanation is that heads need somewhere to look when they find no match.</li>
+      <li><b>Removing a piece is a harsh test.</b> The model learned to rely on every piece. One trained without dividing, or with another way to mark order, could learn to cope.</li>
       <li><b>This is one small model.</b> The same kind of relay has been found in others, but the exact heads and numbers will differ.</li>
     </ul>
   </section>
@@ -121,12 +237,15 @@
   <section>
     <h2>How I measured it</h2>
     <p>Qwen2.5-0.5B in PyTorch on an Apple M5 laptop. I chose the heads using 90 sentences and tested them on 150 others, with different names, surnames and wording. “Off” means a head's output was set to zero. Random heads came from the same layers as the ones they were compared with, and never included the strongest heads for that job: ten random picks per point on the chart, and four for the relay test.</p>
+    <p>For the table of missing pieces, I changed every layer at once and read the text in blocks of 256 tokens. Afterwards I put everything back, and the score returned to exactly 27.0%.</p>
   </section>
 
   <section>
     <h2>Read more</h2>
     <ul class="src">
       <li><a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a>, where this form of attention became the whole model.</li>
+      <li><a href="https://arxiv.org/abs/2104.09864">RoFormer</a>, where turning numbers to mark position comes from.</li>
+      <li><a href="https://arxiv.org/abs/2305.13245">GQA</a>, on sharing keys and values between heads.</li>
       <li><a href="https://arxiv.org/abs/2209.11895">In-context Learning and Induction Heads</a>, on the two-head relay.</li>
       <li><a href="https://arxiv.org/abs/2309.17453">Efficient Streaming Language Models with Attention Sinks</a>, on why the first word gets so much attention.</li>
       <li><a href="https://huggingface.co/Qwen/Qwen2.5-0.5B">Qwen2.5-0.5B</a>, the model used here.</li>
@@ -137,8 +256,9 @@
 </article>
   <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
 </div>
-<script src="../../assets/blog/attention-data.js?v=1" defer></script>
+<script src="../../assets/blog/attention-data.js?v=2" defer></script>
 <script src="../../assets/blog/attention.js?v=1" defer></script>
+<script src="../../assets/blog/attention-deep.js?v=1" defer></script>
 <script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
