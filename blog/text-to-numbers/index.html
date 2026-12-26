@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How does text become numbers? · Mourya Reddy</title>
+<meta name="description" content="Join letters into pieces, look up each piece, and see why a model puts the word sky next to its Chinese translation.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/text-to-numbers/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How does text become numbers? · Mourya Reddy">
+<meta property="og:description" content="Join letters into pieces, look up each piece, and see why a model puts the word sky next to its Chinese translation.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/text-to-numbers/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=8">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Foundations</div>
+    <h1>How does text become numbers?</h1>
+    <p class="lede">A language model can't read letters. Before it sees &ldquo;Why is the sky blue?&rdquo;, the sentence is cut into pieces, and every piece is swapped for a list of 896 numbers. Here is how both steps work.</p>
+    <p class="meta">December 2026 · 11 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="Joining letters into pieces">
+    <div class="plot">
+      <label class="ownl" for="own">Your text</label>
+      <input type="text" id="own" maxlength="60" autocomplete="off" spellcheck="false">
+      <div class="qs" id="tTry" role="group" aria-label="Examples"></div>
+      <div class="pieces" id="pieces" aria-label="The pieces"></div>
+      <div class="vstats"><div><b id="nP"></b><span>pieces</span></div><div><b id="nJ"></b><span>joins learned</span></div><div><b id="nV"></b><span>pieces it knows</span></div></div>
+      <ol class="joins" id="joins"></ol>
+      <div class="mbar2"><button type="button" class="btn" id="jPlay">Play</button><input type="range" id="jAt" min="0" max="100" step="0.5" aria-label="Joins learned"></div>
+      <p class="say" id="realSay"></p>
+    </div>
+    <figcaption><b>This one runs in your browser.</b> It learned its 1,000 joins from about 5,800 words: the other six posts on this blog. That's tiny, so it knows &ldquo;servers&rdquo; but has to spell out &ldquo;blue&rdquo;.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Join what often sits together</h2>
+    <p>The method is simple enough to do on paper. Start with single letters. Find the two neighbours that appear side by side most often, and join them into one new piece. Then do it again.</p>
+    <p>Here is the start of what this blog taught it:</p>
+    <figure><div class="plot"><table class="bugs num">
+      <tr><th>Join</th><th>Pair</th><th>New piece</th><th>Seen</th></tr>
+      <tr><td>1</td><td>space + t</td><td><b>&middot;t</b></td><td>758 times</td></tr>
+      <tr><td>2</td><td>h + e</td><td><b>he</b></td><td>633 times</td></tr>
+      <tr><td>3</td><td>space + a</td><td><b>&middot;a</b></td><td>596 times</td></tr>
+      <tr><td>6</td><td>&middot;t + he</td><td><b>&middot;the</b></td><td>371 times</td></tr>
+    </table></div>
+    <figcaption><b>Six joins in, it has found a word.</b> Nobody told it that &ldquo;the&rdquo; is a word. The dot marks a space, which usually sticks to the front of a piece.</figcaption></figure>
+    <p style="margin-top:22px">This is called <b>byte pair encoding</b>, and the finished pieces are the <b>tokens</b>. To cut up new text, you replay the joins in the order they were learned.</p>
+    <p>The model in this series, Qwen2.5-0.5B, uses the same rule with <b>151,387</b> joins. It joins bytes, the units a computer stores text in, so it can handle any symbol, even one it has never seen.</p>
+  </section>
+
+  <section>
+    <h2>Why not just use letters, or words?</h2>
+    <p><b>Letters</b> make the text too long. My test text averages 4.3 letters per token, so letters would mean 4.3 times as many steps. And because attention compares every token with every earlier one, it would do about <b>19 times</b> the comparing.</p>
+    <p><b>Whole words</b> make the list too long, and it's never finished. New names, typos and code appear every day, and a missing word would simply be unreadable.</p>
+    <p>Pieces sit in between. Common words get a token each, and rare ones are spelled out from parts.</p>
+  </section>
+
+  <section>
+    <h2>What the model really sees</h2>
+    <p>Each token has a number: its place in the list. After this step the letters are gone, and only those numbers are left. That explains some strange things.</p>
+    <figure><div class="plot"><table class="bugs num wide">
+      <tr><th>Text</th><th>Tokens</th><th>What it means</th></tr>
+      <tr><td>&middot;strawberry</td><td>72600</td><td>In a sentence, one number. Nothing in it says how many r's there are.</td></tr>
+      <tr><td>strawberry</td><td>495, 672, 15357</td><td>With no space before it, the same word is str + aw + berry.</td></tr>
+      <tr><td>&middot;sky, sky, Sky</td><td>12884, 26684, 45948</td><td>Three unrelated numbers for one word.</td></tr>
+      <tr><td>1234567</td><td>16, 17, 18, 19, 20, 21, 22</td><td>This model always reads numbers one digit at a time.</td></tr>
+    </table></div>
+    <figcaption><b>Spelling is hard because it's hidden.</b> A model has to learn from its training text which letters are inside each token. It can't look.</figcaption></figure>
+  </section>
+
+  <section>
+    <h2>Your language changes the price</h2>
+    <p>Joins are learned from whatever text the makers used. Languages that appeared less, or whose letters take more bytes, stay in smaller pieces.</p>
+    <figure><div class="plot langs"><div class="vrow"><span>Chinese</span><div><i style="width:11.7%"></i></div><b>27</b></div><div class="vrow"><span>English</span><div><i style="width:14.3%"></i></div><b>33</b></div><div class="vrow"><span>Spanish</span><div><i style="width:18.7%"></i></div><b>43</b></div><div class="vrow"><span>German</span><div><i style="width:19.1%"></i></div><b>44</b></div><div class="vrow"><span>Hindi</span><div><i style="width:75.2%"></i></div><b>173</b></div><div class="vrow"><span>Telugu</span><div><i style="width:100.0%"></i></div><b>230</b></div></div>
+    <figcaption><b>One sentence, six languages.</b> Tokens needed for Article 1 of the Universal Declaration of Human Rights, using official translations.</figcaption></figure>
+    <p style="margin-top:22px">Telugu needs <b>seven times</b> as many tokens as English to say the same thing. AI services usually charge by the token and limit how many fit, so the same question costs more, and a long document may not fit at all.</p>
+  </section>
+
+  <section>
+    <h2>A token's number is only an address</h2>
+    <p>Token 12884 isn't bigger or better than token 279. The number just says which row to read in a huge table. The model has <b>151,936 rows</b>, and each row holds <b>896 numbers</b>. That one table is 28% of the whole model.</p>
+    <figure>
+      <div class="plot">
+        <div class="ids" id="ids" role="group" aria-label="Choose a token"></div>
+        <div id="strip"></div>
+        <div class="legend"><span><i style="background:var(--c1)"></i>above zero</span><span><i style="background:var(--accent)"></i>below zero</span></div>
+        <p class="nearh">Most similar rows in the whole table</p>
+        <div class="near" id="near"></div>
+      </div>
+      <figcaption><b>896 numbers, one square each.</b> Stronger colour means further from zero. The row for &ldquo;sky&rdquo; begins 0.015, 0.009, 0.03, 0.015 and goes on.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Look at the neighbours of <b>sky</b>. One is &#22825;&#31354;, the Chinese word for sky. Nobody gave the model a dictionary. The rows start out random, and training nudges them a little after every mistake. Words that are used in the same ways get nudged in the same ways, so they end up close together.</p>
+    <p>This list of numbers is called an <b>embedding</b>. &ldquo;Similar&rdquo; here means pointing in the same direction: 1 is identical, and around 0 is unrelated.</p>
+  </section>
+
+  <section>
+    <h2>Is that true for more than one word?</h2>
+    <p>One good example proves little. So I picked 60 everyday words, five each of twelve kinds, and compared every pair.</p>
+    <figure>
+      <div class="plot">
+        <div class="simgrid"><div id="gridL"></div><div id="gridS"></div></div>
+        <p class="say" id="gridSay"></p>
+      </div>
+      <figcaption><b>Twelve solid blocks, one for each kind.</b> Stronger colour means more alike. Pairs of the same kind average 0.36, and pairs of different kinds average 0.06.</figcaption>
+    </figure>
+    <p style="margin-top:22px">For <b>59 of the 60</b> words, the closest of the other 59 was one of its own kind. The exception is easy to spot: find the stray streak where <b>fruit</b> meets <b>colours</b>. That is <b>orange</b>, which is both. Its closest word here is yellow.</p>
+    <p>All of that is in the table, before the model has done any thinking.</p>
+  </section>
+
+  <section>
+    <h2>What the table can't know</h2>
+    <p>The table has one row for each token. So &ldquo;bank&rdquo; gets exactly the same 896 numbers beside a river as it does beside a cash machine. The meaning has to come from the words around it.</p>
+    <p>I ran ten sentences ending in &ldquo;bank&rdquo;, five about rivers and five about money, and compared the word's list after each layer of the model.</p>
+    <figure>
+      <div class="plot">
+        <div class="legend"><span><i style="background:var(--c1)"></i>same meaning</span><span><i style="background:var(--accent)"></i>different meanings</span></div>
+        <div class="cbox" id="senseChart"><div class="cv"></div><div class="tip"></div></div>
+      </div>
+      <figcaption><b>Identical at first, then the two meanings pull apart.</b> By layer 7, two banks of the same kind are still 0.86 alike, but a river bank and a money bank only 0.59. Averages over all pairs.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Order is missing too. &ldquo;The dog bit the man&rdquo; and &ldquo;The man bit the dog&rdquo; use exactly the same five rows. The table alone can't tell you who was bitten.</p>
+    <p>So each word must look at the others, and must know where they are. That is the job of <b>attention</b>, and it's the next chapter.</p>
+  </section>
+
+  <section>
+    <h2>Write it yourself</h2>
+    <p>This is the whole learning step, in plain Python with nothing to install.</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost" id="copy">Copy</button><pre id="code" tabindex="0" aria-label="Python code that learns joins"><code>from collections import Counter
+
+text = &quot;the sky is blue and the sea is blue but the sun is not&quot;
+words = Counter(tuple(&quot; &quot; + w) for w in text.split())    # every word as a tuple of letters
+
+def join(word, pair):
+    out = []
+    for piece in word:
+        if out and (out[-1], piece) == pair:
+            out[-1] += piece                             # glue this piece onto the last one
+        else:
+            out.append(piece)
+    return tuple(out)
+
+for step in range(8):
+    pairs = Counter()
+    for word, n in words.items():
+        for pair in zip(word, word[1:]):
+            pairs[pair] += n                             # count neighbours
+    best = max(pairs, key=pairs.get)
+    words = Counter({join(w, best): n for w, n in words.items()})
+    print(step + 1, best, pairs[best])
+
+print(list(words))</code></pre></div>
+      <figcaption><b>By step 3 it has built &ldquo;&middot;the&rdquo;.</b> I tested the same joining rule with the real model's own joins, on text in seven languages. All 41,304 tokens matched the official tokenizer.</figcaption>
+    </figure>
+    <p style="margin-top:22px"><b>Now play with it.</b> Raise 8 to 20 and guess which words will be whole. Then paste in a page of your own writing, or another language, and see what it learns first.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>My small tokenizer joins letters, not bytes.</b> For English text the idea is the same. For an emoji or Telugu, the real one works on smaller parts.</li>
+      <li><b>Text is cut up a little first.</b> Both tokenizers split it into words, digits and symbols, and never join across those cuts.</li>
+      <li><b>Close doesn't always mean similar.</b> &ldquo;Hot&rdquo; and &ldquo;cold&rdquo; are closer than &ldquo;hot&rdquo; and &ldquo;warm&rdquo; in this table. Opposites are used in the same places.</li>
+      <li><b>I chose the 60 words.</b> They are common and clearly belong to one kind. Rare or mixed words would look messier.</li>
+      <li><b>Other models cut differently.</b> Some keep up to three digits together, and some know many more languages. The counts here are for one model.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>The rows come straight from Qwen2.5-0.5B, compared by cosine similarity. For &ldquo;bank&rdquo;, I compared the list at the last word of each sentence, after each of the 24 layers. The 4.3 letters per token come from 8,800 letters of this blog, and 19 is 4.3 multiplied by itself.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://arxiv.org/abs/1508.07909">Neural Machine Translation of Rare Words with Subword Units</a>, which brought this method to neural translation.</li>
+      <li><a href="https://arxiv.org/abs/2305.15425">Language Model Tokenizers Introduce Unfairness Between Languages</a>, on the price of each language.</li>
+      <li><a href="https://efele.net/udhr/">UDHR in XML</a>, the source of the translations.</li>
+      <li><a href="https://huggingface.co/Qwen/Qwen2.5-0.5B">Qwen2.5-0.5B</a>, the model used here.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../attention/"><span>Next in the story</span><b>How does a model know which words matter?</b></a>
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/tokens-data.js?v=1" defer></script>
+<script src="../../assets/blog/bpe.js?v=1" defer></script>
+<script src="../../assets/blog/tokens.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
