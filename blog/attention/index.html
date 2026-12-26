@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="../../assets/site.css">
 <link rel="stylesheet" href="../../assets/paper.css?v=18">
-<link rel="stylesheet" href="../../assets/blog/blog.css?v=2">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=3">
 <script src="../../assets/theme.js?v=2"></script>
 </head>
 <body class="proj post">
@@ -104,7 +104,7 @@
   <section>
     <h2>Why it gets expensive</h2>
     <p>Every word looks at every word before it, so doubling the text means about <b>four times</b> as many comparisons. For 2,048 tokens, each head makes about 2.1 million.</p>
-    <p>When the model writes one more word, though, the earlier keys and values haven't changed. It can save them and compare only the new question. That saved pile is the <b>KV cache</b>, and it's the subject of the next post.</p>
+    <p>When the model writes one more word, though, the earlier keys and values haven't changed. It can save them and compare only the new question. That saved pile is the <b>KV cache</b>, and it has <a href="../kv-cache/">its own post</a>.</p>
   </section>
 
   <section>
@@ -133,7 +133,7 @@
     </ul>
   </section>
 
-  <a class="nextpost" href="../press-enter/"><span>Start of the series</span><b>What happens when you press Enter?</b></a>
+  <a class="nextpost" href="../kv-cache/"><span>Next in the series</span><b>Why do long chats fill up a GPU?</b></a>
 </article>
   <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
 </div>

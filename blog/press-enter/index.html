@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="../../assets/site.css">
 <link rel="stylesheet" href="../../assets/paper.css?v=18">
-<link rel="stylesheet" href="../../assets/blog/blog.css?v=2">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=3">
 <script src="../../assets/theme.js?v=2"></script>
 </head>
 <body class="proj post">
@@ -82,6 +82,7 @@
       <figcaption><b>Notes keep long chats fast.</b> At 2,048 tokens, a new word took 182 ms without notes and 14 ms with them: <b>13 times faster</b>.</figcaption>
     </figure>
     <p style="margin-top:22px">The catch is memory. This small model saves about 12 KB for every token, so 2,048 tokens need about 25 MB for one person. Bigger models usually need far more, which is why memory often limits how many people a GPU can serve.</p>
+    <p>There’s a whole post on these notes: <a href="../kv-cache/">Why do long chats fill up a GPU?</a></p>
     <button type="button" class="see" data-goto="3">See this stop ↑</button>
   </section>
 
