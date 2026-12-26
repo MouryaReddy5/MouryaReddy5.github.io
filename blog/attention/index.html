@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How does a model know which words matter? · Mourya Reddy</title>
+<meta name="description" content="Watch a language model find a surname. Attention in four steps, two parts working as a relay, and what breaks when you switch them off.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/attention/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How does a model know which words matter? · Mourya Reddy">
+<meta property="og:description" content="Watch a language model find a surname. Attention in four steps, two parts working as a relay, and what breaks when you switch them off.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/attention/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=2">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">AI inference</div>
+    <h1>How does a model know which words matter?</h1>
+    <p class="lede">To write the next word, a language model has to look back at the right earlier one. That skill is called attention. Here it is, finding a surname.</p>
+    <p class="meta">December 2026 · 6 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="Attention in four steps">
+    <div class="plot">
+      <div class="qs" id="qs" role="group" aria-label="Choose how the sentence ends"></div>
+      <div class="rail r4" id="rail"></div>
+      <p class="stop-title" id="stopTitle"></p>
+      <div class="sent" id="sent"></div>
+      <div class="apanel" id="panel"></div>
+      <p class="say" id="say"></p>
+      <div class="jbar"><button type="button" class="btn" id="play">Play</button><button type="button" class="btn ghost" id="prev">Back</button><button type="button" class="btn ghost" id="next">Next step</button></div>
+    </div>
+    <figcaption><b>What's real here.</b> Every score, share and word chance was recorded from Qwen2.5-0.5B, a small open model, on my laptop. The scores come from one head: layer 10, head 14. No model runs in this page.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Ask, compare, share, fetch</h2>
+    <p>Attention works a bit like searching a set of labelled folders. The current word asks a question. Every earlier word has a label. The better a label matches, the more of that folder's contents the current word takes.</p>
+    <p>The question is called the <b>query</b>, the label is the <b>key</b>, and the contents are the <b>value</b>. All three are lists of numbers that the model learned to make during training. Nobody wrote a rule about surnames.</p>
+    <p>A model does this many times at once. Each separate copy is called a <b>head</b>, and this small model has 336 of them: 14 in each of its 24 layers.</p>
+  </section>
+
+  <section>
+    <h2>Heads do different jobs</h2>
+    <p>Here is one sentence as three heads see it. Pick a head, then tap any word to see where it looks.</p>
+    <figure>
+      <div class="plot">
+        <div class="qs" id="heads" role="group" aria-label="Choose a head"></div>
+        <div class="sent" id="gal"></div>
+        <p class="say" id="galSay" style="margin:14px 0 0"></p>
+      </div>
+      <figcaption><b>Three heads, one sentence.</b> I named them after what they do here. A head can only look at a word itself and the words before it.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>The lookup is a relay</h2>
+    <p>There's a puzzle in the first picture. John asks “what came right after me?”, but how does <b>Foster</b> know that it came after John?</p>
+    <p>An earlier head tells it. “The word before” runs first, in layer 9, and leaves Foster with a note that says, roughly, “the word before me was John”. In layer 10, the lookup head searches for that note. To test this, I switched off that <b>one</b> earlier head and watched the lookup.</p>
+    <figure>
+      <div class="plot"><div class="relay">
+        <div><span>All heads on</span><span class="nb-t"><i style="width:98%"></i><em style="left:98%">98%</em></span></div>
+        <div><span>A random head off</span><span class="nb-t"><i style="width:98%"></i><em style="left:98%">98%</em></span></div>
+        <div class="hot"><span>“The word before” off</span><span class="nb-t"><i style="width:27%"></i><em style="left:27%">27%</em></span></div>
+      </div></div>
+      <figcaption><b>Break the first runner and the second gets lost.</b> The bars show how much attention the lookup head gives the right surname, averaged over 150 new sentences. The random head came from the same layer.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Researchers call this pair an <b>induction head</b>. It lets a model reuse a pattern it has seen only once, a few words earlier.</p>
+  </section>
+
+  <section>
+    <h2>Does the model really use it?</h2>
+    <p>Looking at a word isn't proof of using it. So I ranked the heads by how strongly they looked up surnames in one set of sentences, then switched off the top ones on 150 different sentences with new names.</p>
+    <figure>
+      <div class="plot">
+        <div class="legend"><span><i style="background:var(--accent)"></i>lookup heads off</span><span><i style="background:var(--c1)"></i>random heads off</span></div>
+        <div class="cbox" id="offChart"><div class="cv"></div><div class="tip"></div></div>
+      </div>
+      <figcaption><b>It does.</b> With 16 lookup heads off, the model preferred the right surname only 43% of the time, not far from guessing. With 16 random heads off, it stayed above 99%.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Notice the start of the line: switching off <b>one</b> lookup head changes almost nothing. Several heads do the same job, so the others cover for it.</p>
+  </section>
+
+  <section>
+    <h2>The same thing in maths</h2>
+    <p class="formula">output = softmax(query · keys ÷ √64) × values</p>
+    <p>The dot compares the question with every label. Dividing by √64 keeps the scores in a sensible range, because each list has 64 numbers here. <b>Softmax</b> is the step that turns scores into shares.</p>
+  </section>
+
+  <section>
+    <h2>Why it gets expensive</h2>
+    <p>Every word looks at every word before it, so doubling the text means about <b>four times</b> as many comparisons. For 2,048 tokens, each head makes about 2.1 million.</p>
+    <p>When the model writes one more word, though, the earlier keys and values haven't changed. It can save them and compare only the new question. That saved pile is the <b>KV cache</b>, and it's the subject of the next post.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>I chose a sentence where it works well.</b> Over the 150 test sentences, the right surname was the single likeliest next word only 49% of the time. Often the model preferred a comma or a full stop. The chart asks an easier question: does the right surname beat the other two?</li>
+      <li><b>Most heads aren't this tidy.</b> I picked heads with clear jobs. Many mix several, or do something nobody can name.</li>
+      <li><b>Attention isn't an explanation by itself.</b> A head can look at a word without it changing the answer. That's why I switched heads off.</li>
+      <li><b>The first word gets a lot of attention,</b> even when it means nothing. A common explanation is that heads need somewhere to look when they find no match.</li>
+      <li><b>This is one small model.</b> The same kind of relay has been found in others, but the exact heads and numbers will differ.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>Qwen2.5-0.5B in PyTorch on an Apple M5 laptop. I chose the heads using 90 sentences and tested them on 150 others, with different names, surnames and wording. “Off” means a head's output was set to zero. Random heads came from the same layers as the ones they were compared with, and never included the strongest heads for that job: ten random picks per point on the chart, and four for the relay test.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a>, where this form of attention became the whole model.</li>
+      <li><a href="https://arxiv.org/abs/2209.11895">In-context Learning and Induction Heads</a>, on the two-head relay.</li>
+      <li><a href="https://arxiv.org/abs/2309.17453">Efficient Streaming Language Models with Attention Sinks</a>, on why the first word gets so much attention.</li>
+      <li><a href="https://huggingface.co/Qwen/Qwen2.5-0.5B">Qwen2.5-0.5B</a>, the model used here.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../press-enter/"><span>Start of the series</span><b>What happens when you press Enter?</b></a>
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/attention-data.js?v=1" defer></script>
+<script src="../../assets/blog/attention.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
