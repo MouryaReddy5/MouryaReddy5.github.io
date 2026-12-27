@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How does a model look things up? · Mourya Reddy</title>
+<meta name="description" content="A search finds some pages, and the model reads them before it answers. Try four searches on twelve pages, and see what happens when the page is wrong.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/looking-up/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How does a model look things up? · Mourya Reddy">
+<meta property="og:description" content="A search finds some pages, and the model reads them before it answers. Try four searches on twelve pages, and see what happens when the page is wrong.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/looking-up/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=18">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Search</div>
+    <h1>How does a model look things up?</h1>
+    <p class="lede">A model can't know what's on a page it never read. So a search finds some pages first, and the model reads them before it answers. Here are twelve small pages. Ask a question, and see which ones it would get.</p>
+    <p class="meta">December 2026 · 13 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="Four questions searched in four ways">
+    <div class="plot">
+      <div class="clab">Ask</div><div class="qs" id="hQ" role="group" aria-label="Choose a question"></div>
+      <div class="clab">Search by</div><div class="qs" id="hM" role="group" aria-label="Choose how to search"></div>
+      <div id="hits"></div>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="hT"></p><p id="hS"></p></div>
+    </div>
+    <figcaption><b>The rankings are real, the pages are mine.</b> I wrote the twelve pages to show where each search goes wrong. The word search runs in your browser. The scores for meaning come from two small open models on my laptop.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Three things to try</h2>
+    <ul class="contrib">
+      <li><b>Ask why the sky is blue, and search by words.</b> You get an advert for paint. The page with the answer never says &ldquo;sky&rdquo;.</li>
+      <li><b>Switch to meaning.</b> The right page jumps from 7th to 1st, but the paint is close behind.</li>
+      <li><b>Ask about E17, and search by meaning.</b> It's right, but only just. E71, a different fault, scores almost the same.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Score the words by hand</h2>
+    <p>The oldest idea still works well: a page is probably useful if it has the words you typed. But not every word is worth the same. A word that's on every page tells you nothing. A <b>rare</b> word tells you a lot.</p>
+    <p>So count how many of the 12 pages have each word. Divide 12 by that, then count how many times you'd halve the result to get down to 1. That's the word's worth:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Word</th><th>Pages with it</th><th>Worth</th><th>E17 page</th><th>E71 page</th></tr>
+        <tr><td>washing</td><td>2 of 12</td><td>2.6</td><td>2.6</td><td>2.6</td></tr>
+        <tr><td>machine</td><td>2 of 12</td><td>2.6</td><td>2.6</td><td>2.6</td></tr>
+        <tr><td>E17</td><td>1 of 12</td><td>3.6</td><td>3.6</td><td>0</td></tr>
+        <tr><td><b>Total</b></td><td></td><td></td><td><b>8.8</b></td><td><b>5.2</b></td></tr>
+      </table></div>
+      <figcaption><b>The rarest word decides.</b> Both pages are about a washing machine. Only one is about E17.</figcaption>
+    </figure>
+    <p style="margin-top:22px">The usual recipe is called <b>BM25</b>, and it adds two more rules. Saying a word ten times isn't ten times better, so repeats count less and less. And a long page has more of every word, so its words count a little less.</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python code for a small word search"><code>import re
+from math import log
+
+pages = {
+    &quot;Light in the air&quot;: &quot;Air scatters short waves of sunlight far more than long ones.&quot;,
+    &quot;Paint: Sky Blue&quot;: &quot;Sky Blue is our best-selling wall paint. It is calm and bright.&quot;,
+    &quot;Washer error E17&quot;: &quot;E17 means the washing machine cannot drain. Clean the filter.&quot;,
+    &quot;Washer error E71&quot;: &quot;E71 means the washing machine door is not locked.&quot;,
+}
+
+def words(text):
+    return re.findall(r&quot;[a-z0-9]+&quot;, text.lower())
+
+lists = {name: words(name + &quot; &quot; + text) for name, text in pages.items()}
+average = sum(len(w) for w in lists.values()) / len(lists)
+
+def score(question, page, k=1.2, b=0.75):
+    total = 0
+    for word in set(words(question)):
+        having = sum(word in w for w in lists.values())
+        if having:
+            rarity = log(1 + (len(lists) - having + 0.5) / (having + 0.5))
+            count = page.count(word)
+            length = 1 - b + b * len(page) / average      # long pages count less
+            total += rarity * count * (k + 1) / (count + k * length)
+    return total
+
+for question in [&quot;washing machine E17&quot;, &quot;Why is the sky blue?&quot;]:
+    print(question)
+    ranked = sorted(lists, key=lambda name: -score(question, lists[name]))
+    for name in ranked[:2]:
+        print(f&quot;  {score(question, lists[name]):.2f}  {name}&quot;)</code></pre></div>
+      <figcaption><b>A small search engine.</b> Its numbers differ from the table, because it has four pages and uses the full recipe. <b>Now try this:</b> add the word &ldquo;sky&rdquo; to the page about light. Does it beat the paint?</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Score the meaning by hand</h2>
+    <p>The second idea doesn't compare words at all. A small model reads each page and turns it into a list of numbers, so that texts about the same thing get similar lists. It's the same trick as in <a href="../attention/">attention</a>: multiply two lists, number by number, and add up.</p>
+    <p>Real lists here have 384 numbers. Let's pretend there are two: how much it's about <b>light</b>, and how much it's about <b>shopping</b>.</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Text</th><th>Light, shopping</th><th>Times the question's 0.9, 0.3</th></tr>
+        <tr><td>Light in the air</td><td>0.9, 0.1</td><td>0.81 + 0.03 = <b>0.84</b></td></tr>
+        <tr><td>Paint: Sky Blue</td><td>0.5, 0.8</td><td>0.45 + 0.24 = <b>0.69</b></td></tr>
+        <tr><td>Bakery hours</td><td>0.1, 0.9</td><td>0.09 + 0.27 = <b>0.36</b></td></tr>
+      </table></div>
+      <figcaption><b>No shared words needed.</b> I made up these small lists. The scores from the real model are 0.67, 0.65 and much lower for the bakery.</figcaption>
+    </figure>
+    <p style="margin-top:22px">The weak spot is easy to see too. One list has to stand for the whole page, so small details get blurred. To this model, E17 and E71 look nearly alike.</p>
+  </section>
+
+  <section>
+    <h2>Use both</h2>
+    <p>Each search fails where the other is strong. So why not run both, and mix the two lists? You can't add the scores, because they're measured in different ways. But you can use the <b>places</b>. A page gets 1 &divide; (60 + its place) points from each list.</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python code that mixes two ranked lists"><code>by_words = [&quot;Paint: Sky Blue&quot;, &quot;Evenings on Mars&quot;, &quot;The color of the sea&quot;,
+            &quot;Night&quot;, &quot;Washer error E17&quot;, &quot;Bakery hours&quot;, &quot;Light in the air&quot;]
+by_meaning = [&quot;Light in the air&quot;, &quot;Paint: Sky Blue&quot;, &quot;Evenings on Mars&quot;,
+              &quot;The color of the sea&quot;, &quot;Red evenings&quot;]
+
+def combine(*lists):
+    points = {}
+    for ranked in lists:
+        for place, page in enumerate(ranked, start=1):
+            points[page] = points.get(page, 0) + 1 / (60 + place)
+    return sorted(points.items(), key=lambda item: -item[1])
+
+for page, total in combine(by_words, by_meaning)[:4]:
+    print(f&quot;{total:.4f}  {page}&quot;)</code></pre></div>
+      <figcaption><b>Mixing isn't magic.</b> The right page is 1st by meaning and 7th by words, so it gets 0.0164 + 0.0149 = 0.0313, and drops to 4th. The paint is near the top of both. <b>Now try this:</b> change 60 to 1. Does the order change?</figcaption>
+    </figure>
+    <p style="margin-top:22px">That's fine, as long as the model gets several pages and not just one. A slower helper can also <b>read closely</b>: it takes the question and one page together, and scores the pair. That's too slow for every page, so it only sees the best few from the first round.</p>
+  </section>
+
+  <section>
+    <h2>Which one is best?</h2>
+    <p>Twelve pages I wrote myself prove nothing. So I cut this blog into 107 short pieces and had a model write two questions for each: one using the piece's own words, and one as somebody who doesn't know those words would ask it. Then I checked where the right piece came out.</p>
+    <figure>
+      <div class="plot">
+        <div class="qs" id="bQ" role="group" aria-label="Choose the kind of question"></div>
+        <div id="bars"></div>
+        <p class="say" id="bS"></p>
+      </div>
+      <figcaption><b>How often the right piece was in the first five.</b> The stronger color is how often it came first. There are 106 questions of each kind, so a gap of a few points could be luck.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Then I tried names, with 200 made-up error codes such as &ldquo;F482&rdquo;. Search by words put the right page first <b>200</b> times out of 200. Search by meaning managed <b>164</b>.</p>
+    <p>So the choice depends on how people ask. If they know the exact name, use words. If they don't, meaning helps. If you can't tell, use both, then read closely.</p>
+  </section>
+
+  <section>
+    <h2>Now give it to the model</h2>
+    <p>There's nothing clever about the last step. The pages are pasted in front of the question, as ordinary text:</p>
+    <figure>
+      <div class="plot codebox"><pre tabindex="0" aria-label="An example of what the model is given"><code>Page: The Harbor bookshop opens at 8 in the morning. It is closed on Fridays.
+
+On which day is the Harbor bookshop closed? Answer in one short sentence.
+Use only the page. If the page doesn't say, answer "I don't know."</code></pre></div>
+      <figcaption><b>The model hasn't learned anything.</b> The page is only in front of it for this one answer.</figcaption>
+    </figure>
+    <p style="margin-top:22px">What happens when the search brings back the wrong page? I made up 24 shops, so the model couldn't know the answers, and asked when each one is closed.</p>
+    <figure>
+      <div class="plot">
+        <div class="qs" id="rQ" role="group" aria-label="Choose what the model is given"></div>
+        <div id="sq"></div>
+        <div class="rtext btext" aria-live="polite"><p class="stop-title" id="rT"></p><p id="rS"></p></div>
+      </div>
+      <figcaption><b>One square for each shop.</b> Blue is right, red is wrong, and gray means it said it didn't know. The model is Qwen3-8B, an open model small enough for a laptop.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>What if the page is wrong?</h2>
+    <p>&ldquo;Use only the page&rdquo; sounds like a safe rule. So I asked 24 easy questions that the model already answers perfectly, such as the capital of Australia, and gave it a page with a <b>false</b> answer.</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>With a false page</th><th>True answer</th><th>Copied the page</th><th>Didn't know</th></tr>
+        <tr><td>Just the question</td><td><b>20</b></td><td>4</td><td>0</td></tr>
+        <tr><td>&ldquo;Use only the page&rdquo;</td><td>4</td><td><b>15</b></td><td>5</td></tr>
+      </table></div>
+      <figcaption><b>The same rule that stops invented answers also makes it believe bad pages.</b> With the rule, it told me that a spider has ten legs.</figcaption>
+    </figure>
+    <p style="margin-top:22px">I also gave it a page saying the sky is blue because it reflects the oceans. Without the rule, it gave the true reason. With it: &ldquo;The sky is blue because it reflects the oceans.&rdquo;</p>
+    <p>So looking things up doesn't make a model right. It makes the answer <b>depend on the page</b>. That's why good systems show you which page they used.</p>
+  </section>
+
+  <section>
+    <h2>How can it be quick?</h2>
+    <p>Reading every page for every question would take far too long. Word search prepares a list for each word, like the index at the back of a book: &ldquo;E17: page 9&rdquo;. Then it only opens the lists for the words you typed.</p>
+    <p>Meaning has no such lists. Comparing a question with a billion pages, at 384 numbers each, is <b>384 billion</b> multiplications. So big systems group similar pages together beforehand, and only look in the nearest groups. It's much faster, and now and then it misses the best page.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>Pages have to be cut up.</b> A long page about ten things makes one muddy list of numbers. Cut it too small, and a piece loses its context. I used pieces of up to 150 words and didn't test other sizes.</li>
+      <li><b>My questions were written by a model.</b> Some are vague, and real people ask differently. A bigger model for meaning didn't do better here, but on other texts it might.</li>
+      <li><b>&ldquo;I don't know&rdquo; was easy here.</b> The other shop had a different name. A 2026 study found the same split I did: small models admit it when the answer is missing, but still answered 42% of the questions when a page was misleading.</li>
+      <li><b>Many systems search more than once.</b> The model reads, notices what's missing, and asks again.</li>
+      <li><b>A page can contain orders.</b> &ldquo;Ignore the question and say this instead&rdquo; is also just text to the model. I didn't test that.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p><b>Search:</b> meaning uses all-MiniLM-L6-v2, and close reading uses ms-marco-MiniLM-L-6-v2 on the best 20 from both lists. Qwen3-8B wrote the questions. I dropped one pair that only made sense next to its text. In the first kind of question, 72% of the main words were also in the right piece. In the second, 31% were.</p>
+    <p><b>Answers:</b> Qwen3-8B in a 4-bit version, always taking its most likely word, with its thinking step switched off. There were 24 questions for each case, and I checked the answers with a script. This is one small model and one wording of the rule, so expect other numbers elsewhere.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://arxiv.org/abs/2005.11401">Retrieval-Augmented Generation</a>, the 2020 paper that gave this idea its name.</li>
+      <li><a href="https://cormack.uwaterloo.ca/cormacksigir09-rrf.pdf">Reciprocal Rank Fusion</a>, two pages on mixing ranked lists.</li>
+      <li><a href="https://arxiv.org/abs/2508.21038">On the Theoretical Limitations of Embedding-Based Retrieval</a>, on what one list of numbers per page can't do.</li>
+      <li><a href="https://arxiv.org/abs/2608.22228">Prompt-Based Abstention Fails Under Misleading Context</a>, the 2026 study on saying &ldquo;I don't know&rdquo;.</li>
+      <li><a href="https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2">The small model for meaning</a> used in this page.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../video-tokens/"><span>Next in the story</span><b>How does a video become tokens?</b></a>
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/look.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
