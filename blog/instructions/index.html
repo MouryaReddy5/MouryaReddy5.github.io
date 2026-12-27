@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How does a chip follow instructions? · Mourya Reddy</title>
+<meta name="description" content="Step through a complete computer with 16 boxes of memory as it works out 6 times 7, then flip a single switch and see what happens.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/instructions/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How does a chip follow instructions? · Mourya Reddy">
+<meta property="og:description" content="Step through a complete computer with 16 boxes of memory as it works out 6 times 7, then flip a single switch and see what happens.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/instructions/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=23">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Computer architecture</div>
+    <h1>How does a chip follow instructions?</h1>
+    <p class="lede">An adder can add, but it can't decide what to add. Something has to tell it what comes next. Here's a complete computer with 16 boxes of memory. Press the button and watch it work out 6 &times; 7.</p>
+    <p class="meta">December 2026 · 11 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="A tiny computer running a program one instruction at a time">
+    <div class="plot">
+      <div class="tcmem" id="tcMem"></div>
+      <div class="tcregs"><span>In its hand <b id="tcHand"></b></span><span>Next box <b id="tcAt"></b></span><span>Instructions done <b id="tcTicks"></b></span></div>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="tcT"></p><p id="tcS"></p></div>
+      <div class="rbar"><button type="button" class="btn" id="tcStep">Next instruction</button><button type="button" class="btn ghost" id="tcRun">Run</button><button type="button" class="btn ghost" id="tcZero">Start again</button></div>
+      <div class="clab" style="margin-top:18px">Work out</div><div class="qs" id="tcPick" role="group" aria-label="Choose the sum"></div>
+    </div>
+    <figcaption><b>Boxes 0 to 8 hold the program, and 12 to 15 hold the numbers.</b> This computer can't multiply. It only adds 6, again and again, and counts how many times are left.</figcaption>
+  </figure>
+
+  <section>
+    <h2>The loop that runs everything</h2>
+    <p>The chip does the same three things, over and over:</p>
+    <ul class="contrib">
+      <li><b>Fetch.</b> Get what's in the next box.</li>
+      <li><b>Decode.</b> Work out what it means.</li>
+      <li><b>Execute.</b> Do it, and move on to the next box.</li>
+    </ul>
+    <p>That's all. It has no idea that it's multiplying. A game, a browser and a language model are all this loop, run billions of times a second.</p>
+    <p>What sets the pace is the <b>clock</b>, a signal that ticks on and off. The <a href="../adding/">last chapter</a> showed that an adder needs time before its answer settles. The clock makes everyone wait long enough, and then all parts move on together.</p>
+  </section>
+
+  <section>
+    <h2>An instruction is a number</h2>
+    <p>Look at box 5 in the picture. It holds 00101110. Cut it in half:</p>
+    <div class="flow"><span><b>0010</b>the job: 2 means &ldquo;add&rdquo;</span><i>+</i><span><b>1110</b>the box: 14</span><i>=</i><span><b>ADD 14</b>add what's in box 14</span></div>
+    <p>Box 14 holds 00000110, which is 6. Nothing marks one as an instruction and the other as a number. They're both just 8 switches. The only difference is <b>how the chip gets there</b>: if it's the next box, it's an instruction.</p>
+    <p>This idea made computers what they are. A new job doesn't need a new machine, only new numbers in the memory.</p>
+  </section>
+
+  <section>
+    <h2>Follow one trip around by hand</h2>
+    <p>The whole program is 9 instructions. Here's the first trip, with 7 still to go:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Box</th><th>Instruction</th><th>What it does</th><th>Hand</th></tr>
+        <tr><td>0</td><td>LOAD 13</td><td>Pick up how many are left</td><td>7</td></tr>
+        <tr><td>1</td><td>JUMPZ 8</td><td>If the hand is 0, go to box 8. It isn't</td><td>7</td></tr>
+        <tr><td>2</td><td>SUB 12</td><td>Take away 1</td><td>6</td></tr>
+        <tr><td>3</td><td>STORE 13</td><td>Write down that 6 are left</td><td>6</td></tr>
+        <tr><td>4</td><td>LOAD 15</td><td>Pick up the answer so far</td><td>0</td></tr>
+        <tr><td>5</td><td>ADD 14</td><td>Add 6</td><td>6</td></tr>
+        <tr><td>6</td><td>STORE 15</td><td>Write down the answer so far</td><td>6</td></tr>
+        <tr><td>7</td><td>JUMP 0</td><td>Go back to box 0</td><td>6</td></tr>
+      </table></div>
+      <figcaption><b>Box 1 is the clever one.</b> &ldquo;If this, go there&rdquo; is what lets a program make a choice. Without it, a computer could only do the same list once.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Seven trips of 8 instructions make 56. Then it loads a 0, jumps to box 8 and stops: 3 more, so <b>59</b>. Now switch the picture to 7 &times; 6. The answer is the same, but it takes 51, because it goes around one time less.</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python code for the tiny computer"><code>LOAD, ADD, SUB, STORE, JUMP, JUMPZ = 1, 2, 3, 4, 5, 6
+
+memory = [
+    LOAD  * 16 + 13,   # 0  how many are left?
+    JUMPZ * 16 + 8,    # 1  none: go to 8
+    SUB   * 16 + 12,   # 2  one fewer
+    STORE * 16 + 13,   # 3
+    LOAD  * 16 + 15,   # 4  the answer so far
+    ADD   * 16 + 14,   # 5  add 6
+    STORE * 16 + 15,   # 6
+    JUMP  * 16 + 0,    # 7  again
+    0, 0, 0, 0,        # 8  stop
+    1, 7, 6, 0,        # 12 the numbers: one, left, six, answer
+]
+
+at, hand, ticks = 0, 0, 0
+while True:
+    code, where = divmod(memory[at], 16)
+    at, ticks = at + 1, ticks + 1
+    if   code == LOAD:  hand = memory[where]
+    elif code == ADD:   hand = (hand + memory[where]) % 256
+    elif code == SUB:   hand = (hand - memory[where]) % 256
+    elif code == STORE: memory[where] = hand
+    elif code == JUMP:  at = where
+    elif code == JUMPZ: at = where if hand == 0 else at
+    else: break
+
+print(memory[15], &quot;after&quot;, ticks, &quot;instructions&quot;)</code></pre></div>
+      <figcaption><b>The whole computer, and its program.</b> <b>Now try this:</b> put 50 in place of the 7. You'll get 44, not 300. The boxes only have 8 bits, so they start again after 255.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>What if one switch flips?</h2>
+    <p>The memory has 16 boxes of 8 bits, so 128 switches. I flipped each one, ran the program again and looked at what came out.</p>
+    <figure>
+      <div class="plot">
+        <canvas id="tcMap" role="img" aria-label="What happens when each of the 128 bits is flipped"></canvas>
+        <div class="nnkey tckey" id="tcKey"></div>
+        <div class="vlen"><label for="tcBox">Box</label><input type="range" id="tcBox" min="0" max="15" step="1" value="2"><b id="tcBoxN"></b></div>
+        <div class="vlen"><label for="tcBit">Switch</label><input type="range" id="tcBit" min="0" max="7" step="1" value="4"><b id="tcBitN"></b></div>
+        <p class="say" id="tcF"></p>
+      </div>
+      <figcaption><b>Each column is a box, and each square is one switch.</b> You can also tap a square.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Half of the flips, 64 of 128, give a <b>wrong answer</b> without any warning. 16 make it run forever, and 12 make an instruction that doesn't exist. Only 36 do no harm, and 24 of those are in the boxes nobody uses.</p>
+    <p>The same thing happens in real memory now and then, for example when a tiny particle from space hits a chip. So computers in data centres often keep extra bits, which let them notice a flipped one and put it right.</p>
+  </section>
+
+  <section>
+    <h2>Now a real chip</h2>
+    <p>I wrote a small function in C that multiplies two numbers, and looked at what my Mac's chip gets. It's one instruction of 32 switches:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Bits</th><th>Meaning</th></tr>
+        <tr><td><code>00011011000</code></td><td>Multiply, then add</td></tr>
+        <tr><td><code>00000</code></td><td>One number is in place 0</td></tr>
+        <tr><td><code>011111</code></td><td>Add nothing</td></tr>
+        <tr><td><code>00001</code></td><td>The other number is in place 1</td></tr>
+        <tr><td><code>00000</code></td><td>Put the answer in place 0</td></tr>
+      </table></div>
+      <figcaption><b>Same idea, more room.</b> The &ldquo;places&rdquo; are <b>registers</b>. My tiny computer has one hand, and this chip has 31 of them. &ldquo;Multiply, then add&rdquo; is so useful that plain multiplying is just that, with nothing to add.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Then I timed long chains of instructions, where each one needs the answer of the one before:</p>
+    <div class="flow"><span><b>4.2 billion</b>additions a second, one per tick</span><i>&rarr;</i><span><b>3 ticks</b>for one multiplication</span></div>
+    <p>So the chip has a real multiplier, like the big pile of gates in the last chapter. It needs 3 ticks. My tiny computer needs 59 instructions for the same answer.</p>
+  </section>
+
+  <section>
+    <h2>The compiler saw through me</h2>
+    <p>People don't write these numbers by hand any more. A <b>compiler</b> turns readable code into instructions. So I gave it the slow way, the same loop as in the picture:</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="C code that multiplies by adding in a loop"><code>int loop(int a, int b) {
+    int s = 0;
+    while (b) { s += a; b--; }
+    return s;
+}</code></pre></div>
+      <figcaption><b>I expected a loop, and got one instruction: multiply.</b> The compiler worked out what my loop was for, and threw it away.</figcaption>
+    </figure>
+    <p style="margin-top:22px">This is worth remembering. What you write and what the chip runs can be very different things. If you want to know what's fast, you have to look, or measure.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>A real chip doesn't finish one instruction before starting the next.</b> It works on hundreds at once. That's the next chapter.</li>
+      <li><b>Memory is far away.</b> In my tiny computer, every box is right there. In a real one, fetching a number can take hundreds of ticks. That's the chapter after.</li>
+      <li><b>Nobody reads one instruction at a time.</b> Real chips fetch several in one go.</li>
+      <li><b>There's more than one program.</b> An operating system switches between many, and stops one from writing in another's boxes. In mine, a program can even write over itself.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>The tiny computer runs in your browser, and I checked it against the Python version above. For the flips, I also checked that the 16 endless runs really are endless: each one comes back to exactly the same state as before, so it can only repeat.</p>
+    <p>The real chip is an Apple M5. For each kind of instruction, I ran a chain of 512 million, 9 times, and kept the fastest. A multiplication took 2.99 times as long as an addition. Each addition waits for the one before, so I count one tick for each. The compiler is Apple's clang, with its usual setting for fast code.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://support.arm.com/documentation/ddi0602/latest/">Arm's list of instructions</a>, with the meaning of every bit.</li>
+      <li><a href="https://godbolt.org/">Compiler Explorer</a>, where you can paste code and see the instructions it becomes.</li>
+      <li><a href="https://www.nand2tetris.org/">Nand to Tetris</a>, for building a computer like this one from gates.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/chip.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
