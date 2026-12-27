@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How does it do several things at once? · Mourya Reddy</title>
+<meta name="description" content="Watch seven instructions overlap, change order and finish early, then see how a chip guesses what comes next and what a wrong guess costs.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/overlap/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How does it do several things at once? · Mourya Reddy">
+<meta property="og:description" content="Watch seven instructions overlap, change order and finish early, then see how a chip guesses what comes next and what a wrong guess costs.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/overlap/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=24">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Computer architecture</div>
+    <h1>How does it do several things at once?</h1>
+    <p class="lede">In the last chapter, a chip did one instruction, and then the next. A real one doesn't wait. It starts work before the last job is finished, does things out of order, and even guesses the future. Here's how, with seven small steps.</p>
+    <p class="meta">December 2026 · 12 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="Seven instructions moving through a chip in four different ways">
+    <div class="plot">
+      <div class="qs" id="ovPick" role="group" aria-label="Choose how the chip works"></div>
+      <div class="ovgrid" id="ovGrid"></div>
+      <div class="nnkey ovkey" id="ovKey"></div>
+      <div class="vlen"><label for="ovTick">Tick</label><input type="range" id="ovTick" min="1" max="36" step="1" value="36"><b id="ovTickN"></b></div>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="ovT"></p><p id="ovS"></p></div>
+      <div class="rbar"><button type="button" class="btn" id="ovRun">Play it</button></div>
+    </div>
+    <figcaption><b>Every row is one instruction, and time runs to the right.</b> A multiplication takes 3 ticks of real work, and an addition takes 1. That's what I measured on a real chip in the <a href="../instructions/">last chapter</a>.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Think of a laundry</h2>
+    <p>You have four loads of washing. You could wash, dry and fold the first load, and only then start the second. Nobody does that. When the first load goes into the dryer, the washing machine is free, so the second load goes in.</p>
+    <p>No single load gets done any faster. But something is always running, so the whole pile is finished much sooner. In a chip, this is called a <b>pipeline</b>. One part fetches the next instruction while another works out the last one, and a third is doing the one before.</p>
+    <p>In the picture, that alone takes the job from <b>36 ticks to 14</b>.</p>
+  </section>
+
+  <section>
+    <h2>Three tricks, one after another</h2>
+    <p>The seven steps work out 6 &times; 7 + 2 &times; 5 + 3 &times; 4 + 4 &times; 4, which is 80. The answer never changes, only the time:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>The chip can</th><th>Ticks</th><th>What still holds it up</th></tr>
+        <tr><td>Do one at a time</td><td>36</td><td>Everything waits for everything</td></tr>
+        <tr><td>Overlap them</td><td>14</td><td>Only one can start per tick</td></tr>
+        <tr><td>Also start two per tick</td><td>12</td><td>One stuck step blocks all those behind it</td></tr>
+        <tr><td>Also change the order</td><td><b>10</b></td><td>Steps that truly need each other</td></tr>
+      </table></div>
+      <figcaption><b>Same work, same clock, 3.6 times faster.</b> Choose &ldquo;Any order&rdquo; in the picture: 3 &times; 4 starts before a + b, because it doesn't need it.</figcaption>
+    </figure>
+    <p style="margin-top:22px">There's one rule it can't break. a + b needs a and b. Follow the longest chain, one multiplication and two additions, and you get 8 ticks. No chip of this kind could do better, however many parts you give it. <b>Waiting for an answer is the real limit.</b></p>
+    <p>And if things run out of order, how can the program still make sense? The chip writes the results down in the <b>original order</b>. From the outside, it looks as if nothing unusual happened.</p>
+  </section>
+
+  <section>
+    <h2>How much can a real chip overlap?</h2>
+    <p>I timed my Mac's chip on long runs of simple instructions. First with every step waiting for the one before, then with 12 separate chains that have nothing to do with each other:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th></th><th>One chain</th><th>12 chains</th></tr>
+        <tr><td>Additions per tick</td><td>1</td><td><b>6.7</b></td></tr>
+        <tr><td>Multiplications per tick</td><td>0.33</td><td><b>3.0</b></td></tr>
+      </table></div>
+      <figcaption><b>One multiplication takes 3 ticks, yet 3 are finished in every tick.</b> So about 9 of them are on the go at any moment.</figcaption>
+    </figure>
+    <p style="margin-top:22px">It looks far ahead, too. I asked it for two numbers from slow memory, with 500 additions in between. Fetching both took about 113 billionths of a second, and fetching only one took 105. While it waited for the first, it had already run ahead and asked for the second.</p>
+  </section>
+
+  <section>
+    <h2>You can help it</h2>
+    <p>The chip can only overlap work that doesn't depend on itself. Here's the same long sum, written twice. The first way has one pile, so every addition waits for the last. The second has four piles, added up at the end:</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="C code that adds numbers in one pile and then in four"><code>#include &lt;stdio.h&gt;
+#include &lt;time.h&gt;
+int main(void) {
+    enum { N = 4000 };
+    static double x[N];
+    for (int i = 0; i &lt; N; i++) x[i] = i % 7;
+
+    clock_t t = clock();
+    double s = 0;
+    for (int r = 0; r &lt; 200000; r++)
+        for (int i = 0; i &lt; N; i++) s += x[i];
+    double one = clock() - t;
+
+    t = clock();
+    double a = 0, b = 0, c = 0, d = 0;
+    for (int r = 0; r &lt; 200000; r++)
+        for (int i = 0; i &lt; N; i += 4) {
+            a += x[i];     b += x[i + 1];
+            c += x[i + 2]; d += x[i + 3];
+        }
+    double four = clock() - t;
+
+    printf(&quot;same answer: %s\n&quot;, s == a + b + c + d ? &quot;yes&quot; : &quot;no&quot;);
+    printf(&quot;four piles are %.1f times faster\n&quot;, one / four);
+}</code></pre></div>
+      <figcaption><b>On my Mac it was 3 to 4 times faster, with the same answer.</b> Save it as <code>sum.c</code>, then run <code>clang -O1 sum.c &amp;&amp; ./a.out</code>.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Why doesn't the compiler do this for you, as it did in the last chapter? Because with decimal numbers, adding in another order can change the last digits. It isn't allowed to, unless you say it's fine.</p>
+  </section>
+
+  <section>
+    <h2>Guessing the future</h2>
+    <p>There's one big problem. &ldquo;If this is zero, jump there.&rdquo; The chip doesn't know which way it goes until the step is done. But to keep the pipeline full, it has to fetch something <b>now</b>. So it guesses, and starts on that.</p>
+    <p>It guesses by remembering. &ldquo;The last few answers were yes, yes, no. What came next, the other times I saw that?&rdquo; Try it:</p>
+    <figure>
+      <div class="plot">
+        <div class="qs" id="ovPat" role="group" aria-label="Choose a pattern"></div>
+        <div class="ovdots" id="ovDots"></div>
+        <div class="nnkey ovkey"><span><i style="background:color-mix(in oklab,var(--c1) 45%,var(--card))"></i>guessed right</span><span><i style="background:var(--accent)"></i>guessed wrong</span></div>
+        <div class="vlen"><label for="ovMem">Remembers</label><input type="range" id="ovMem" min="0" max="8" step="1" value="3"><b id="ovMemN"></b></div>
+        <p class="say" id="ovG"></p>
+      </div>
+      <figcaption><b>Each square is one &ldquo;yes&rdquo; or &ldquo;no&rdquo;, and its colour says whether the guess was right.</b> &ldquo;Round 7 times&rdquo; is the loop that worked out 6 &times; 7: six times &ldquo;again&rdquo;, then &ldquo;stop&rdquo;.</figcaption>
+    </figure>
+    <p style="margin-top:22px">With a memory of 6, it knows exactly when the loop will end. But against a coin toss, no memory helps.</p>
+  </section>
+
+  <section>
+    <h2>How good is a real one?</h2>
+    <p>I made a list of random yes and no answers, and let my Mac go through it again and again. A random list has no pattern. The only way to guess it is to <b>know it by heart</b>.</p>
+    <figure>
+      <div class="plot"><div class="nnbars">
+        <div><span>16 answers</span><div class="nntrack"><i style="width:13.7%"></i></div><b>1.4</b></div>
+        <div><span>1,024</span><div class="nntrack"><i style="width:26.7%"></i></div><b>2.8</b></div>
+        <div><span>32,768</span><div class="nntrack"><i style="width:30.6%"></i></div><b>3.2</b></div>
+        <div><span>65,536</span><div class="nntrack"><i class="over" style="width:57%"></i></div><b>6</b></div>
+        <div><span>About a million</span><div class="nntrack"><i class="over" style="width:100%"></i></div><b>10.5</b></div>
+      </div></div>
+      <figcaption><b>Ticks for each answer, by the length of the list.</b> It learned a list of 32,768 coin tosses. Twice that was too much.</figcaption>
+    </figure>
+    <p style="margin-top:22px">So a good guess is nearly free, and a bad one is expensive. The chip has to throw away everything it started, and begin again from the right place. From these timings, one wrong guess costs about <b>17 ticks</b>. That's time for more than 100 additions.</p>
+    <p>This is why the same code can run several times slower on messy data than on tidy data, even though it does the same amount of work.</p>
+  </section>
+
+  <section>
+    <h2>What if it never guessed?</h2>
+    <p>Then it would have to stop at every &ldquo;if&rdquo;, and a program is full of them. All those parts that can run 6 additions per tick would sit and wait. The wide, clever chip would be mostly empty.</p>
+    <p>But guessing has a dark side. In 2018, researchers showed that the work a chip throws away still leaves traces. A program could make the chip guess wrong on purpose, and then read secrets from what was left behind. It was called <b>Spectre</b>, and it affected most of the fast chips in use at the time.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>Real pipelines are longer.</b> Mine has 4 stages. Fast chips have more than ten, which is why a wrong guess hurts so much.</li>
+      <li><b>Real guessers are far smarter.</b> They keep several memories, short and long, and pick the one that fits best.</li>
+      <li><b>I left out memory.</b> Here every number is ready at once. In a real chip, some take a very long time to arrive. That's the next chapter.</li>
+      <li><b>Being clever costs power.</b> All the parts that reorder and guess use energy, and don't calculate anything. Remember that when we get to GPUs.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>The picture is a small simulation in your browser. I wrote it a second time in Python to get the numbers in the text.</p>
+    <p>The real chip is an Apple M5. One tick is the time of one addition in a chain, 0.22 billionths of a second. I ran each test on simple instructions 9 to 40 times and kept the fastest. For the guesses, I went through about a million answers each time. The 65,536 list gave 5.9 in one run and 6.2 in another.</p>
+    <p>The cost of a wrong guess is an estimate: the random list takes about 8.5 ticks more per answer than an easy one, and half of its guesses are wrong.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://doi.org/10.1147/rd.111.0025">The 1967 paper</a> on keeping several calculating parts busy, out of order. The idea is still used today.</li>
+      <li><a href="https://spectreattack.com/">The Spectre site</a>, on what wrong guesses can leak.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/overlap.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
