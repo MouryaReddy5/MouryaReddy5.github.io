@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How does a chip multiply two big tables? · Mourya Reddy</title>
+<meta name="description" content="The same billion multiplications, from a full second down to a thousandth: loop order, tiles, cores, and a grid of calculators.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/tables/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How does a chip multiply two big tables? · Mourya Reddy">
+<meta property="og:description" content="The same billion multiplications, from a full second down to a thousandth: loop order, tiles, cores, and a grid of calculators.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/tables/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=30">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Computer architecture</div>
+    <h1>How does a chip multiply two big tables?</h1>
+    <p class="lede">This book began with a switch, and one small sum: 6 &times; 7. Here is where it ends up. A language model is mostly tables of numbers being multiplied, billions of sums at a time. On my Mac, one such job takes a full second when it's done the obvious way. Done well, on the same chip, it takes a thousandth of that.</p>
+    <p class="meta">December 2026 · 13 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="Three ways to multiply two small tables, one beat at a time">
+    <div class="plot">
+      <div class="clab">How to do it</div>
+      <div class="qs" id="tbWay" role="group" aria-label="Choose how to multiply"></div>
+      <div class="tb-row" id="tbRow"></div>
+      <div class="vlen"><label for="tbAt">Beat</label><input type="range" id="tbAt" min="1" max="27" step="1" value="1"><b id="tbAtN"></b></div>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="tbT"></p><p id="tbS"></p></div>
+    </div>
+    <figcaption><b>The same 27 multiplications, in 27, 9 or 3 beats.</b> Orange numbers are being used right now. Blue answers are growing.</figcaption>
+  </figure>
+
+  <section>
+    <h2>The rule, by hand</h2>
+    <p>To get one answer, take a <b>row</b> from the first table and a <b>column</b> from the second. Multiply them in pairs, and add everything up. Take two tiny tables. The first has rows (6, 2) and (1, 3). The second has rows (7, 1) and (4, 5).</p>
+    <div class="flow"><span><b>6 &times; 7 + 2 &times; 4</b>= 50, top left</span><span><b>6 &times; 1 + 2 &times; 5</b>= 16, top right</span></div>
+    <div class="flow"><span><b>1 &times; 7 + 3 &times; 4</b>= 19, bottom left</span><span><b>1 &times; 1 + 3 &times; 5</b>= 16, bottom right</span></div>
+    <p>That's 8 multiplications for tables of 2 by 2. It grows fast. Make the tables twice as wide and twice as tall, and you need <b>8 times</b> as many:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Size</th><th>Numbers to carry</th><th>Multiplications</th><th>Per number</th></tr>
+        <tr><td>2 &times; 2</td><td>12</td><td>8</td><td>0.7</td></tr>
+        <tr><td>32 &times; 32</td><td>3,072</td><td>32,768</td><td>11</td></tr>
+        <tr><td>1,024 &times; 1,024</td><td>3 million</td><td>1.07 billion</td><td><b>341</b></td></tr>
+      </table></div>
+      <figcaption><b>The work grows faster than the tables.</b> The numbers to carry are both tables and the answer.</figcaption>
+    </figure>
+    <p style="margin-top:22px">The last column is good news. In the <a href="../limits/">last chapter</a>, a chip needed 10 to 60 steps per number to be fully busy. Big tables offer hundreds. So memory doesn't <b>have</b> to hold you back here. But it will, if you're careless.</p>
+  </section>
+
+  <section>
+    <h2>Swap two lines, 18 times faster</h2>
+    <p>The obvious program finishes one answer at a time. To do that, it walks <b>down</b> a column of the second table. But a table is stored row by row. So the next number in the column is 1,024 places further on, and each step lands somewhere else in memory.</p>
+    <p>That wastes almost everything this book has shown. The chip <a href="../waiting/">brings 32 numbers at a time</a>, and you use one. The numbers aren't side by side, so <a href="../wide/">lanes</a> can't help.</p>
+    <p>The fix is to change the order. Take one number from the first table, and multiply it with a whole <b>row</b> of the second. You get a little bit of many answers, instead of all of one:</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="C code that multiplies two tables in two different loop orders"><code>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;time.h&gt;
+#define N 1024
+
+static float A[N][N], B[N][N], C[N][N], D[N][N];
+
+static double now(void) {
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &amp;t);
+    return t.tv_sec * 1e3 + t.tv_nsec / 1e6;
+}
+
+int main(void) {
+    for (int i = 0; i &lt; N; i++)
+        for (int j = 0; j &lt; N; j++) { A[i][j] = rand() % 10; B[i][j] = rand() % 10; }
+
+    double a = now();
+    for (int i = 0; i &lt; N; i++)            /* finish one answer at a time */
+        for (int j = 0; j &lt; N; j++)
+            for (int k = 0; k &lt; N; k++)
+                C[i][j] += A[i][k] * B[k][j];
+    double b = now();
+    for (int i = 0; i &lt; N; i++)            /* swap the last two loops */
+        for (int k = 0; k &lt; N; k++)
+            for (int j = 0; j &lt; N; j++)
+                D[i][j] += A[i][k] * B[k][j];
+    double c = now();
+
+    int wrong = 0;
+    for (int i = 0; i &lt; N; i++)
+        for (int j = 0; j &lt; N; j++) wrong += C[i][j] != D[i][j];
+    printf(&quot;one at a time: %.0f ms\nswapped:       %.0f ms\nwrong answers: %d\n&quot;, b - a, c - b, wrong);
+}</code></pre></div>
+      <figcaption><b>1,083 against 61 on my Mac, and no wrong answers.</b> Every multiplication is the same. Only two lines changed places. Save it as <code>order.c</code>, then run <code>clang -O2 order.c &amp;&amp; ./a.out</code>.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Keep the answers close</h2>
+    <p>There's still waste. Each row of answers is picked up and put back 1,024 times, once for every number in the first table's row.</p>
+    <p>So work on a small <b>tile</b> of answers, 4 rows by 16 columns. That's 64 numbers, few enough to stay inside the processor itself. Add hundreds of products to them, and only then put them back. And cut the second table into pieces that fit in the cache, like the blocks in the last chapter.</p>
+    <p>After that, give each core its own rows. No core writes where another one does, so <a href="../sharing/">nobody has to wait</a>.</p>
+  </section>
+
+  <section>
+    <h2>Build a grid of calculators</h2>
+    <p>Look at the third button in the picture at the top. One column meets one row, and <b>every</b> pair of them is multiplied. With 3 and 3 numbers, you get 9 products at once.</p>
+    <p>This is a great deal for a chip. You bring in two short lists, and get a whole square of work:</p>
+    <div class="flow"><span><b>16 + 16</b>numbers come in</span><i>&rarr;</i><span><b>16 &times; 16</b>= 256 multiplications</span></div>
+    <p>So chip makers build a real grid, with a small calculator at each crossing that keeps its own running total. My Mac has one with 16 by 16 places. Google's newest AI chips have grids of 256 by 256. That's <b>65,536</b> small sums like 6 &times; 7, all at once.</p>
+  </section>
+
+  <section>
+    <h2>From one second to a thousandth</h2>
+    <p>Here is the whole book in one table. The job is always two tables of 1,024 by 1,024:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>What changed</th><th>Time</th><th>Gain</th></tr>
+        <tr><td>One answer at a time</td><td>1,031 ms</td><td></td></tr>
+        <tr><td>Row at a time, with lanes</td><td>59 ms</td><td>17&times;</td></tr>
+        <tr><td>Tiles that stay close</td><td>17 ms</td><td>3.5&times;</td></tr>
+        <tr><td>Four cores</td><td>4.7 ms</td><td>3.6&times;</td></tr>
+        <tr><td>Apple's own library</td><td>1.1 ms</td><td>4.3&times;</td></tr>
+        <tr><td>GPU</td><td>0.77 ms</td><td>1.4&times;</td></tr>
+        <tr><td>GPU, half the digits</td><td>0.29 ms</td><td>2.7&times;</td></tr>
+      </table></div>
+      <figcaption><b>Over 3,500 times faster in the end.</b> No single trick does it. They multiply.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Look at Apple's library. It does 970 billion multiplications a second. My four cores, with ordinary lanes, never got past 230 billion in any test. I can't see inside it, but it must be using something more, and the grid is the natural guess.</p>
+    <p>For tiny tables, the order turns around. At 64 by 64, the library needs a few millionths of a second. The GPU takes 240, because of its <a href="../gpu/">slow start</a>.</p>
+  </section>
+
+  <section>
+    <h2>What this means for you</h2>
+    <p><b>Don't write this yourself</b>, except to learn. Every serious language has a library for it, and it's very hard to beat. Python's own loops would be far slower than even the first row above.</p>
+    <p>But now you know what it does for you. And you know why AI is built from big tables in the first place. They're the one kind of work that a chip can do almost without waiting, guessing, or standing still.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>Grids work in different ways.</b> In some, the numbers flow from one calculator to the next, like buckets along a line of people. In others, each list is sent to a whole row or column at once.</li>
+      <li><b>You can use fewer multiplications.</b> There are clever methods for huge tables. They need more adding and carrying, and lose a little accuracy, so most libraries skip them.</li>
+      <li><b>Half the digits means less exact.</b> The last row of the table isn't quite the same job. For AI, it's usually <a href="../faster/">good enough</a>.</li>
+      <li><b>The size matters.</b> With tables twice as wide and tall, the obvious way took 18 seconds. That's 17 times longer for 8 times the work.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>On an Apple M5, with 4-byte numbers, except in the last row. The CPU versions are in C, with Apple's Accelerate library for the fifth row. The GPU versions use PyTorch. I kept the fastest of several tries, from 3 for the slowest version to 20 for the GPU.</p>
+    <p>All the CPU versions gave exactly the same answers as the library. That looked too perfect, so I put in one wrong number on purpose. The check found it.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://doi.org/10.1145/1356052.1356053">The 2008 paper</a> behind the tiles that most libraries still use.</li>
+      <li><a href="https://arxiv.org/abs/1704.04760">The paper on Google's first AI chip</a>, with its grid of 65,536 calculators.</li>
+      <li><a href="https://docs.cloud.google.com/tpu/docs/system-architecture-tpu-vm">Google's guide</a> to the grids in its chips today.</li>
+      <li><a href="https://learn.arm.com/learning-paths/cross-platform/multiplying-matrices-with-sme2/">Arm's lessons</a> on using the grid in a processor like mine.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/tables.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
