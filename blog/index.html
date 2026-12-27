@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="../assets/site.css">
 <link rel="stylesheet" href="../assets/paper.css?v=18">
-<link rel="stylesheet" href="../assets/blog/blog.css?v=13">
+<link rel="stylesheet" href="../assets/blog/blog.css?v=14">
 <script src="../assets/theme.js?v=2"></script>
 </head>
 <body class="home blog">
@@ -106,6 +106,15 @@
     </span>
   </a>
   <h2 class="partname">Many machines</h2>
+  <a class="bcard" href="many-gpus/">
+    <span class="art"><svg viewBox="0 0 400 280" aria-hidden="true"><text x="40" y="74" style="font:600 13px var(--sans);fill:var(--muted)">GPU 1</text><rect x="98" y="52" width="60" height="34" rx="6" style="fill:color-mix(in oklab,var(--accent) 55%,var(--card))"/><text x="128" y="74" text-anchor="middle" style="font:600 15px var(--sans);fill:var(--fg)">A</text><rect x="164" y="52" width="60" height="34" rx="6" style="fill:color-mix(in oklab,var(--c1) 38%,var(--card))"/><text x="194" y="74" text-anchor="middle" style="font:600 15px var(--sans);fill:var(--fg)">B</text><rect x="230" y="52" width="60" height="34" rx="6" style="fill:color-mix(in oklab,var(--c1) 38%,var(--card))"/><text x="260" y="74" text-anchor="middle" style="font:600 15px var(--sans);fill:var(--fg)">C</text><rect x="296" y="52" width="60" height="34" rx="6" style="fill:color-mix(in oklab,var(--c1) 38%,var(--card))"/><text x="326" y="74" text-anchor="middle" style="font:600 15px var(--sans);fill:var(--fg)">D</text><text x="40" y="120" style="font:600 13px var(--sans);fill:var(--muted)">GPU 2</text><rect x="164" y="98" width="60" height="34" rx="6" style="fill:color-mix(in oklab,var(--accent) 55%,var(--card))"/><text x="194" y="120" text-anchor="middle" style="font:600 15px var(--sans);fill:var(--fg)">A</text><rect x="230" y="98" width="60" height="34" rx="6" style="fill:color-mix(in oklab,var(--c1) 38%,var(--card))"/><text x="260" y="120" text-anchor="middle" style="font:600 15px var(--sans);fill:var(--fg)">B</text><rect x="296" y="98" width="60" height="34" rx="6" style="fill:color-mix(in oklab,var(--c1) 38%,var(--card))"/><text x="326" y="120" text-anchor="middle" style="font:600 15px var(--sans);fill:var(--fg)">C</text><text x="40" y="166" style="font:600 13px var(--sans);fill:var(--muted)">GPU 3</text><rect x="230" y="144" width="60" height="34" rx="6" style="fill:color-mix(in oklab,var(--accent) 55%,var(--card))"/><text x="260" y="166" text-anchor="middle" style="font:600 15px var(--sans);fill:var(--fg)">A</text><rect x="296" y="144" width="60" height="34" rx="6" style="fill:color-mix(in oklab,var(--c1) 38%,var(--card))"/><text x="326" y="166" text-anchor="middle" style="font:600 15px var(--sans);fill:var(--fg)">B</text><text x="40" y="212" style="font:600 13px var(--sans);fill:var(--muted)">GPU 4</text><rect x="296" y="190" width="60" height="34" rx="6" style="fill:color-mix(in oklab,var(--accent) 55%,var(--card))"/><text x="326" y="212" text-anchor="middle" style="font:600 15px var(--sans);fill:var(--fg)">A</text></svg></span>
+    <span>
+      <span class="kind">AI infrastructure</span>
+      <h2>What if a model doesn't fit on one GPU?</h2>
+      <p>Split one model across eight GPUs in two ways, then take one part away.</p>
+      <p class="meta">December 2026 · 13 minute read</p>
+    </span>
+  </a>
   <a class="bcard" href="raft/">
     <span class="art"><svg viewBox="0 0 400 280" aria-hidden="true"><line x1="200" y1="48" x2="312" y2="117" style="stroke:var(--line);stroke-width:1.5"/><circle cx="262" cy="86" r="6" style="fill:var(--c1)"/><line x1="200" y1="48" x2="269" y2="229" style="stroke:var(--line);stroke-width:1.5"/><circle cx="238" cy="147" r="6" style="fill:var(--c1)"/><line x1="200" y1="48" x2="88" y2="117" style="stroke:var(--line);stroke-width:1.5"/><circle cx="138" cy="86" r="6" style="fill:var(--c1)"/><circle cx="200" cy="48" r="28" style="fill:var(--accent)"/><text x="200" y="54" text-anchor="middle" style="font:600 18px var(--sans);fill:var(--card)">1</text><circle cx="312" cy="117" r="28" style="fill:var(--card);stroke:var(--c1);stroke-width:2.5"/><text x="312" y="123" text-anchor="middle" style="font:600 18px var(--sans);fill:var(--fg)">2</text><circle cx="269" cy="229" r="28" style="fill:var(--card);stroke:var(--c1);stroke-width:2.5"/><text x="269" y="235" text-anchor="middle" style="font:600 18px var(--sans);fill:var(--fg)">3</text><circle cx="131" cy="229" r="28" style="fill:none;stroke:var(--muted);stroke-width:2;stroke-dasharray:5 5"/><text x="131" y="235" text-anchor="middle" style="font:600 18px var(--sans);fill:var(--muted)">4</text><circle cx="88" cy="117" r="28" style="fill:var(--card);stroke:var(--c1);stroke-width:2.5"/><text x="88" y="123" text-anchor="middle" style="font:600 18px var(--sans);fill:var(--fg)">5</text></svg></span>
     <span>

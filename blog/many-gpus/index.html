@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What if a model doesn't fit on one GPU? · Mourya Reddy</title>
+<meta name="description" content="The biggest models need many GPUs. Split one by layers or by slices, watch the GPUs work and talk, and see what happens when one goes missing.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/many-gpus/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="What if a model doesn't fit on one GPU? · Mourya Reddy">
+<meta property="og:description" content="The biggest models need many GPUs. Split one by layers or by slices, watch the GPUs work and talk, and see what happens when one goes missing.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/many-gpus/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=14">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">AI infrastructure</div>
+    <h1>What if a model doesn't fit on one GPU?</h1>
+    <p class="lede">Then you cut it up. There are two ways to cut, and they feel very different to the person waiting. Either way, the pieces have to talk to each other for every single word.</p>
+    <p class="meta">December 2026 · 13 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="Eight GPUs sharing one large model">
+    <div class="plot">
+      <div class="rbar how"><span class="seg" id="hw" role="group" aria-label="How to split the model"></span><span class="seg" id="hp" role="group" aria-label="How many people are waiting"></span></div>
+      <div id="gp" role="img" aria-label="What each of eight GPUs is doing over time"></div>
+      <div class="gx"><span>0</span><span>30</span><span>60</span><span>90</span><span>120 ms</span></div>
+      <div class="rkey"><span><i class="w1"></i>working on a word</span><span><i class="w2"></i>talking to the others</span><span><i class="w3"></i>nothing to do</span></div>
+      <div class="vstats"><div><b id="sW"></b><span>wait for one word</span></div><div><b id="sT"></b><span>words per second, everyone</span></div><div><b id="sB"></b><span>of the time spent working</span></div></div>
+      <div class="rtext btext"><p class="stop-title" id="hT"></p><p id="hS"></p></div>
+      <div class="mbar2 pbar"><label for="hd">Time for one exchange <b id="hv"></b></label><input type="range" id="hd" min="0" max="7" step="1" value="2"></div>
+      <div class="mbar2"><button type="button" class="btn" id="hPlay">Play</button><input type="range" id="hAt" min="0" max="120" step="0.5" value="120" aria-label="Time"></div>
+    </div>
+    <figcaption><b>A 406-billion-number model on eight GPUs, slowed down 40 times.</b> This one is calculated from published figures, not measured. I don't own eight of these. Letters are people.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Two ways to cut</h2>
+    <p>In <a href="../faster/">the last chapter</a>, smaller numbers made a model fit on my laptop. For the biggest models, even that isn't enough. So the model is spread over several GPUs.</p>
+    <ul class="contrib">
+      <li><b>By layers.</b> The first GPU gets the first layers, the second gets the next ones, and so on. A word passes through them like a car on an assembly line.</li>
+      <li><b>By slices.</b> Every GPU gets a slice of <b>every</b> layer. They all work on the same word at the same moment, then put their results together.</li>
+    </ul>
+    <p>Look at the picture with one person. By layers, seven of the eight GPUs are always waiting for their turn. The model fits, but the word comes no sooner. By slices, all eight pull together, and the word is ready more than six times sooner.</p>
+    <p>Now choose eight people. The assembly line fills up, and every GPU is busy. But each person still waits just as long for their own word.</p>
+  </section>
+
+  <section>
+    <h2>How many GPUs do you need?</h2>
+    <p>Count the numbers in the model, multiply by their size, and divide by the memory of a GPU. The ones in this chapter hold <b>180 GB</b> each.</p>
+    <figure>
+      <div class="plot">
+        <div class="qs" id="fPick" role="group" aria-label="Choose how many bits each number gets"></div>
+        <div id="fit"></div>
+      </div>
+      <figcaption><b>Each square is one GPU, just to hold the model.</b> Everyone's notes from <a href="../kv-cache/">the chapter on long chats</a> need room as well, so real servers use more.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Cut a table by hand</h2>
+    <p>Most of a model's work is multiplying a table by a list of numbers. Here's a small one. The list is (1, 2, 3, 1).</p>
+    <div class="tscroll"><table class="bugs num mini cut">
+      <tr><th></th><th>&times; 1</th><th>&times; 2</th><th class="b">&times; 3</th><th class="b">&times; 1</th><th>GPU A</th><th>GPU B</th><th>Added</th></tr>
+      <tr><td>Row 1</td><td class="a">1</td><td class="a">2</td><td class="b">0</td><td class="b">1</td><td>1 + 4 = 5</td><td>0 + 1 = 1</td><td><b>6</b></td></tr>
+      <tr><td>Row 2</td><td class="a">3</td><td class="a">0</td><td class="b">1</td><td class="b">2</td><td>3 + 0 = 3</td><td>3 + 2 = 5</td><td><b>8</b></td></tr>
+    </table></div>
+    <p style="margin-top:18px">GPU A holds only the first two columns, and GPU B the last two. Neither ever sees the other half. Alone, both answers are wrong. <b>Added together, they're exactly right.</b> That one addition is all the talking they need.</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python code for splitting a table"><code>table = [[1, 2, 0, 1],
+         [3, 0, 1, 2]]
+numbers = [1, 2, 3, 1]
+
+def multiply(table, numbers):
+    return [sum(t * n for t, n in zip(row, numbers)) for row in table]
+
+# GPU A keeps the first two columns, GPU B keeps the last two
+a = multiply([row[:2] for row in table], numbers[:2])
+b = multiply([row[2:] for row in table], numbers[2:])
+
+print(&quot;GPU A:&quot;, a, &quot; GPU B:&quot;, b)
+print(&quot;added:&quot;, [x + y for x, y in zip(a, b)])
+print(&quot;whole:&quot;, multiply(table, numbers))</code></pre></div>
+      <figcaption><b>The last two lines are the same.</b> One comes from two halves, the other from the whole table.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Does it work with a real model?</h2>
+    <p>I cut an 8-billion-number model into four slices, and gave each to a <b>separate program</b> on my laptop. No program had the whole thing. They could only send each other messages.</p>
+    <figure>
+      <div class="plot"><table class="bugs">
+        <tr><td>Layers held by each program</td><td><b>1.25 GB</b> instead of 5</td></tr>
+        <tr><td>Exchanges for each word</td><td><b>72</b>: two in each of 36 layers</td></tr>
+        <tr><td>Size of one exchange</td><td><b>4,096</b> numbers, or 8 KB</td></tr>
+        <tr><td>Same top word as the uncut model</td><td><b>496 of 499</b> places</td></tr>
+      </table></div>
+      <figcaption><b>Four parts, one answer.</b> In the three other places, the two best words were tied or nearly tied, so a tiny rounding difference decided.</figcaption>
+    </figure>
+    <p style="margin-top:22px">It wasn't faster: 97 ms per word instead of 49. All four programs were sharing the one GPU in my laptop, so there was no extra help, only extra talking. To save time, the pieces need a GPU each.</p>
+  </section>
+
+  <section>
+    <h2>How do they add up?</h2>
+    <p>With two GPUs, adding is easy. With eight, everyone needs the total of all eight lists. If they all sent everything to one GPU, that one would be swamped. A neat way out is to stand in a <b>ring</b>, where each only talks to the next.</p>
+    <figure>
+      <div class="plot">
+        <div class="tscroll"><div id="ring"></div></div>
+        <p class="say" id="rSay"></p>
+        <div class="mbar2" style="margin-top:14px"><button type="button" class="btn" id="rNext">Next step</button><button type="button" class="btn ghost" id="rBack">Back</button><input type="range" id="rAt" min="0" max="6" step="1" value="0" aria-label="Step"></div>
+      </div>
+      <figcaption><b>Everyone sends, nobody waits.</b> Each GPU passes one piece to the GPU below, and the last passes to the first. Outlined cells were just received, and filled cells hold the full total.</figcaption>
+    </figure>
+    <p style="margin-top:22px">After six steps, every GPU has every total, and each one sent only 6 numbers. This is called a <b>ring all-reduce</b>. For tiny messages, there are quicker ways with fewer steps, but the ring is hard to beat for big ones.</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python code for a ring all-reduce"><code>def add_up(gpus):                       # each GPU holds its own list
+    n = len(gpus)
+    size = len(gpus[0]) // n            # cut every list into n pieces
+    sent = 0
+    for step in range(2 * (n - 1)):     # once round to add, once to share
+        moves = []
+        for me in range(n):
+            start = (me - step) % n * size
+            moves.append((start, gpus[me][start:start + size]))
+        for me, (start, piece) in enumerate(moves):   # all send at once
+            right = gpus[(me + 1) % n]
+            for i, value in enumerate(piece, start):
+                right[i] = right[i] + value if step &lt; n - 1 else value
+            sent += len(piece)
+    return sent // n                    # numbers sent by each GPU
+
+gpus = [[1, 2, 3, 4], [10, 20, 30, 40], [100, 200, 300, 400], [0, 1, 0, 1]]
+sent = add_up(gpus)
+print(*gpus, sep=&quot;\n&quot;)
+print(&quot;each GPU sent&quot;, sent, &quot;numbers&quot;)</code></pre></div>
+      <figcaption><b>The same ring as above.</b> <b>Now try this:</b> use eight GPUs with eight numbers each. How many does each one send?</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Why don't a hundred GPUs make it a hundred times faster?</h2>
+    <p>The big model has 126 layers, with two exchanges in each. That's <b>252 exchanges for one word</b>, and no GPU can carry on until each is done. The messages are tiny, just 32 KB. It's the waiting that hurts:</p>
+    <div class="flow"><span><b>12.7 ms</b>to fetch an eighth of the model</span><i>+</i><span><b>252 &times; 11 &micro;s</b>of talking, or 2.8 ms</span><i>=</i><span><b>15.5 ms</b>per word</span></div>
+    <p>With twice as many GPUs, the first part is cut in half. The second part isn't.</p>
+    <figure>
+      <div class="plot">
+        <div class="cbox" id="lim"><div class="cv"></div></div>
+      </div>
+      <figcaption><b>The talking doesn't shrink.</b> Time per word when split by slices, calculated for three exchange times. A &micro;s is a millionth of a second.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Those exchange times are real. Recent papers and tests report anything from about 3 to over 50 &micro;s for messages of this size, depending on the software. That's why people work so hard to save a few millionths of a second. At 50 &micro;s, eight GPUs would spend half their time talking.</p>
+  </section>
+
+  <section>
+    <h2>When messages get big</h2>
+    <p>Writing one word sends tiny messages. <b>Reading</b> a long question is different, because the GPUs exchange results for all its words at once. For 10,000 tokens, one exchange grows from 32 KB to 328 MB. Now the speed of the cable matters.</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>To read 10,000 tokens</th><th>Link speed</th><th>Time spent sending</th></tr>
+        <tr><td>Slices, GPUs in one box</td><td>900 GB/s</td><td>0.16 s</td></tr>
+        <tr><td>Slices, across a network</td><td>50 GB/s</td><td><b>2.9 s</b></td></tr>
+        <tr><td>Layers, across a network</td><td>50 GB/s</td><td>0.007 s per handover</td></tr>
+      </table></div>
+      <figcaption><b>Slices talk all the time. Layers talk once.</b> Calculated for the big model on eight GPUs, using published link speeds.</figcaption>
+    </figure>
+    <p style="margin-top:22px">So each way has its place. The guide for vLLM, a widely used AI server, suggests <b>slices inside one box</b>, where links are very fast, and <b>layers between boxes</b>, where they aren't. The biggest models use both at once.</p>
+  </section>
+
+  <section>
+    <h2>What if one part goes missing?</h2>
+    <p>I took the model in four parts, and removed one. The others carried on without it. How often did the top word stay the same?</p>
+    <figure>
+      <div class="plot">
+        <div class="qs" id="lPick" role="group" aria-label="Choose how the model was split"></div>
+        <div id="lost"></div>
+      </div>
+      <figcaption><b>There's no spare part.</b> Same 8-billion-number model, tested at 499 places, with the start of its real answer to &ldquo;Why is the sky blue?&rdquo;</figcaption>
+    </figure>
+    <p style="margin-top:22px">Without its first layers, the model just writes zeros. Without one slice it can still sound fluent, but it says wrong things or goes round in circles. That may be worse, because it's harder to notice. So if one GPU of eight fails, all eight have to stop until it's replaced. More machines hold more, but they also break more often.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>I only counted fetching and talking.</b> Real GPUs also spend time on arithmetic, especially with many people. They don't reach their full published speed either.</li>
+      <li><b>The exchange time changes with the number of GPUs.</b> In my chart it stays the same. Leaving the box makes it longer.</li>
+      <li><b>Most of the newest big models work differently.</b> They only use a small part of themselves for each word. Then a third way to split makes sense: whole parts, called experts, go to different GPUs.</li>
+      <li><b>The notes are split too.</b> With slices, each GPU keeps its share of everyone's notes. With layers, it keeps the notes for its own layers.</li>
+      <li><b>Training needs more.</b> It uses these same cuts, and usually adds a third: many copies of the model, each learning from different text.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p><b>Measured:</b> the four programs, on an Apple M5 laptop with MLX. The model is Qwen3-8B, mostly with 4 bits, and the texts are the five from the last chapter. One exchange between the programs took about 0.24 ms. The word tables at the start and end weren't cut, so each program really held 2.3 GB in total. For the missing parts I ran the model as one program and left out a quarter of the sums, or 9 of the 36 layers.</p>
+    <p><b>Calculated:</b> everything about the big model. It's Llama 3.1 405B, with 405.9 billion numbers of 16 bits, or 812 GB. The GPU is NVIDIA's B200, with 180 GB of memory that reads up to 8 TB per second. Fetching the whole model once takes 812 &divide; 8,000 = 0.101 seconds. For long questions I used the ring from this chapter.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://arxiv.org/abs/1909.08053">Megatron-LM</a>, which made cutting by slices popular, and <a href="https://arxiv.org/abs/1811.06965">GPipe</a>, on cutting by layers.</li>
+      <li><a href="https://arxiv.org/abs/2607.16100">Every Microsecond Matters</a> and <a href="https://arxiv.org/abs/2611.06634">flash-comm</a>, two 2026 papers on making the exchanges quicker. The slowest times I quote come from <a href="https://github.com/vllm-project/vllm/pull/41308">a test by a vLLM contributor</a>.</li>
+      <li><a href="https://docs.vllm.ai/en/latest/serving/parallelism_scaling.html">vLLM's guide</a> to choosing between slices and layers.</li>
+      <li><a href="https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html">NVIDIA's figures</a> for the GPU used here.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../raft/"><span>Next in the story</span><b>How do servers agree when some of them crash?</b></a>
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/split.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
