@@ -59,7 +59,6 @@
   new IntersectionObserver(function (e) { seen = e[0].isIntersecting; }).observe($("seats"));
   load(); st.t = sim.end; draw();
 
-  $("cheap").innerHTML = [1, 4, 16, 32].map(function (n) { var v = RUN.step[n]; return '<div class="vrow"><span>' + n + (n === 1 ? " person" : " people") + '</span><div><i style="width:' + v / 13 * 100 + '%"></i></div><b>' + v.toFixed(1) + " ms</b></div>"; }).join("");
   $("pause").innerHTML = [["4096", "The whole document at once"], ["512", "In pieces of 512 tokens"]].map(function (q) {
     var g = RUN.gaps[q[0]], top = Math.max.apply(0, g);
     return '<div class="gap"><p>' + q[1] + " <b>longest pause " + Math.round(top) + ' ms</b></p><div>' + g.map(function (v) { return '<i class="' + (v > 14 ? "slow" : "") + '" style="height:' + Math.max(2, v / 275 * 100) + '%"></i>'; }).join("") + "</div></div>"; }).join("");

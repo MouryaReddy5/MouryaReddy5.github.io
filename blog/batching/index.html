@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="../../assets/site.css">
 <link rel="stylesheet" href="../../assets/paper.css?v=18">
-<link rel="stylesheet" href="../../assets/blog/blog.css?v=11">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=12">
 <script src="../../assets/theme.js?v=2"></script>
 </head>
 <body class="proj post">
@@ -31,7 +31,7 @@
     <div class="rtag">AI inference</div>
     <h1>How does one GPU answer many people at once?</h1>
     <p class="lede">Twelve people ask a question at the same moment. The GPU has seats for four. How you fill those seats decides who waits, and for how long.</p>
-    <p class="meta">December 2026 · 6 minute read</p>
+    <p class="meta">December 2026 · 14 minute read</p>
   </header>
 
   <figure class="journey" aria-label="Twelve people sharing four seats on one GPU">
@@ -50,6 +50,7 @@
 
   <section>
     <h2>Three ways to fill the seats</h2>
+    <p>In <a href="../kv-cache/">the last chapter</a>, every chat kept its own notes in the GPU's memory. A <b>seat</b> is room for one chat's notes, plus a turn at every step. There are three ways to hand them out:</p>
     <ul class="contrib">
       <li><b>One at a time.</b> Simple and fair, but most of the GPU sits idle.</li>
       <li><b>Fixed groups.</b> Four people start together. If three get short answers, their seats stay empty until the fourth is done.</li>
@@ -59,12 +60,61 @@
   </section>
 
   <section>
-    <h2>Why sharing is almost free</h2>
-    <p>To write one word, the GPU has to read the whole model from its memory. For this small model that's about 1 GB, every single word.</p>
-    <p>But one trip through memory can serve everybody. That reading is usually the slow part, and it happens once, whether 1 person is waiting or 32.</p>
+    <h2>Work one out by hand</h2>
+    <p>Take two seats and four people. Each square is one step, and in each step everyone who is seated gets one more word. Change how long the answers are.</p>
     <figure>
-      <div class="plot"><div id="cheap"></div></div>
-      <figcaption><b>32 times the people, 1.4 times the wait.</b> Time for everyone to get their next word, at different group sizes. &ldquo;Words&rdquo; here means tokens.</figcaption>
+      <div class="plot">
+        <div id="lens"></div>
+        <p class="tstep"><b>Fixed groups</b> <span id="gSum"></span></p>
+        <div class="plan" id="gPlan" role="img" aria-label="Two seats over time with fixed groups"></div>
+        <p class="tstep"><b>Swap seats</b> <span id="sSum"></span></p>
+        <div class="plan" id="sPlan" role="img" aria-label="Two seats over time when seats are swapped"></div>
+        <p class="say" id="pSay"></p>
+      </div>
+      <figcaption><b>A fixed group takes as long as its longest answer.</b> Add up the longest of each group. When swapping, a seat only stays empty once nobody is left in line.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Try to make the two equal. It works when the people in a group have answers of the same length. If a server could know the lengths in advance, it could sort people into matching groups. For the twelve people above, sorting cuts fixed groups from 260 steps to 178. Swapping needs 160, without knowing anything.</p>
+  </section>
+
+  <section>
+    <h2>Why sharing is almost free</h2>
+    <p>To write one word, the GPU has to bring the whole model out of memory: <b>0.99 GB</b> for this small one. Apple says my laptop can move 153 GB per second. So a single word can't take less than 0.99 &divide; 153 seconds, or <b>6.5 ms</b>. I measured 8.5 ms.</p>
+    <p>So most of the time goes into fetching, not calculating. And the numbers that were fetched can be used again and again before they are put away. Here's a tiny table with two numbers, 2 and 1, serving three people:</p>
+    <div class="tscroll"><table class="bugs num mini">
+      <tr><th>Person</th><th>Their numbers</th><th>Times the table (2, 1)</th><th>Result</th></tr>
+      <tr><td>Ana</td><td>(3, 1)</td><td>3 &times; 2 + 1 &times; 1</td><td><b>7</b></td></tr>
+      <tr><td>Ben</td><td>(0, 2)</td><td>0 &times; 2 + 2 &times; 1</td><td><b>2</b></td></tr>
+      <tr><td>Chi</td><td>(1, 1)</td><td>1 &times; 2 + 1 &times; 1</td><td><b>3</b></td></tr>
+    </table></div>
+    <p style="margin-top:18px">The table is fetched <b>once</b>, and used three times. Each extra person only adds a little arithmetic.</p>
+  </section>
+
+  <section>
+    <h2>Where it stops being free</h2>
+    <p>A little arithmetic still adds up. I kept adding people until the picture changed.</p>
+    <figure>
+      <div class="plot">
+        <div class="qs" id="nPick" role="group" aria-label="Choose what to show"></div>
+        <div id="nBars"></div>
+        <p class="say" id="nSay"></p>
+      </div>
+      <figcaption><b>64 people for the price of one and a half.</b> After that, twice the people means almost twice the wait. &ldquo;Words&rdquo; here means tokens.</figcaption>
+    </figure>
+    <p style="margin-top:22px">You can predict that turning point. In the largest groups, each extra person adds about <b>0.14 ms</b> of arithmetic. Fetching the model takes about 8.5 ms. The two are equal at 8.5 &divide; 0.14, or around <b>60 people</b>. Below that, the GPU mostly waits for memory. Above it, memory mostly waits for the GPU.</p>
+    <p>That's the trade every AI service makes. Bigger groups serve more people with the same machine, but each person's words come more slowly.</p>
+  </section>
+
+  <section>
+    <h2>What can't be shared</h2>
+    <p>Everybody uses the same model, but the <b>notes</b> are personal. At every step, the GPU also has to fetch each person's own notes. For short chats that's nothing. For long ones, it's a different story.</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Text so far, each</th><th>1 person</th><th>8 people</th><th>32 people</th></tr>
+        <tr><td>16 tokens</td><td>8.6 ms</td><td>8.9 ms</td><td>11.8 ms</td></tr>
+        <tr><td>500 tokens</td><td>8.8 ms</td><td>9.8 ms</td><td>14.9 ms</td></tr>
+        <tr><td>2,000 tokens</td><td>9.4 ms</td><td>12.4 ms</td><td><b>24.3 ms</b></td></tr>
+      </table></div>
+      <figcaption><b>Long chats double the wait.</b> Time for everyone to get one more word. With 32 people and 2,000 tokens each, the notes take up 0.79 GB, nearly as much as the model itself.</figcaption>
     </figure>
   </section>
 
@@ -80,7 +130,22 @@
       </table></div>
       <figcaption><b>Same laptop, same questions, three times faster.</b> Time until all 12 are done, and the average wait for a first word in the real runs. Middle result of six runs each.</figcaption>
     </figure>
-    <p>With equal lengths, the real runs agreed too: both methods took 1.24 seconds.</p>
+    <p style="margin-top:22px">With equal lengths, the real runs agreed too: both methods took 1.24 seconds.</p>
+  </section>
+
+  <section>
+    <h2>What if people keep arriving?</h2>
+    <p>Real people don't arrive together. They come at random moments, all day. With the same four seats and the same speeds, I simulated 6,000 people arriving at different rates.</p>
+    <figure>
+      <div class="plot">
+        <div class="legend"><span><i style="background:var(--accent)"></i>fixed groups</span><span><i style="background:var(--c1)"></i>swap seats</span></div>
+        <div class="cbox" id="arr"><div class="cv"></div></div>
+        <div class="mbar2 pbar"><label for="aAt">People per second <b id="aV"></b></label><input type="range" id="aAt" min="0" max="28" step="1" value="16"></div>
+        <div class="vstats two"><div><b id="aG"></b><span>wait with fixed groups</span></div><div><b id="aS"></b><span>wait with swapped seats</span></div></div>
+      </div>
+      <figcaption><b>Waiting doesn't grow slowly. It explodes.</b> Average wait for a first word. This one is a simulation, using speeds I measured.</figcaption>
+    </figure>
+    <p style="margin-top:22px">While there's room to spare, a busy moment is followed by a quiet one, and the line clears. Close to the limit, there are no quiet moments left. Past the limit, people arrive faster than they can be served, and the line grows for as long as they keep coming. For fixed groups, that happens at about <b>6 people per second</b>. Swapping still copes with 8, on the same laptop.</p>
   </section>
 
   <section>
@@ -90,17 +155,68 @@
       <div class="plot"><div id="pause"></div></div>
       <figcaption><b>Each bar is the wait for one more word.</b> Four people are getting answers when a fifth arrives with a 3,000-token document. Cut into pieces, the document slows them for longer, but nobody freezes.</figcaption>
     </figure>
-    <p>Reading in pieces isn't free: the newcomer waited 356 ms for a first word instead of 312. With even smaller pieces, of 128 tokens, the longest pause fell to 29 ms but the newcomer waited 608. Someone always pays, and the server has to choose who.</p>
+    <p style="margin-top:22px">Reading in pieces isn't free: the newcomer waited 356 ms for a first word instead of 312. With even smaller pieces, of 128 tokens, the longest pause fell to 29 ms but the newcomer waited 608. Someone always pays, and the server has to choose who.</p>
+  </section>
+
+  <section>
+    <h2>Does sharing change your answer?</h2>
+    <p>It shouldn't. Nobody can see anyone else's words, and I always took the top word, so there was no luck involved. Yet when I ran 12 questions alone and then together, <b>7 of the 12</b> answers came out differently.</p>
+    <figure>
+      <div class="plot"><table class="bugs">
+        <tr><th>Why is the sky blue?</th><th>From the 31st piece on</th></tr>
+        <tr><td>Alone</td><td>&ldquo;The blue light <b>from the sun</b> is scattered by these particles&rdquo;</td></tr>
+        <tr><td>With 11 others</td><td>&ldquo;The blue light <b>is scattered</b> by the gases in the atmosphere&rdquo;</td></tr>
+      </table></div>
+      <figcaption><b>Same question, same model, no dice.</b> The first 30 pieces were identical, then one near-tie went the other way.</figcaption>
+    </figure>
+    <p style="margin-top:22px">The cause is <b>rounding</b>. This model uses 16-bit numbers, which keep only two or three digits. When the group size changes, the GPU does its sums in a different order, and the last digit can change. Usually nothing happens. But when two words are almost tied, that's enough to swap them, and every later word follows.</p>
+    <p>To check, I repeated the test with 32-bit numbers, which keep about seven digits. This time <b>0 of the 12</b> answers changed. The price is a model that takes up twice the memory.</p>
+    <p>It isn't random, though. Running the same 12 people together again gave exactly the same 12 answers. On a busy service you never get the same neighbours twice, which is one reason why even the most careful settings can give you a different answer.</p>
+  </section>
+
+  <section>
+    <h2>Write it yourself</h2>
+    <p>This is the whole idea of all three methods. The difference between a slow server and a fast one is the single word <code>swap</code>.</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost" id="copy">Copy</button><pre id="code" tabindex="0" aria-label="Python code for filling seats"><code>def serve(answers, seats, swap):
+    waiting, seated = list(answers), []       # each number: words still to write
+    steps = empty = 0
+    while waiting or seated:
+        if swap or not seated:                # swap: fill any free seat, any time
+            while waiting and len(seated) &lt; seats:
+                seated.append(waiting.pop(0))
+        steps += 1                            # one trip through the model...
+        empty += seats - len(seated)
+        seated = [n - 1 for n in seated if n &gt; 1]   # ...is one word for everyone
+    return steps, empty
+
+answers = [18, 64, 24, 110, 30, 12, 48, 90, 20, 36, 16, 60]
+
+for name, seats, swap in [(&quot;one at a time&quot;, 1, False),
+                          (&quot;fixed groups &quot;, 4, False),
+                          (&quot;swap seats   &quot;, 4, True)]:
+    steps, empty = serve(answers, seats, swap)
+    print(name, steps, &quot;steps,&quot;, empty, &quot;empty seats along the way&quot;)</code></pre></div>
+      <figcaption><b>528 steps, 260, then 160.</b> The answers are the same twelve lengths as in the first picture.</figcaption>
+    </figure>
+    <p style="margin-top:22px"><b>Now try this.</b> Sort the answers first, and run it again. Then put the longest answer last in line. Why does even swapping leave seats empty at the end?</p>
   </section>
 
   <section>
     <h2>Where this picture is too simple</h2>
     <ul class="contrib">
-      <li><b>Four seats is tiny.</b> Real servers seat many more, and the limit is usually memory for everyone's notes. That's the story of <a href="../kv-cache/">why long chats fill up a GPU</a>.</li>
-      <li><b>Everyone arrives together here.</b> Real people arrive at any moment. That makes fixed groups look even worse, because a latecomer can't join a group that has started.</li>
-      <li><b>One laptop, one small model.</b> Your numbers would differ. The first post measured the same effect with other software and got a different speedup.</li>
+      <li><b>Four seats is tiny.</b> Real servers seat many more, and the limit is usually memory for everyone's notes.</li>
+      <li><b>One laptop, one small model.</b> On another machine, the turning point would be somewhere else. The first post measured the same effect with other software and got a different speedup.</li>
+      <li><b>Memory isn't always the slow part.</b> While reading a long question, the GPU works on many words at once, so arithmetic is the limit there.</li>
       <li><b>Answers had a set length.</b> I fixed how many words each person got, so that all three methods did exactly the same work.</li>
+      <li><b>My line is perfectly polite.</b> Real servers may let short questions go first, or pause someone when memory runs out.</li>
     </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>Qwen2.5-0.5B with 16-bit numbers, in MLX on an Apple M5 laptop. Group sizes were tested in random order, four rounds each, with short questions. I used the middle values. For the notes test, each person had a different piece of text, and I ran it twice with nearly identical results. For the comparison of answers, each one was 100 tokens long.</p>
+    <p>In <a href="../next-word/">the chapter on choosing words</a>, a similar test gave identical answers. That one used 32-bit numbers, just like the second run here.</p>
   </section>
 
   <section>
@@ -108,7 +224,8 @@
     <ul class="src">
       <li><a href="https://www.usenix.org/conference/osdi22/presentation/yu">Orca</a>, the paper that made swapping at every word popular.</li>
       <li><a href="https://arxiv.org/abs/2403.02310">Sarathi-Serve</a>, on reading long questions in pieces.</li>
-      <li><a href="https://docs.vllm.ai/en/latest/">vLLM</a>, a widely used open server that does both.</li>
+      <li><a href="https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/">Defeating Nondeterminism in LLM Inference</a>, on why your neighbours can change your answer, and how to stop it.</li>
+      <li><a href="https://docs.vllm.ai/en/latest/">vLLM</a>, a widely used open server that swaps seats and reads in pieces.</li>
       <li><a href="../press-enter/">What happens when you press Enter?</a> Where the seat fits in the whole journey.</li>
     </ul>
   </section>
@@ -118,7 +235,8 @@
   <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
 </div>
 <script src="../../assets/blog/batch-sim.js?v=1" defer></script>
-<script src="../../assets/blog/batching.js?v=1" defer></script>
+<script src="../../assets/blog/batching.js?v=2" defer></script>
+<script src="../../assets/blog/batch-deep.js?v=1" defer></script>
 <script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
