@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How do you make a model answer faster? · Mourya Reddy</title>
+<meta name="description" content="The slow part is fetching the model from memory. Fetch less by using smaller numbers, or fetch fewer times by letting a small model guess ahead. Race them with real recordings.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/faster/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How do you make a model answer faster? · Mourya Reddy">
+<meta property="og:description" content="The slow part is fetching the model from memory. Fetch less by using smaller numbers, or fetch fewer times by letting a small model guess ahead. Race them with real recordings.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/faster/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=13">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">AI inference</div>
+    <h1>How do you make a model answer faster?</h1>
+    <p class="lede">You don't need a faster computer. You can shrink the model's numbers, or let a small, quick model guess what the big one is about to say. The second trick sounds like cheating, but the answer stays the same.</p>
+    <p class="meta">December 2026 · 14 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="A race between a big model alone and a big model with a small helper">
+    <div class="plot">
+      <div class="qs" id="tPick" role="group" aria-label="Choose a task"></div>
+      <p class="pline" id="tAsk"></p>
+      <div class="lanes">
+        <div><p class="lh"><b>Big model alone</b><span id="cA"></span></p><div class="lane" id="lA" tabindex="0" aria-label="Text from the big model alone"></div></div>
+        <div><p class="lh"><b>With a small helper</b><span id="cB"></span></p><div class="lane" id="lB" tabindex="0" aria-label="Text with the helper"></div></div>
+      </div>
+      <div class="last"><span>last guesses</span><div id="lg"></div></div>
+      <div class="rkey"><span><i class="g1"></i>guessed by the small model, kept</span><span><i class="g2"></i>written by the big model</span><span><i class="g3"></i>wrong guess</span></div>
+      <div class="vstats"><div><b id="rA"></b><span>trips, big model alone</span></div><div><b id="rB"></b><span>trips with the helper</span></div><div><b id="rX"></b><span>speed with the helper</span></div></div>
+      <div class="mbar2 pbar"><label for="gK">Guesses each time <b id="gV"></b></label><input type="range" id="gK" min="1" max="8" step="1" value="4"></div>
+      <div class="mbar2"><button type="button" class="btn" id="rPlay">Play</button><input type="range" id="rAt" min="0" max="100" value="100" aria-label="Time"></div>
+    </div>
+    <figcaption><b>Real words, real guesses, real speed.</b> I recorded an 8-billion-number model on my laptop, and a model 16 times smaller guessing at every word. Your browser replays them with the times I measured.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Two ways to go faster</h2>
+    <p>In <a href="../batching/">the last chapter</a>, writing one word meant fetching the whole model from memory. The fetching took longer than the arithmetic. So there are two ways to speed up:</p>
+    <ul class="contrib">
+      <li><b>Fetch less.</b> Store the model with smaller numbers, so there's less to carry.</li>
+      <li><b>Fetch fewer times.</b> Get several words out of every trip.</li>
+    </ul>
+    <p>The race above uses both. The big model was already shrunk to about a third of its normal size, or it would barely fit on my laptop. Let's start there.</p>
+  </section>
+
+  <section>
+    <h2>Way one: smaller numbers</h2>
+    <p>A model is a long list of numbers like 0.0154 and &minus;0.0243. Normally each one takes up 16 bits, which is 16 yes-or-no switches. With 4 bits there are only 16 possible values. So you lay down a <b>ruler</b> with 16 marks, and move every number to its nearest mark.</p>
+    <figure>
+      <div class="plot">
+        <div class="qs" id="bPick" role="group" aria-label="Choose how many bits each number gets"></div>
+        <div id="ruler"></div>
+        <div class="vstats"><div><b id="bG"></b><span>size of the model</span></div><div><b id="bM"></b><span>time per word</span></div><div><b id="bS"></b><span>same top word as before</span></div></div>
+        <div class="said"><p><span>Why is the sky blue?</span> <b id="oS"></b></p><p><span>The capital of France is</span> <b id="oF"></b></p></div>
+      </div>
+      <figcaption><b>Eight bits are nearly free. Four are a bargain with a catch.</b> The dots are 64 real numbers from the small model, and the texts are what it really wrote at each size.</figcaption>
+    </figure>
+    <p style="margin-top:22px">With 4 bits, this small model is <b>2.5 times faster</b>, but its top word changes three times out of ten. And it no longer says Paris. With 2 bits, there's nothing left. Below 3 bits it doesn't even get faster, because fetching is no longer the slow part.</p>
+    <p>Big models cope much better. The one in the race uses mostly 4 bits too, and it still finishes &ldquo;The capital of France is&rdquo; with Paris.</p>
+  </section>
+
+  <section>
+    <h2>Round eight numbers by hand</h2>
+    <p>Take these eight numbers and 4 bits. The lowest is &minus;0.31 and the highest is 0.44. Sixteen marks have 15 gaps between them, so each gap is (0.44 + 0.31) &divide; 15 = <b>0.05</b>.</p>
+    <div class="tscroll"><table class="bugs num mini">
+      <tr><th>Number</th><th>Steps from the lowest</th><th>Mark we store</th><th>What comes back</th></tr>
+      <tr><td>0.12</td><td>0.43 &divide; 0.05 = 8.6</td><td><b>9</b></td><td>&minus;0.31 + 9 &times; 0.05 = 0.14</td></tr>
+      <tr><td>&minus;0.31</td><td>0</td><td><b>0</b></td><td>&minus;0.31</td></tr>
+      <tr><td>0.05</td><td>0.36 &divide; 0.05 = 7.2</td><td><b>7</b></td><td>0.04</td></tr>
+      <tr><td>0.44</td><td>0.75 &divide; 0.05 = 15</td><td><b>15</b></td><td>0.44</td></tr>
+    </table></div>
+    <p style="margin-top:18px">Only the mark is stored: a whole number from 0 to 15. The ruler itself needs two more numbers, its start and its gap. No number moves by more than half a gap.</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python code for rounding numbers"><code>def squeeze(numbers, bits):
+    low, high = min(numbers), max(numbers)
+    step = (high - low) / (2 ** bits - 1)            # distance between two marks
+    marks = [round((x - low) / step) for x in numbers]   # this is what we store
+    return marks, [round(low + m * step, 2) for m in marks]
+
+numbers = [0.12, -0.31, 0.05, 0.44, -0.08, 0.27, -0.19, 0.02]
+for bits in (8, 4, 2):
+    print(bits, &quot;bits:&quot;, *squeeze(numbers, bits))
+
+print(&quot;one big number:&quot;, squeeze(numbers + [6.0], 4)[1])</code></pre></div>
+      <figcaption><b>Look at the last line.</b> I added a single big number, 6.0. The ruler has to stretch to reach it, and most of the small numbers end up on the same mark.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Why one ruler isn't enough</h2>
+    <p>One unusual number can spoil the ruler for everybody. So real systems use many short rulers. I gave the same model 4 bits every time, and changed only how many numbers share a ruler.</p>
+    <figure>
+      <div class="plot"><div id="share"></div></div>
+      <figcaption><b>One ruler per table destroys the model.</b> How often the top word stays the same as with 16 bits. The bits are the same in every row.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Short rulers cost a little space. With 64 numbers per ruler, a &ldquo;4-bit&rdquo; model really uses 4.5 bits per number. Better methods go further: they test which numbers matter most and round those with more care.</p>
+  </section>
+
+  <section>
+    <h2>Way two: guess ahead</h2>
+    <p>Now fetch fewer times. A model normally writes one word per trip, because it needs each word before it can write the next. But <b>checking</b> words is different. If someone hands the big model four words, it can check all of them in one trip.</p>
+    <figure>
+      <div class="plot"><div id="chk"></div></div>
+      <figcaption><b>Checking nine words takes about as long as writing one.</b> Time for one trip through the big model. It's the same reason that sharing was almost free: the model is fetched once.</figcaption>
+    </figure>
+    <p style="margin-top:22px">So a small, quick model runs ahead and guesses. Then the big model reads all the guesses at once:</p>
+    <ul class="contrib">
+      <li><b>Keep</b> every guess that matches the word the big model would have written itself.</li>
+      <li><b>Stop</b> at the first one that doesn't match, and throw away the rest.</li>
+      <li><b>Add</b> the big model's own word there. So even a round of bad guesses gives one good word.</li>
+    </ul>
+    <p>This is called <b>speculative decoding</b>. The small model never decides anything. It only saves trips when it happens to be right.</p>
+  </section>
+
+  <section>
+    <h2>When is guessing worth it?</h2>
+    <p>Do the sum for four guesses. The small model needs 6.5 ms for each guess, and the check takes 57.6 ms:</p>
+    <div class="flow"><span><b>4 &times; 6.5</b>ms to guess</span><i>+</i><span><b>57.6</b>ms to check</span><i>=</i><span><b>84</b>ms per round</span></div>
+    <p>Alone, the big model writes a word every 52 ms. So a round has to bring at least 84 &divide; 52 = <b>1.6 words</b> to pay off. For code, it brought 4.8. For the strange story, just 1.8.</p>
+    <figure>
+      <div class="plot">
+        <div class="cbox" id="sp"><div class="cv"></div></div>
+      </div>
+      <figcaption><b>Predictable text flies. Surprising text drags.</b> Speed compared with the big model alone. Lines are replayed from the recordings, and dots are real timed runs.</figcaption>
+    </figure>
+    <div class="tscroll" style="margin-top:22px"><table class="bugs num">
+        <tr><th>Real runs</th><th>First guess right</th><th>2 guesses</th><th>4 guesses</th><th>8 guesses</th></tr>
+        <tr><td>Write code</td><td>97%</td><td>2.3&times;</td><td>3.0&times;</td><td>3.7&times;</td></tr>
+        <tr><td>Fix the spelling</td><td>92%</td><td>2.1&times;</td><td>2.6&times;</td><td>2.9&times;</td></tr>
+        <tr><td>Explain the sky</td><td>60%</td><td>1.6&times;</td><td>1.4&times;</td><td>1.2&times;</td></tr>
+        <tr><td>List the planets</td><td>64%</td><td>1.5&times;</td><td>1.4&times;</td><td>1.3&times;</td></tr>
+        <tr><td>A strange story</td><td>47%</td><td>1.4&times;</td><td>1.1&times;</td><td>0.9&times;</td></tr>
+    </table></div>
+    <p style="margin-top:18px">With eight guesses, the story came out <b>slower</b> than with no helper at all. Most guesses were thrown away, but the time to make them was still spent. Good servers watch how often the guesses are right, and guess less when it goes badly.</p>
+  </section>
+
+  <section>
+    <h2>Is the answer really the same?</h2>
+    <p>On paper, yes: a guess is only kept if the big model agrees. In my 15 runs, <b>9 gave exactly the same words</b> as the big model alone. The other 6 went a different way at some point, so I looked at those places.</p>
+    <p>In all six, the big model's two best words were tied, or a single rounding step apart. In the story, &ldquo;cliff&rdquo; scored 28.125 and &ldquo;mountain&rdquo; scored 28.125. It's the effect from <a href="../batching/">the last chapter</a>: doing the sums in a different order can flip a tie. The helper didn't change the model's mind. There was nothing to choose between.</p>
+  </section>
+
+  <section>
+    <h2>What if the word is drawn, not picked?</h2>
+    <p>So far, the big model always took its top word. Usually a word is <a href="../next-word/">drawn by chance</a>. Then &ldquo;does it match?&rdquo; isn't the right question any more. We need the draws to come out with the <b>big model's chances</b>, even though the small model does the drawing.</p>
+    <div class="tscroll"><table class="bugs num mini">
+      <tr><th>Word</th><th>Small model</th><th>Big model</th><th>Keep the guess</th></tr>
+      <tr><td>blue</td><td>80%</td><td>60%</td><td>60 &divide; 80 = <b>75%</b> of the time</td></tr>
+      <tr><td>grey</td><td>10%</td><td>30%</td><td><b>always</b></td></tr>
+      <tr><td>red</td><td>10%</td><td>10%</td><td><b>always</b></td></tr>
+    </table></div>
+    <p style="margin-top:18px">The small model says blue too often, so a quarter of its blues are rejected. That leaves 80 &times; 75% = <b>60%</b> blue, just as it should be. The rejected 20% are drawn again, but only from words the small model says too rarely. Here that's only grey: 10 + 20 = <b>30%</b>.</p>
+    <figure>
+      <div class="plot">
+        <div id="dBars"></div>
+        <div class="mbar2 pbar" style="margin-bottom:0"><button type="button" class="btn" id="dGo">Draw 1,000 words</button><label id="dN" aria-live="polite"></label></div>
+      </div>
+      <figcaption><b>A wrong helper, and still the right chances.</b> The marks show the big model's chances. The bars are what comes out after keeping and rejecting.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Write it yourself</h2>
+    <p>Here is the whole trick with two toy models that write letters. The big one remembers six letters, the small one only two. Every line of output has the same text, with fewer and fewer trips.</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python code for guessing ahead"><code>from collections import Counter
+
+text = &quot;the sky is blue because the air sends blue light to us. &quot; \
+       &quot;the sea is blue because the sea takes in red light. &quot;
+
+def model(memory):                  # a toy model: remembers a few letters
+    def next_letter(so_far):
+        end = so_far[-memory:]
+        seen = [text[i + memory] for i in range(len(text) - memory)
+                if text[i:i + memory] == end]
+        return Counter(seen).most_common(1)[0][0]
+    return next_letter
+
+big, small = model(6), model(2)
+
+def write(start, letters, guesses):
+    out, trips = start, 0
+    while len(out) &lt; len(start) + letters:
+        draft = out
+        for _ in range(guesses):
+            draft += small(draft)           # the small model runs ahead
+        trips += 1                          # one trip: big checks every guess
+        while len(out) &lt; len(draft) and big(out) == draft[len(out)]:
+            out += draft[len(out)]          # keep the guesses it agrees with
+        out += big(out)                     # and add one letter of its own
+    return out[:len(start) + letters], trips
+
+for guesses in (0, 2, 4, 8):
+    out, trips = write(&quot;the sky&quot;, 80, guesses)
+    print(guesses, &quot;guesses:&quot;, trips, &quot;trips&quot;, &quot;|&quot;, out[:40])</code></pre></div>
+      <figcaption><b>80 trips, then 34, 23 and 16.</b> In this toy, the big model checks the guesses one by one. In a real model, one trip checks them all.</figcaption>
+    </figure>
+    <p style="margin-top:22px"><b>Now try this.</b> Make the small model remember just one letter, or five. How many trips do you need? Then print how many guesses are thrown away.</p>
+  </section>
+
+  <section>
+    <h2>When the server is busy</h2>
+    <p>Guessing uses the arithmetic that would otherwise sit idle. But on a busy server, other people are already using it.</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>People sharing</th><th>One word each</th><th>Four guesses each, checked</th><th>Extra time</th></tr>
+        <tr><td>1</td><td>49 ms</td><td>55 ms</td><td><b>1.1&times;</b></td></tr>
+        <tr><td>8</td><td>57 ms</td><td>84 ms</td><td><b>1.5&times;</b></td></tr>
+        <tr><td>32</td><td>83 ms</td><td>228 ms</td><td><b>2.7&times;</b></td></tr>
+      </table></div>
+      <figcaption><b>With 32 people, checking isn't free any more.</b> Each person would need almost three words per round just to break even, before counting the time spent guessing.</figcaption>
+    </figure>
+    <p style="margin-top:22px">So the two tricks compete for the same spare time. A quiet server should guess ahead. A full one should serve more people.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>My helper is a separate model.</b> Many servers train a small extra part inside the big model instead. It sees what the big model is thinking, so it guesses better.</li>
+      <li><b>My rounding is the plain kind.</b> Careful methods lose much less at 4 bits, and big models lose less than this small one.</li>
+      <li><b>&ldquo;Same top word&rdquo; is a rough test.</b> It shows how much the model changed, not whether its answers got worse.</li>
+      <li><b>Both models take up memory.</b> The helper needs room for itself and for its own notes.</li>
+      <li><b>Five texts, one laptop.</b> The pattern should hold elsewhere. The exact numbers won't.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>Everything ran in MLX on an Apple M5 laptop. The big model is Qwen3-8B, mostly with 4 bits, and the helper is Qwen2.5-0.5B with 8 bits. They split text into the same pieces, which this trick needs. Each text is up to 100 pieces long, always taking the top word. A single trip took 49 ms, but over a whole text the big model averaged 52 ms per word. &ldquo;Words&rdquo; here means those pieces.</p>
+    <p>For the smaller numbers I used Qwen2.5-0.5B, with 64 numbers per ruler, and tested the top word at 3,577 places in this blog's own text. In the race, a trip that checks 1 to 8 guesses takes between 53 and 59 ms. Its results are close to the real runs in the table.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://arxiv.org/abs/2211.17192">Fast Inference from Transformers via Speculative Decoding</a>, with the proof that drawing works too.</li>
+      <li><a href="https://arxiv.org/abs/2503.01840">EAGLE-3</a>, a helper that lives inside the big model.</li>
+      <li><a href="https://arxiv.org/abs/2210.17323">GPTQ</a> and <a href="https://arxiv.org/abs/2306.00978">AWQ</a>, two careful ways to round a model.</li>
+      <li><a href="https://huggingface.co/Qwen/Qwen3-8B">Qwen3-8B</a> and <a href="https://huggingface.co/Qwen/Qwen2.5-0.5B">Qwen2.5-0.5B</a>, the models used here.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../raft/"><span>Next in the story</span><b>How do servers agree when some of them crash?</b></a>
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/fast-data.js?v=1" defer></script>
+<script src="../../assets/blog/fast.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
