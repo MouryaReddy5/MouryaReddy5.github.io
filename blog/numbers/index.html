@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What are all those billions of numbers? · Mourya Reddy</title>
+<meta name="description" content="Open the file of a real language model. Count its 494,032,768 numbers by hand, take some out, and meet the one number that breaks it.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/numbers/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="What are all those billions of numbers? · Mourya Reddy">
+<meta property="og:description" content="Open the file of a real language model. Count its 494,032,768 numbers by hand, take some out, and meet the one number that breaks it.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/numbers/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=40">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Foundations</div>
+    <h1>What are all those billions of numbers?</h1>
+    <p class="lede">You download a language model. There's no list of facts inside, and no rules for grammar. There's one file, and it's full of numbers. This small one has 494,032,768 of them. What are they for? And does every one matter? I took some out to see. One of them turned out to matter a lot.</p>
+    <p class="meta">December 2026 · 12 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="The four kinds of tables inside a language model">
+    <div class="plot">
+      <div class="clab">Open a part</div>
+      <div class="qs" id="bwPart" role="group" aria-label="Choose a part of the model"></div>
+      <div class="bw-bar" id="bwBar" aria-hidden="true"></div>
+      <div class="bw-grid" id="bwGrid" role="img" aria-label="288 real numbers from this part, drawn as coloured squares"></div>
+      <p class="bw-one" id="bwOne"></p>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="bwT"></p><p id="bwS"></p></div>
+    </div>
+    <figcaption><b>These are real numbers from the file of Qwen2.5-0.5B.</b> Orange is above zero, blue is below, and stronger means further away. Tap a square to read it. The bar shows how much of the file each part takes.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Just tables</h2>
+    <p>The file holds <b>290 tables</b>. A table is rows and columns of numbers, and nothing else. There are only four kinds, and Book 1 used all of them: the list for <a href="../text-to-numbers/">each word</a>, the tables for <a href="../attention/">looking at other words</a>, the ones for <a href="../between-looks/">thinking about them</a>, and some small helpers that keep the numbers at a good size.</p>
+    <p>People call the numbers <b>parameters</b> or <b>weights</b>. &ldquo;A 7B model&rdquo; means a model with 7 billion of them.</p>
+    <p>Nobody typed them in. The model started with random numbers, and they were changed a tiny bit, again and again, until it became good at guessing the next word. When you use the model, <b>they don't change any more</b>. Your question goes through them, and they stay as they are.</p>
+  </section>
+
+  <section>
+    <h2>Count them by hand</h2>
+    <p>You only need four facts, and they are public: this model knows 151,936 tokens, uses a list of 896 numbers for each, has 24 layers, and has 4,864 switches in each layer.</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Part</th><th>By hand</th><th>Numbers</th></tr>
+        <tr><td>Words</td><td>151,936 &times; 896</td><td>136,134,656</td></tr>
+        <tr><td>Attention, one layer</td><td>2 &times; (896 &times; 896) + 2 &times; (896 &times; 128) + 1,152</td><td>1,836,160</td></tr>
+        <tr><td>Thinking, one layer</td><td>3 &times; (4,864 &times; 896)</td><td>13,074,432</td></tr>
+        <tr><td>Both, for 24 layers</td><td>24 &times; 14,910,592</td><td>357,854,208</td></tr>
+        <tr><td>Helpers</td><td>49 &times; 896</td><td>43,904</td></tr>
+        <tr><td><b>All</b></td><td></td><td><b>494,032,768</b></td></tr>
+      </table></div>
+      <figcaption><b>It's exactly right, down to the last number.</b> Each one takes 2 bytes, so the file is 988 MB.</figcaption>
+    </figure>
+    <p style="margin-top:22px">You can check it without downloading the model. The file starts with a table of contents, and this code reads only that:</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python program that reads the table of contents of a model file"><code>import json, urllib.request
+from math import prod
+
+URL = &quot;https://huggingface.co/Qwen/Qwen2.5-0.5B/resolve/main/model.safetensors&quot;
+
+def read(first, last):                         # ask for a small piece of the file
+    request = urllib.request.Request(URL, headers={&quot;Range&quot;: f&quot;bytes={first}-{last}&quot;})
+    return urllib.request.urlopen(request).read()
+
+size = int.from_bytes(read(0, 7), &quot;little&quot;)    # how long is the table of contents?
+tables = json.loads(read(8, 7 + size))
+tables.pop(&quot;__metadata__&quot;, None)
+
+parts = {&quot;embed&quot;: 0, &quot;self_attn&quot;: 0, &quot;mlp&quot;: 0, &quot;norm&quot;: 0}
+for name, table in tables.items():
+    part = next(p for p in parts if p in name)
+    parts[part] += prod(table[&quot;shape&quot;])        # rows times columns
+
+for part, count in parts.items():
+    print(f&quot;{part:10}{count:&gt;15,}&quot;)
+print(f&quot;{&#x27;total&#x27;:10}{sum(parts.values()):&gt;15,} in {len(tables)} tables&quot;)</code></pre></div>
+      <figcaption><b>It needs the internet, but it reads only 32 KB of the 988 MB.</b> <b>Now try this:</b> change <code>0.5B</code> to <code>1.5B</code>, and count the bigger brother.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>How does a model get big?</h2>
+    <p>The same sum works for bigger models of this family. Pick one, then change it:</p>
+    <figure>
+      <div class="plot">
+        <div class="clab">Start from</div>
+        <div class="qs" id="bwFrom" role="group" aria-label="Choose a model to start from"></div>
+        <div class="vlen"><label for="bwW">Numbers for each word</label><input type="range" id="bwW" min="512" max="8192" step="128"><b id="bwWN"></b></div>
+        <div class="vlen"><label for="bwL">Layers</label><input type="range" id="bwL" min="4" max="100" step="1"><b id="bwLN"></b></div>
+        <div class="flow bw-res" id="bwRes"></div>
+        <p class="say" id="bwV"></p>
+      </div>
+      <figcaption><b>More layers add up, but a longer list multiplies.</b> In a big model, twice as many layers need almost twice the numbers. A list twice as long needs almost four times as many, because most tables grow in both directions.</figcaption>
+    </figure>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Model</th><th>Layers</th><th>List for each word</th><th>Numbers</th><th>File</th></tr>
+        <tr><td>Qwen2.5-0.5B</td><td>24</td><td>896</td><td>0.49 billion</td><td>1 GB</td></tr>
+        <tr><td>Qwen2.5-7B</td><td>28</td><td>3,584</td><td>7.6 billion</td><td>15 GB</td></tr>
+        <tr><td>Qwen2.5-72B</td><td>80</td><td>8,192</td><td>72.7 billion</td><td>145 GB</td></tr>
+        <tr><td>Kimi K2</td><td>61</td><td>7,168</td><td><b>1,026 billion</b></td><td>1,029 GB</td></tr>
+      </table></div>
+      <figcaption><b>The last one has fewer layers and shorter lists than the one above it, but 14 times the numbers.</b> How? Most of it rests while it works. That's chapter 3 of this book.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Does every number matter?</h2>
+    <p>Most of them are tiny. 98% are closer to zero than 0.05. So I set some to zero, in every table, and let the model guess the next token 2,805 times. Normally it gets 26.8% right:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>What I set to zero</th><th>Next token right</th></tr>
+        <tr><td>Nothing</td><td>26.8%</td></tr>
+        <tr><td>The smallest 10% (49 million numbers)</td><td><b>26.6%</b></td></tr>
+        <tr><td>The smallest 30%</td><td>21.4%</td></tr>
+        <tr><td>The smallest 50%</td><td>8.6%</td></tr>
+        <tr><td>Any 10%, by chance</td><td>5% to 10%</td></tr>
+        <tr><td>The biggest 0.01% (49,000 numbers)</td><td><b>9.1%</b></td></tr>
+      </table></div>
+      <figcaption><b>Losing 49 million small numbers hardly hurts. Losing 49,000 big ones ruins it.</b> That's why models can be made smaller, if you choose carefully.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>One number out of 494 million</h2>
+    <p>Then I searched for single numbers. I set 60 random ones to zero, one at a time. Nothing happened, as you would expect. But in layer 2, where a very strong switch meets a very strong output, there's one that is different: <b>&minus;0.449</b>.</p>
+    <figure>
+      <div class="plot">
+        <div class="clab">Change this one number</div>
+        <div class="qs" id="bwSet" role="group" aria-label="Choose what to do with the one number"></div>
+        <div class="flow bw-res" id="bwOut"></div>
+        <p class="say bw-ans" id="bwA"></p>
+      </div>
+      <figcaption><b>All the other 494,032,767 numbers are the same.</b> The answers are what the real model wrote after &ldquo;Why is the sky blue?&rdquo;, always taking its most likely word.</figcaption>
+    </figure>
+    <p style="margin-top:22px">It's the biggest number in its table, but not the biggest in the model: 2,041 numbers in the other large tables are bigger. So size alone doesn't tell you. It matters because of <b>where it is</b>. It feeds a signal that all the later layers have learned to expect. Other researchers found the same thing in other models, and call it a <b>super weight</b>.</p>
+  </section>
+
+  <section>
+    <h2>The order is everything</h2>
+    <p>Last test. I kept every single number, and only <b>mixed up their places</b> inside each table. The same 494 million numbers, the same file size:</p>
+    <div class="flow"><span><b>26.8%</b>in the right places</span><i>&rarr;</i><span><b>0.0%</b>mixed up in every table</span></div>
+    <p>So what the model knows is not in the numbers one by one. It's in <b>how they fit together</b>, like letters in a book. That's also why you can't open the file and find &ldquo;Paris&rdquo;. If only one table of the 290 is mixed up, the model still gets 25.8%. The others make up for it.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>More numbers don't always mean better.</b> A newer small model can beat an older big one. What it learned from matters as much.</li>
+      <li><b>Some do nothing at all.</b> The word table has 271 rows for words that don't exist. I set all of them to zero, and nothing changed.</li>
+      <li><b>One table can have two jobs.</b> Here, the word table is used at the start and again at the end, to choose the next word. The bigger models in the list have two separate tables.</li>
+      <li><b>Not every model breaks like this one.</b> I tested one small model. In others, the special number may be somewhere else, or there may be several.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>Qwen2.5-0.5B with 32-bit numbers on an Apple M5, on the same 2,816 tokens as in the chapter about <a href="../between-looks/">switches</a>, in blocks of 256. The first token of each block can't be guessed, which leaves 2,805. For the 10% by chance I made five different choices, and the table shows the lowest and the highest result.</p>
+    <p>To find the special number, I looked in each of the 24 layers for the place where the strongest switch meets the strongest output, and set only that number to zero. In 23 layers it made little or no difference. The sizes of the big models are from the files their makers published.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://huggingface.co/Qwen/Qwen2.5-0.5B/tree/main">The model's files</a>. The big one is the numbers, and config.json has the four facts.</li>
+      <li><a href="https://huggingface.co/docs/safetensors/index">How the file is built</a>, with its table of contents at the start.</li>
+      <li><a href="https://arxiv.org/abs/2411.07191">The paper about super weights</a>, with a list for other models.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/numbers.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
