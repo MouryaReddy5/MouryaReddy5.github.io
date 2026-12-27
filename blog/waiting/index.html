@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why does it spend so much time waiting? · Mourya Reddy</title>
+<meta name="description" content="Read the same numbers in three different orders, watch the cache fill up, and see why fetching a number can take a hundred times longer than using it.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/waiting/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Why does it spend so much time waiting? · Mourya Reddy">
+<meta property="og:description" content="Read the same numbers in three different orders, watch the cache fill up, and see why fetching a number can take a hundred times longer than using it.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/waiting/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=25">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Computer architecture</div>
+    <h1>Why does it spend so much time waiting?</h1>
+    <p class="lede">A chip can multiply 6 by 7 in 3 ticks. But first it has to get the 6 and the 7. If they're in main memory, that takes about 400 ticks. So the hard part isn't the sum. It's the trip.</p>
+    <p class="meta">December 2026 · 12 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="Reading 128 numbers from memory in different orders">
+    <div class="plot">
+      <div class="qs" id="mwWalk" role="group" aria-label="Choose the order"></div>
+      <div class="mwgrid" id="mwGrid"></div>
+      <div class="nnkey mwkey"><span><i style="background:color-mix(in oklab,var(--c1) 40%,var(--card))"></i>close by now</span><span><i style="background:var(--accent)"></i>needed a trip</span><span><i style="background:color-mix(in oklab,var(--fg) 24%,var(--card))"></i>was already there</span></div>
+      <div class="vlen"><label for="mwRoom">Room for</label><input type="range" id="mwRoom" min="1" max="16" step="1" value="4"><b id="mwRoomN"></b></div>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="mwT"></p><p id="mwS"></p></div>
+      <div class="rbar"><button type="button" class="btn" id="mwRun">Play it</button></div>
+    </div>
+    <figcaption><b>All 128 numbers get read once, whatever the order.</b> One trip to memory brings back a strip of 8 neighbours, not just one number. A trip costs 400 ticks, and a number that's already close costs 3.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Desk, shelf, library</h2>
+    <p>Say you're writing an essay. The book on your desk takes seconds to reach. The one on the shelf takes a little longer. For the one in the library, you have to leave the house.</p>
+    <p>A chip works the same way. It keeps a small, fast store right next to where it calculates, called a <b>cache</b>. Behind it is a bigger, slower one. Far away is the main memory, which holds everything.</p>
+    <p>I measured each one on my Mac. To feel the difference, pretend that one tick lasts one second:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Where the number is</th><th>Room</th><th>Ticks</th><th>If a tick were a second</th></tr>
+        <tr><td>First cache</td><td>128 KB</td><td>3</td><td>3 seconds</td></tr>
+        <tr><td>Second cache</td><td>16 MB</td><td>12 to 75</td><td>Up to a minute or so</td></tr>
+        <tr><td>Main memory</td><td>Gigabytes</td><td><b>400</b></td><td>6&frac12; minutes</td></tr>
+        <tr><td>Disk</td><td>Hundreds of GB</td><td><b>330,000</b></td><td>Almost 4 days</td></tr>
+      </table></div>
+      <figcaption><b>The chip is fast. The world around it is slow.</b> This disk is an SSD, the fast kind.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Find the edges yourself</h2>
+    <p>How do you measure a cache you can't see? Make a treasure hunt: every number says where the next one is, in random order. The chip can't guess ahead or overlap anything. Then make the hunt bigger and bigger, and time each step.</p>
+    <figure>
+      <div class="plot">
+        <div class="mwbars" id="mwBars" aria-hidden="true"></div>
+        <div class="vlen"><label for="mwSize">Your data</label><input type="range" id="mwSize" min="0" max="14" step="1" value="9"><b id="mwSizeN"></b></div>
+        <p class="say" id="mwD"></p>
+      </div>
+      <figcaption><b>Ticks for each step, by the size of the data.</b> The jumps come where the data stops fitting. My Mac says its caches hold 128 KB and 16 MB, and that's where the steps are.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Why not make all of it fast?</h2>
+    <p>Because fast memory takes up a lot of space, and a lot of space means far away. One bit in a cache usually takes 6 transistors. One bit in main memory takes 1, and a tiny bucket for charge.</p>
+    <p>To build 16 GB of memory the fast way, you'd need over <b>700 billion</b> transistors. That's more than 25 whole M4 chips, just to remember things.</p>
+    <p>And distance matters by itself. In one tick, light travels about 6.5 centimetres. Electricity in a chip is much slower than that. Nothing far away can answer in a tick, however good it is.</p>
+  </section>
+
+  <section>
+    <h2>Two bets that usually win</h2>
+    <p>A cache holds a tiny part of the memory. It only helps if it holds the <b>right</b> part. So the chip makes two bets:</p>
+    <ul class="contrib">
+      <li><b>What you just used, you'll use again.</b> So it keeps recent things, and throws out whatever hasn't been touched for longest.</li>
+      <li><b>You'll soon want its neighbours.</b> So it never fetches one number. On my Mac, every trip brings 128 bytes, enough for 16 big numbers.</li>
+    </ul>
+    <p>I tested the second bet. One trip took 88 billionths of a second. A trip <b>and</b> a neighbour from the same strip took 90. A trip and a number from somewhere else took about 160, nearly the price of two.</p>
+  </section>
+
+  <section>
+    <h2>Work out the price by hand</h2>
+    <p>Say that 99 out of 100 numbers are close, at 3 ticks. Only 1 needs a trip, at 400:</p>
+    <div class="flow"><span><b>99 &times; 3</b>297 ticks</span><i>+</i><span><b>1 &times; 400</b>400 ticks</span><i>=</i><span><b>697</b>about 7 each</span></div>
+    <p>So even with 99% of them close by, more than <b>half the time</b> goes to that single trip. If it drops to 95%, the price goes from 7 to about 23 each. Small changes in what's close make a huge difference.</p>
+  </section>
+
+  <section>
+    <h2>The same sum, ten times slower</h2>
+    <p>A table is stored row by row, so numbers side by side are neighbours. Going along a row uses the whole strip. Going down a column takes one number from each strip, and by the time you come back, it's gone from the first cache.</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="C code that adds a table along its rows and then down its columns"><code>#include &lt;stdio.h&gt;
+#include &lt;time.h&gt;
+#define N 8192
+static int a[N][N];
+
+int main(void) {
+    for (int i = 0; i &lt; N; i++)
+        for (int j = 0; j &lt; N; j++) a[i][j] = i ^ j;
+
+    clock_t t = clock();
+    long along = 0;
+    for (int row = 0; row &lt; N; row++)
+        for (int col = 0; col &lt; N; col++) along += a[row][col];
+    double first = clock() - t;
+
+    t = clock();
+    long down = 0;
+    for (int col = 0; col &lt; N; col++)
+        for (int row = 0; row &lt; N; row++) down += a[row][col];
+    double second = clock() - t;
+
+    printf(&quot;same answer: %s\n&quot;, along == down ? &quot;yes&quot; : &quot;no&quot;);
+    printf(&quot;going down is %.0f times slower\n&quot;, second / first);
+}</code></pre></div>
+      <figcaption><b>The same 67 million numbers, the same answer, 10 times slower.</b> Save it as <code>walk.c</code>, then run <code>clang -O1 walk.c &amp;&amp; ./a.out</code>. It needs 256 MB of memory.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Now go back to the picture at the top. Down the columns needs 128 trips with room for 4 strips, and only 16 with room for 8. When one strip of every row fits, the order stops mattering.</p>
+    <p>There's a third trick helping the rows. When the chip notices you walking in a straight line, it fetches the next strips <b>before you ask</b>. Reading 256 MB in order cost me about one tick per number, although the memory is 400 ticks away.</p>
+  </section>
+
+  <section>
+    <h2>What if there were no caches?</h2>
+    <p>Remember the <a href="../instructions/">tiny computer</a> that worked out 6 &times; 7 in 59 instructions. It fetches each instruction from memory, and 43 of them also read or write a number. That's 102 trips.</p>
+    <p>At 400 ticks each, that makes <b>40,800 ticks</b> for 6 &times; 7. With a cache, one trip brings the whole program, and it's about 700. All the clever tricks of the <a href="../overlap/">last chapter</a> would be useless, because there'd be nothing to work on.</p>
+    <p>It's also why big AI models are hard to run. A model has gigabytes of numbers, and needs nearly all of them for every word. They can't fit in a cache, so the trip decides the speed. That's one more reason to make the <a href="../faster/">numbers smaller</a>.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>Real caches can't put a strip just anywhere.</b> Each one has only a few allowed places, so two strips can fight over a spot while others are empty.</li>
+      <li><b>A trip doesn't always mean standing still.</b> The chip can do other work meanwhile, if there's any that doesn't need the number.</li>
+      <li><b>Many trips can be under way at once.</b> One takes 400 ticks, but the road is wide. How long a trip takes and how much it can carry are different things.</li>
+      <li><b>Finding the address takes work too.</b> Each program has its own map of the memory, and looking things up in that map can miss as well.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>The picture simulates a tiny cache in your browser. It throws out whatever was used longest ago.</p>
+    <p>The timings are from an Apple M5, where one tick is 0.22 billionths of a second. For each size I walked a random hunt of at least 4 million steps, 3 times, and kept the fastest. For the disk, I wrote a file of 256 MB and read random pieces of 16 KB, with the system's own cache turned off. That took 72 millionths of a second each. The times were steady, but the clock speed itself changes. So the same trip to main memory can be 300 ticks in one run and 400 in another.</p>
+    <p>I ran the table code five times: 10, 10, 10, 11 and 10 times slower. Other settings of the compiler gave up to 30.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://lwn.net/Articles/250967/">What every programmer should know about memory</a>, long, old and still very good.</li>
+      <li><a href="https://doi.org/10.1145/216585.216588">The 1995 paper</a> that warned chips would hit a &ldquo;memory wall&rdquo;.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/waiting.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
