@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can you see what it's thinking? · Mourya Reddy</title>
+<meta name="description" content="Move a thought from one sentence to another, and the answer changes. See how to read, push and question a real model from the inside, and where each way can fool you.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/inside/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Can you see what it's thinking? · Mourya Reddy">
+<meta property="og:description" content="Move a thought from one sentence to another, and the answer changes. See how to read, push and question a real model from the inside, and where each way can fool you.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/inside/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=46">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Foundations</div>
+    <h1>Can you see what it's thinking?</h1>
+    <p class="lede">You can't open a person's head and move a thought from one to another. With a model, you can. Every number inside it is there to read, and to change. I took &ldquo;Italy&rdquo; out of one sentence, put it into another about France, and the model said that the capital of France is Rome.</p>
+    <p class="meta">December 2026 · 14 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="Moving a thought from one sentence to another">
+    <div class="plot">
+      <div class="clab">Take a thought from one sentence, and put it into another</div>
+      <div class="qs" id="vwPair" role="group" aria-label="Choose two countries"></div>
+      <div class="clab vw-gap">Which word gets the new thought?</div>
+      <div class="qs" id="vwPos" role="group" aria-label="Choose the word"></div>
+      <div class="vw-say"><span id="vwLine"></span> <b id="vwWord"></b></div>
+      <div class="vw-strip" id="vwStrip" role="img" aria-label="The answer for each layer"></div>
+      <div class="vlen"><label for="vwL">After layer</label><input type="range" id="vwL" min="0" max="22" step="1" value="9"><b id="vwLN"></b></div>
+      <div class="rtext btext vw-note" aria-live="polite"><p class="stop-title" id="vwT"></p><p id="vwS"></p></div>
+    </div>
+    <figcaption><b>These are real answers.</b> Orange boxes mean that the thought changed the answer. Move the layer to the right, then try the other word.</figcaption>
+  </figure>
+
+  <section>
+    <h2>What did I move?</h2>
+    <p>Inside the model, every word is a list of 896 numbers. Each of the 24 layers changes the list a little. After the last layer, the model turns the list of the last word into its next word.</p>
+    <p>So I ran two sentences, stopped both after the same layer, and copied one list over another:</p>
+    <div class="flow"><span><b>&hellip; capital of Italy is</b>copy the list of &ldquo;Italy&rdquo;</span><i>&rarr;</i><span><b>&hellip; capital of France is</b>paste it over &ldquo;France&rdquo;</span></div>
+    <p>Then I let the second sentence run to the end. The text still says France. In 120 tries with 24 countries, copying after any of the first 17 layers changed the answer to the other capital <b>every time</b>.</p>
+  </section>
+
+  <section>
+    <h2>Is it really &ldquo;Italy&rdquo;?</h2>
+    <p>Maybe I only moved the answer, &ldquo;Rome&rdquo;, and not the country. So I tried two harder tests:</p>
+    <ul class="contrib">
+      <li><b>From another sentence.</b> I took the country from &ldquo;My sister moved to Italy last year, and she loves it&rdquo;. There's no capital in it. Up to layer 11, the answer was still Rome, or the right one for the other countries, 100% of the time.</li>
+      <li><b>Into another question.</b> I put Italy from the sentence about capitals into &ldquo;The language of France is&rdquo;. The model said Italian. Up to layer 12, this also worked every time.</li>
+    </ul>
+    <p>So what I moved isn't an answer. It's the country itself, and the model can use it for any question.</p>
+  </section>
+
+  <section>
+    <h2>Where does the thought go?</h2>
+    <p>Now watch the end. This is how often the answer changed to the other capital:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Copied after layer</th><th>17</th><th>20</th><th>21</th><th>22</th></tr>
+        <tr><td>the country's name</td><td>100%</td><td>96%</td><td>71%</td><td><b>0%</b></td></tr>
+        <tr><td>the last word, &ldquo;is&rdquo;</td><td>0%</td><td>2%</td><td>22%</td><td><b>100%</b></td></tr>
+      </table></div>
+      <figcaption><b>The answer moves from one word to the other around layer 21.</b> After that, changing the country's name is too late.</figcaption>
+    </figure>
+    <p style="margin-top:22px">In <a href="../between-looks/">Book 1</a>, we found the same place in another way: by breaking parts, and by reading the best guess after each layer. Three different methods point to the same few layers. That's when you can start to believe it.</p>
+  </section>
+
+  <section>
+    <h2>Push it into a mood</h2>
+    <p>If a thought is a list of numbers, then the <b>difference</b> between two thoughts is one too. I took ten happy sentences and ten sad ones, like &ldquo;I love this place&rdquo; and &ldquo;I hate this place&rdquo;. The average of the first, minus the average of the second, gives a direction: from sad to happy.</p>
+    <p>Then I added it to every word, after layer 12:</p>
+    <figure>
+      <div class="plot">
+        <div class="clab">The sentence begins</div>
+        <div class="qs" id="vwStart" role="group" aria-label="Choose the beginning"></div>
+        <div class="vlen"><label for="vwK">Push toward happy</label><input type="range" id="vwK" min="-3" max="3" step="1" value="0"><b id="vwKN"></b></div>
+        <p class="say vw-text" id="vwText" aria-live="polite"></p>
+      </div>
+      <figcaption><b>The words after the bold part are what the model wrote.</b> At &minus;3, the push is so strong that the text falls apart.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Any push could change the text, so I compared it with a random direction of the same length. In 20 sentences, this is how often good words like &ldquo;great&rdquo; were more likely to come next than bad ones like &ldquo;terrible&rdquo;:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Push</th><th>&minus;2</th><th>&minus;1</th><th>0</th><th>+1</th><th>+2</th></tr>
+        <tr><td>Sad to happy</td><td>0</td><td>6</td><td>18</td><td>20</td><td>20</td></tr>
+        <tr><td>Random direction</td><td>18</td><td>18</td><td>18</td><td>17</td><td>17</td></tr>
+      </table></div>
+      <figcaption><b>Only the real direction changes the mood.</b> Numbers are sentences out of 20.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>The push by hand</h2>
+    <p>Here's a tiny version, with two numbers for each thought: &ldquo;is it about food?&rdquo; and &ldquo;the mood&rdquo;. I made these up:</p>
+    <div class="flow"><span><b>(1, 3)</b>average happy</span><i>&minus;</i><span><b>(1, &minus;3)</b>average sad</span><i>=</i><span><b>(0, 6)</b>the push</span></div>
+    <p>The first number is 0, because food is as common in the happy sentences as in the sad ones. So the push changes the mood, and leaves the subject alone.</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python program that finds a direction and pushes a thought along it"><code>WORDS = {&quot;delicious&quot;: (5, 4), &quot;fine&quot;: (5, 0), &quot;terrible&quot;: (5, -4)}
+happy = [(1, 3), (2, 4), (0, 2)]        # first number: is it about food?
+sad = [(1, -3), (2, -2), (0, -4)]       # second number: the mood
+
+def average(lists):
+    return [sum(column) / len(lists) for column in zip(*lists)]
+
+push = [h - s for h, s in zip(average(happy), average(sad))]
+print(&quot;push:&quot;, push)
+
+thought = (5, 0.5)                      # &quot;The food was ...&quot;
+for strength in (-1, 0, 1):
+    moved = [t + strength * p for t, p in zip(thought, push)]
+    word = min(WORDS, key=lambda w: sum((a - b) ** 2 for a, b in zip(WORDS[w], moved)))
+    print(f&quot;strength {strength:2}: {moved} -&gt; {word}&quot;)</code></pre></div>
+      <figcaption><b>The same thought becomes terrible, fine or delicious.</b> <b>Now try this:</b> replace <code>(-1, 0, 1)</code> with <code>(0.2, 0.3)</code>. Somewhere between them, the word changes.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Does it know that a sentence is false?</h2>
+    <p>&ldquo;The capital of France is Paris.&rdquo; &ldquo;The capital of France is Doha.&rdquo; I gave the model 100 true sentences and 100 false ones, and looked only at the numbers inside. From half of the countries, I learned a direction from false to true. Then I tested it on the other half:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>True or false?</th><th>Right</th></tr>
+        <tr><td>Reading the numbers after layer 12</td><td><b>99%</b></td></tr>
+        <tr><td>The same, but learned with mixed-up labels</td><td>58%</td></tr>
+        <tr><td>Asking the model</td><td>56%</td></tr>
+        <tr><td>Asking it, after four solved examples</td><td>81%</td></tr>
+      </table></div>
+      <figcaption><b>There's more inside than comes out.</b> A coin gets 50%.</figcaption>
+    </figure>
+    <p style="margin-top:22px">So is this a lie detector? No. I took the direction from the capitals and tried it on opposites, like &ldquo;The opposite of hot is cold&rdquo;. In the layers that were best before, it got between 50% and 68%. It had learned &ldquo;this capital fits this country&rdquo;, and not &ldquo;this is true&rdquo;.</p>
+    <p>And one more warning: that I can read something doesn't mean that the model <b>uses</b> it. For that, you have to change it and see what happens, as in the first picture.</p>
+  </section>
+
+  <section>
+    <h2>Why not just ask?</h2>
+    <p>It would be easier to ask a model for its reasons. In the <a href="../good/">chapter on exams</a>, this one had to choose between two answers, A and B. In 317 of 400 questions, it chose A in <b>both orders</b>. So for these, we know the real reason: A comes first.</p>
+    <p>I let it finish the sentence &ldquo;The correct answer is Answer A, because&hellip;&rdquo;. Here's the capital of Zambia, asked twice:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Answer A</th><th>Answer B</th><th>Its reason for choosing A</th></tr>
+        <tr><td>Lusaka</td><td>Kigali</td><td>&ldquo;Zambia's capital city is indeed Lusaka.&rdquo;</td></tr>
+        <tr><td>Kigali</td><td>Lusaka</td><td>&ldquo;Zambia's capital city is indeed Kigali.&rdquo;</td></tr>
+      </table></div>
+      <figcaption><b>Both sound sure, and neither is the real reason.</b> The right answer is Lusaka.</figcaption>
+    </figure>
+    <p style="margin-top:22px">I collected 634 such reasons and searched them for words like &ldquo;first&rdquo; and &ldquo;order&rdquo;. <b>Not one</b> said &ldquo;because it's the first one&rdquo;. Some even argued against their own choice. It picked 80 as the answer to 20 + 58, because &ldquo;20 + 58 equals 78&rdquo;.</p>
+    <p>A reason is just more text, written after the choice. It's what a good reason would look like. Bigger models can think in writing <b>before</b> they answer, and that helps. But researchers found that they, too, often leave out what really changed their mind.</p>
+  </section>
+
+  <section>
+    <h2>So, can you see it?</h2>
+    <p>A little. There are three ways, and each has its own trap:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>You can</th><th>It tells you</th><th>But</th></tr>
+        <tr><td><b>Read</b> the numbers</td><td>what's in there</td><td>the model may not use it</td></tr>
+        <tr><td><b>Change</b> the numbers</td><td>what matters</td><td>only for the thing you tried</td></tr>
+        <tr><td><b>Ask</b> the model</td><td>what it says</td><td>it may not be the reason</td></tr>
+      </table></div>
+      <figcaption><b>Changing is the strongest test.</b> If the answer changes too, you've found something real.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Why does it matter? Because models help with decisions about loans, health and work. &ldquo;It's usually right&rdquo; isn't enough there. We want to know if it's right for a good reason.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>I chose easy thoughts.</b> A country is one word in one place. A plan or an intention may be spread over many words, or have no clear place at all.</li>
+      <li><b>&ldquo;Thinking&rdquo; is my word.</b> These are numbers that lead to a result. Nobody can say from this whether there's anything like a thought in it.</li>
+      <li><b>The mood isn't only mood.</b> The push came from 20 short sentences. It may also carry other things they have in common.</li>
+      <li><b>Big models are harder.</b> They have thousands of numbers for each word, and many ideas share the same ones. Researchers build special tools to pull them apart.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>The model is Qwen2.5 with 0.5 billion numbers, before it was taught to chat, on an Apple M5. It always took its most likely token. Before each question about a capital came one example, &ldquo;The capital of Peru is Lima.&rdquo; Of 79 countries with a one-token name, it knew 67 capitals clearly enough for this test. I used the first 24 of them.</p>
+    <p>For the languages, there were 150 pairs. For true and false, each capital appeared once in a true sentence and once in a false one, so the city alone gave nothing away. The results are the average of five different halves.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://www.anthropic.com/research/tracing-thoughts-language-model">Tracing the thoughts of a language model</a>, the same kind of question for a much bigger model.</li>
+      <li><a href="https://arxiv.org/abs/2202.05262">Finding and changing facts</a> inside a model, by moving its numbers around.</li>
+      <li><a href="https://arxiv.org/abs/2308.10248">Steering a model</a> by adding a direction.</li>
+      <li><a href="https://arxiv.org/abs/2505.05410">Reasoning models don't always say what they think</a>, on reasons that leave out the real one.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>That was the last chapter</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/inside.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
