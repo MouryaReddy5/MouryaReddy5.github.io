@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How do you change two machines together? · Mourya Reddy</title>
+<meta name="description" content="Take money here, add it there, and crash in between. Try a crash after every step, and see how one written word keeps two machines together.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/together/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How do you change two machines together? · Mourya Reddy">
+<meta property="og:description" content="Take money here, add it there, and crash in between. Try a crash after every step, and see how one written word keeps two machines together.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/together/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=36">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Distributed systems</div>
+    <h1>How do you change two machines together?</h1>
+    <p class="lede">You pay a shop $20. Your account is on one machine, and the shop's is on another. So the bank takes $20 here, and adds $20 there. That's two changes, and a program can crash between them. Then $20 has left your account and arrived nowhere.</p>
+    <p class="meta">December 2026 · 12 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="A payment between two machines, crashed at any step">
+    <div class="plot">
+      <div class="clab">How to pay</div>
+      <div class="qs" id="tpHow" role="group" aria-label="Choose how to pay"></div>
+      <ol class="tp-steps" id="tpSteps"></ol>
+      <div class="vlen"><label for="tpAt">Crash after step</label><input type="range" id="tpAt" min="0" max="2" step="1" value="1"><b id="tpAtN"></b></div>
+      <div class="clab">Look at the machines</div>
+      <div class="qs" id="tpWhen" role="group" aria-label="Choose when to look"></div>
+      <div class="tp-ms" id="tpMs"></div>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="tpT"></p><p id="tpS"></p></div>
+    </div>
+    <figcaption><b>Crash the program at any step, and then restart it.</b> With &ldquo;just do it&rdquo;, one crash loses $20. With &ldquo;ask first&rdquo;, look for one that does.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Why can't you just try again?</h2>
+    <p>Say the program comes back after a crash. It wants to repair the damage. But what happened? Maybe it stopped before taking your $20. Maybe after. Maybe the shop got its money, and only the last message <a href="../silence/">was lost</a>.</p>
+    <p>If it adds $20 to the shop to be safe, the shop may get $40. If it does nothing, the money may be gone. The program has forgotten the one thing it needs: <b>how far it got</b>.</p>
+    <p>On one machine, the database solves this for you. It makes several changes as one: all of them, or none. That's called a <b>transaction</b>. With two machines, neither database knows what the other one did.</p>
+  </section>
+
+  <section>
+    <h2>Ask first, then do it</h2>
+    <p>Think of a wedding. First, each person is asked, and says &ldquo;I do&rdquo;. Only when both have said it are they married. If one says no, nothing happens.</p>
+    <p>Machines can do the same, in two rounds. It's called <b>two-phase commit</b>:</p>
+    <ul class="contrib">
+      <li><b>Round 1: ask.</b> Each machine checks that it can make the change, and writes it down as a <b>promise</b>. Your $20 is now held: it can't be spent on anything else.</li>
+      <li><b>Decide.</b> If all of them said yes, the program in the middle writes down one word: &ldquo;yes&rdquo;.</li>
+      <li><b>Round 2: do it.</b> Each machine turns its promise into a real change.</li>
+    </ul>
+    <p>The magic is in that one word. Before it's written, nothing has happened yet, and everything can be dropped. After it's written, everything <b>will</b> happen, however many crashes it takes:</p>
+    <figure>
+      <div class="plot"><table class="bugs">
+        <tr><th>Crash after</th><th>What the notes say</th><th>So, after a restart</th></tr>
+        <tr><td>Step 1 or 2</td><td>Nothing</td><td>Drop the promises. You still have your $20.</td></tr>
+        <tr><td>Step 3 or 4</td><td>&ldquo;Yes&rdquo;</td><td>Finish the rest. The shop gets its $20.</td></tr>
+      </table></div>
+      <figcaption><b>Two machines change together, because only one line decides.</b> And writing one line on one machine either happens, or it doesn't.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>I crashed it 1,200 times</h2>
+    <p>I made two database files, one for you and one for the shop, and a program that keeps moving $20 between them. Then I killed the program at a random moment, 600 times for each way:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Way</th><th>Crashes that lost money</th><th>Money missing</th></tr>
+        <tr><td>Just do it</td><td><b>312 of 600</b></td><td>$6,240</td></tr>
+        <tr><td>Ask first</td><td>0 of 600</td><td>$0</td></tr>
+      </table></div>
+      <figcaption><b>312 &times; $20 = $6,240.</b> With &ldquo;ask first&rdquo;, 471 of the 600 crashes also left something half done. Each time, the notes said how to finish it.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Here is the same idea in a few lines. It tries a crash after every step:</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python simulation of a payment that crashes after each step"><code>def machine(balance):
+    return {&quot;balance&quot;: balance, &quot;held&quot;: 0}
+
+def finish(m, yes):
+    if yes:
+        m[&quot;balance&quot;] += m[&quot;held&quot;]
+    m[&quot;held&quot;] = 0                                # safe to run twice
+
+def restart(you, shop, notes):
+    &quot;&quot;&quot;The program comes back, and reads its notes.&quot;&quot;&quot;
+    decided = &quot;yes&quot; in notes
+    finish(you, decided)
+    finish(shop, decided)
+
+for crash_after in range(6):
+    you, shop, notes = machine(100), machine(0), []
+    steps = [
+        lambda: you.update(held=-20),            # 1. ask your machine
+        lambda: shop.update(held=+20),           # 2. ask the shop&#x27;s machine
+        lambda: notes.append(&quot;yes&quot;),             # 3. write down the decision
+        lambda: finish(you, True),               # 4. your machine does it
+        lambda: finish(shop, True),              # 5. the shop&#x27;s machine does it
+    ]
+    for step in steps[:crash_after]:
+        step()
+    restart(you, shop, notes)
+    total = you[&quot;balance&quot;] + shop[&quot;balance&quot;]
+    print(f&quot;crash after step {crash_after}: you ${you[&#x27;balance&#x27;]}, shop ${shop[&#x27;balance&#x27;]}, total ${total}&quot;)</code></pre></div>
+      <figcaption><b>The total is $100 every time.</b> <b>Now try this:</b> stop reading the notes. Change that line to <code>decided = False</code>, and a crash after step 4 leaves a total of $80.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>What does it cost?</h2>
+    <p>Every promise must really be on the disk, or it's worth nothing. On my Mac, one safe write takes about 12.5 thousandths of a second (ms). By hand:</p>
+    <div class="flow"><span><b>2 writes &times; 12.5 = 25 ms</b>just do it</span><span><b>5 writes &times; 12.5 = 62.5 ms</b>ask first</span></div>
+    <p>I measured 25.0 and 63.8 ms. So it's about 2.5 times slower here. And there's a worse price. Go back to the picture, choose &ldquo;ask first&rdquo;, and crash after step 2.</p>
+    <p>Both machines have made a promise. Your $20 is held. Was the decision &ldquo;yes&rdquo;? Neither machine knows. They can't go on, and they can't give up. <b>They have to wait until the program in the middle comes back.</b> If that takes an hour, your money is stuck for an hour.</p>
+    <p>That's why big systems don't put the middle on one machine. They keep <a href="../copies/">copies</a> of its notes on a group of machines that <a href="../raft/">agrees</a>. If one breaks, another reads the notes and goes on. Google's Spanner database works like this.</p>
+  </section>
+
+  <section>
+    <h2>Or: do it, and undo it if needed</h2>
+    <p>Sometimes you can't ask everyone to hold still. The shop, the bank and the delivery company are different companies. So there's another way: do each step for real, and have an <b>undo</b> ready for each one. It's called a <b>saga</b>. Choose what goes wrong:</p>
+    <figure>
+      <div class="plot">
+        <div class="clab">What fails?</div>
+        <div class="qs" id="tpFail" role="group" aria-label="Choose which step fails"></div>
+        <div class="tp-saga" id="tpSaga"></div>
+        <p class="say" id="tpV"></p>
+      </div>
+      <figcaption><b>The undo steps run backwards.</b> The last thing that was done is undone first.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Nobody has to wait for a promise. But for a while, others can see the half-done state: your $20 is gone, and there's no order yet. And not everything can be undone. You can give money back, but you can't unsend an email.</p>
+    <figure>
+      <div class="plot"><table class="bugs">
+        <tr><th></th><th>Ask first</th><th>Do and undo</th></tr>
+        <tr><td><b>Others see half of it</b></td><td>No</td><td>Yes, for a while</td></tr>
+        <tr><td><b>Things are held</b></td><td>Yes, until the decision</td><td>No</td></tr>
+        <tr><td><b>Good for</b></td><td>Machines inside one system</td><td>Different companies, or slow steps</td></tr>
+      </table></div>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>A machine can say no.</b> If you don't have $20, your machine refuses in round 1, and everyone drops their promise.</li>
+      <li><b>Everyone must be there.</b> If each machine works 99% of the time, two together work about 98% of the time. With ten, it's 90%.</li>
+      <li><b>The best trick is to not need it.</b> If two things often change together, <a href="../split/">keep them on the same machine</a>.</li>
+      <li><b>&ldquo;Do it&rdquo; may arrive twice.</b> The program can't always tell if a machine heard it, so it says it again. Doing it twice must be the same as doing it once. That's the next chapter.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>I used SQLite files on one Apple M5: one for you, one for the shop, and one for the notes. The program made payments without a break, and I killed it after 8 to 25 ms, 300 times per run, in two runs per way. A real program isn't always in the middle of a payment, so it would be unlucky less often. But it would be unlucky.</p>
+    <p>For the crash test, the files weren't forced onto the disk, because I killed the program and not the computer. For the times, they were.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://www.postgresql.org/docs/current/sql-prepare-transaction.html">How PostgreSQL makes a promise</a>, and why it warns you not to leave one open.</li>
+      <li><a href="https://docs.cloud.google.com/spanner/docs/whitepapers/life-of-reads-and-writes">How Google's Spanner</a> changes many machines together.</li>
+      <li><a href="https://learn.microsoft.com/en-us/azure/architecture/patterns/saga">Microsoft's guide</a> to doing and undoing.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/together.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
