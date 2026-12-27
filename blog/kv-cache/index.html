@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="../../assets/site.css">
 <link rel="stylesheet" href="../../assets/paper.css?v=18">
-<link rel="stylesheet" href="../../assets/blog/blog.css?v=10">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=11">
 <script src="../../assets/theme.js?v=2"></script>
 </head>
 <body class="proj post">
@@ -30,11 +30,89 @@
   <header class="phead">
     <div class="rtag">AI infrastructure</div>
     <h1>Why do long chats fill up a GPU?</h1>
-    <p class="lede">While a model writes, it keeps notes on every word so far. The notes make it fast, but they pile up. When memory runs out, someone has to wait.</p>
-    <p class="meta">December 2026 · 6 minute read</p>
+    <p class="lede">To write one word, a model has to look back at every word before it. So it keeps notes. The notes make it fast, but they pile up, and when memory runs out, someone has to wait.</p>
+    <p class="meta">December 2026 · 15 minute read</p>
   </header>
 
-  <figure class="journey" aria-label="A GPU's memory filling up with notes from 20 chats">
+  <figure class="journey" aria-label="How much a model reads for each new word, with and without notes">
+    <div class="plot">
+      <div class="qs" id="rMode" role="group" aria-label="With or without notes"></div>
+      <p class="pline" id="rText"></p>
+      <div id="tri" role="img" aria-label="One row for each new word. Filled squares are words the model reads. Pale squares are notes it reuses."></div>
+      <div class="mkey"><span><i class="rd"></i>read now</span><span><i class="nt"></i>from notes</span><span>one row for each new word</span></div>
+      <div class="vstats"><div><b id="r0"></b><span>words read for this step</span></div><div><b id="r1"></b><span>words read so far</span></div><div><b id="r2"></b><span>words in the notes</span></div></div>
+      <div class="mbar2 pbar"><button type="button" class="btn" id="rPlay">Play</button><input type="range" id="rAt" min="1" max="10" step="1" value="1" aria-label="New words written"></div>
+    </div>
+    <figcaption><b>Same answer, much less reading.</b> The model has to go through the 13 pieces of the question, then write ten more. Without notes, it starts from the beginning every time.</figcaption>
+  </figure>
+
+  <section>
+    <h2>What's in a note?</h2>
+    <p><a href="../next-word/">The last chapter</a> ended with a problem. Each new word is added to the text, and then everything runs again to choose the next one. Most of that work was already done a moment ago.</p>
+    <p>In <a href="../attention/">the attention chapter</a>, every word had a <b>key</b> (its label), a <b>value</b> (its contents) and a <b>query</b> (what it's looking for). A new word compares its own query with the keys of earlier words, and collects their values.</p>
+    <p>So of an earlier word, only the key and the value are ever needed again. Those two are the note. The model saves a pair in <b>every layer</b>, for <b>every word</b>, and the whole pile is called the <b>KV cache</b>.</p>
+    <p><b>Why is it safe to reuse them?</b> Because words only look back, never ahead. Nothing written later can change what an earlier word saw. I checked: I wrote 100 words with notes and 100 without, and every word was the same.</p>
+  </section>
+
+  <section>
+    <h2>Work one out by hand</h2>
+    <p>Here is one head with tiny made-up numbers. Go through the sentence word by word, and watch which rows are new.</p>
+    <figure>
+      <div class="plot">
+        <div class="qs" id="hStep" role="group" aria-label="Choose the newest word"></div>
+        <p class="tstep" id="hQ"></p>
+        <div class="tscroll"><table class="bugs num" id="hTab"></table></div>
+        <p class="say" id="hSay"></p>
+        <div class="vstats two"><div><b id="h0"></b><span>pairs made with notes</span></div><div><b id="h1"></b><span>pairs made without notes</span></div></div>
+      </div>
+      <figcaption><b>Only the marked row is new.</b> The rest is read from the notes. To keep it short, I left out the step that scales the scores.</figcaption>
+    </figure>
+    <p style="margin-top:22px">With notes, every word is made once. Without them, the first word is made again at every step, the second at every step but one, and so on. For <b>n</b> words that adds up to n &times; (n + 1) &divide; 2. For 1,000 words, it's 500,500 instead of 1,000.</p>
+  </section>
+
+  <section>
+    <h2>How much time does it save?</h2>
+    <p>I timed one more word on my laptop, after texts of different lengths.</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Text so far</th><th>Without notes</th><th>With notes</th><th>Faster</th></tr>
+        <tr><td>64 tokens</td><td>23 ms</td><td>12.5 ms</td><td>2&times;</td></tr>
+        <tr><td>512 tokens</td><td>60 ms</td><td>12.7 ms</td><td>5&times;</td></tr>
+        <tr><td>1,024 tokens</td><td>102 ms</td><td>13.0 ms</td><td>8&times;</td></tr>
+        <tr><td>4,096 tokens</td><td>399 ms</td><td>13.8 ms</td><td><b>29&times;</b></td></tr>
+      </table></div>
+      <figcaption><b>Without notes, every word costs more than the last.</b> With them, the time hardly moves. (A token is a word or a piece of one.)</figcaption>
+    </figure>
+    <p style="margin-top:22px">For short texts, the gain is modest: writing 300 tokens took 4.0 seconds with notes and 8.6 without. The longer the chat, the more the notes are worth. And the longer the chat, the more room they take.</p>
+  </section>
+
+  <section>
+    <h2>How big is the pile?</h2>
+    <p>You can work it out from a model's published settings:</p>
+    <p class="formula">bytes per token = 2 &times; layers &times; sets of notes &times; numbers per set &times; 2</p>
+    <p>The first 2 is for key and value. The last 2 is the size of a 16-bit number in bytes. For the small model here, that's 2 &times; 24 &times; 2 &times; 64 &times; 2 = <b>12,288 bytes</b>. The memory it really used on my laptop was 12,288 bytes per token.</p>
+    <figure>
+      <div class="plot"><div id="sizes"></div></div>
+      <figcaption><b>Bigger models don't always take bigger notes.</b> The 235B model needs less per token than the 32B one, because each of its layers stores half as many sets. “32K chat” means 32,768 tokens, stored as 16-bit numbers.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Now fill a GPU. The model itself has to fit first, and the notes get what's left.</p>
+    <figure>
+      <div class="plot">
+        <div class="qs" id="cM" role="group" aria-label="Choose a model"></div>
+        <div class="qs" id="cG" role="group" aria-label="Choose the GPU's memory"></div>
+        <div class="mbar2 pbar"><label for="cL">Each chat <b id="cLv"></b></label><input type="range" id="cL" min="0" max="5" step="1" value="5"></div>
+        <div id="cBar" aria-hidden="true"></div>
+        <p class="say" id="cSay"></p>
+      </div>
+      <figcaption><b>Longer chats, fewer people.</b> Worked out from published settings, with 16-bit numbers. Real systems also need some memory for other things.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Two ways to give out memory</h2>
+    <p>Nobody knows how long an answer will be until it's finished. The simple approach is to <b>reserve</b> room for the longest possible answer. It's safe, but most answers are short, so most of that room sits empty.</p>
+    <p>The better approach is borrowed from ordinary computers: cut memory into small <b>pages</b> and hand them out one at a time. This is called <b>PagedAttention</b>. The paper reports 2 to 4 times as many answers from the same hardware, at the same speed for each person.</p>
+    <figure aria-label="A GPU's memory filling up with notes from 20 chats">
     <div class="plot">
       <div class="qs" id="modes" role="group" aria-label="Choose how memory is given out"></div>
       <div class="mstats">
@@ -45,25 +123,9 @@
       <p class="say" id="mSay"></p>
       <div class="mbar"><button type="button" class="btn" id="mPlay">Play</button><input type="range" id="clock" min="0" value="0" step="1" aria-label="Step"><output id="clockT"></output></div>
     </div>
-    <figcaption><b>This one is a simulation.</b> Twenty chats of different lengths share 96 blocks of memory, and each chat being answered grows by one block per step. Everything else on this page is measured, or worked out from a model's published settings.</figcaption>
+    <figcaption><b>This one is a simulation.</b> Twenty chats of different lengths share 96 blocks of memory, and each chat being answered grows by one block per step. Apart from the small example by hand, everything else on this page is measured, or worked out from a model's published settings.</figcaption>
   </figure>
-
-  <section>
-    <h2>Two ways to give out memory</h2>
-    <p>Nobody knows how long an answer will be until it's finished. The simple approach is to <b>reserve</b> room for the longest possible answer. It's safe, but most answers are short, so most of that room sits empty.</p>
-    <p>The better approach is borrowed from ordinary computers: cut memory into small <b>pages</b> and hand them out one at a time. This is called <b>PagedAttention</b>. Its authors reported 2 to 4 times as many answers from the same hardware, at the same speed for each person.</p>
-    <p>Pages have a cost too. Because nothing is reserved, memory can run out halfway through. Then some chats are paused, and their notes are thrown away and made again later. Press play on “small pages” and watch steps 3 to 5.</p>
-  </section>
-
-  <section>
-    <h2>What's in a note?</h2>
-    <p>In the <a href="../attention/">last post</a>, every word had a <b>key</b> (its label) and a <b>value</b> (its contents). Those two are the note. The model saves a set of them in <b>every layer</b>, for <b>every token</b>, and the whole pile is called the <b>KV cache</b>.</p>
-    <figure>
-      <div class="plot"><div id="sizes"></div></div>
-      <figcaption><b>Bigger models don't always take bigger notes.</b> The 235B model needs less per token than the 32B one, because each of its layers stores half as many sets. “32K chat” means 32,768 tokens, stored as 16-bit numbers.</figcaption>
-    </figure>
-    <p style="margin-top:22px">Take the 32B model on a GPU with 80 GB of memory. In 16-bit, the model itself needs about 66 GB. That leaves around 14 GB, which is enough for <b>one</b> 32K chat, but not two.</p>
-    <p>I checked the smallest model on my laptop. The sum says 12,288 bytes per token. The memory it really used was 12,288 bytes per token.</p>
+    <p style="margin-top:22px">Pages have a cost too. Because nothing is reserved, memory can run out halfway through. Then some chats are paused, and their notes are thrown away and made again later. Press play on &ldquo;small pages&rdquo; and watch steps 3 to 5.</p>
   </section>
 
   <section>
@@ -78,7 +140,43 @@
       </div>
       <figcaption><b>Tap any word to erase its note,</b> and tap it again to bring it back. Recorded from Qwen2.5-0.5B, once for every word.</figcaption>
     </figure>
-    <p style="margin-top:22px">Most words can go without much harm, which is why some systems save memory by dropping notes. The hard part is knowing which ones are safe <b>before</b> the question arrives.</p>
+    <p style="margin-top:22px">Most words can go without much harm. So could you save memory by keeping only the latest notes? I had the model read 256 tokens, erased some of the notes, and counted how often it guessed the next word right.</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Notes kept</th><th>Next word right</th></tr>
+        <tr><td>All 256</td><td>29.8%</td></tr>
+        <tr><td>All except one, chosen at random</td><td>29.8%</td></tr>
+        <tr><td>All except <b>the very first</b></td><td><b>10.0%</b></td></tr>
+        <tr><td>Only the very first</td><td>24.3%</td></tr>
+        <tr><td>The last 64</td><td><b>7.8%</b></td></tr>
+        <tr><td>The first one and the last 63</td><td>29.0%</td></tr>
+      </table></div>
+      <figcaption><b>One note matters more than the other 255.</b> And it isn't about its meaning: my texts were cut at any point, so the first token could be anything.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Why the first one? Each head has to share out exactly 100%, even when nothing is worth looking at. In training, heads learn to rest on the first word, because it's always there. Take it away, and that share lands on words that should have been ignored. Keep it, and a quarter of the notes does almost as well as all of them, at least on this test.</p>
+  </section>
+
+  <section>
+    <h2>Can you make the notes smaller?</h2>
+    <p>Each number in a note takes 16 bits. With 4 bits there are only 16 possible values, so every number is rounded to the nearest one. I tried it in two ways.</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Bits for each number</th><th>One ruler for everything</th><th>A ruler for each group</th></tr>
+        <tr><td>Full size</td><td>29.8%</td><td>29.8%</td></tr>
+        <tr><td>8</td><td>29.9%</td><td>29.9%</td></tr>
+        <tr><td>4</td><td>26.2%</td><td><b>30.4%</b></td></tr>
+        <tr><td>3</td><td>15.6%</td><td><b>29.9%</b></td></tr>
+        <tr><td>2</td><td><b>2.6%</b></td><td>24.7%</td></tr>
+      </table></div>
+      <figcaption><b>How you round matters more than how much.</b> How often the next word was right. Differences of half a point are just noise.</figcaption>
+    </figure>
+    <p style="margin-top:22px">In a typical head, one position in the key holds numbers 7 times bigger than usual. In the most extreme head, it was 133 times. If one ruler has to cover them all, its marks are too far apart for the small numbers. Giving each position in the keys, and each word's values, its own ruler fixes that. At 4 bits, the pile is about <b>4 times smaller</b>.</p>
+    <p>There are three other ways:</p>
+    <ul class="contrib">
+      <li><b>Share.</b> Let several heads use the same keys and values. The small model here has 14 heads per layer but only 2 sets of notes, so its pile is 7 times smaller than it would be.</li>
+      <li><b>Drop.</b> Throw away notes that seem unimportant. You've just seen how that can go wrong.</li>
+      <li><b>Move.</b> Put idle notes in ordinary memory or on disk, and bring them back when the person returns.</li>
+    </ul>
   </section>
 
   <section>
@@ -92,41 +190,73 @@
       </div>
       <figcaption><b>16 times faster at 4,096 tokens.</b> The first word arrived in 25 ms instead of 397 ms, and it was the same word every time.</figcaption>
     </figure>
-    <p style="margin-top:22px">There's a catch: the text must match <b>from the very start</b>. Every note depends on the words before it, so changing the first word makes all the later notes wrong. That's why it helps to put the parts that never change first and the new question last.</p>
+    <p style="margin-top:22px">There's a catch: the text must match <b>from the very start</b>. I changed the first word of a paragraph from &ldquo;Yesterday&rdquo; to &ldquo;Tomorrow&rdquo;, and compared the notes of all the <b>other</b> words. In the first layer nothing changed, because no word has looked back yet. From the second layer on, they all did. By the last layer, the values were off by 12%.</p>
+    <p>So notes can only be reused up to the first difference. That's why it helps to put the parts that never change first, and the new question last.</p>
   </section>
 
   <section>
-    <h2>Four ways to make the pile smaller</h2>
-    <ul class="contrib">
-      <li><b>Share.</b> Let several heads use the same keys and values. The small model here has 14 heads per layer but only 2 sets of notes, so its pile is 7 times smaller than it would be.</li>
-      <li><b>Squeeze.</b> Store each number with fewer bits. Going from 16 bits to 4 makes the notes about 4 times smaller, with some risk to accuracy.</li>
-      <li><b>Drop.</b> Throw away notes that seem unimportant. You've just seen how that can go wrong.</li>
-      <li><b>Move.</b> Put idle notes in ordinary memory or on disk, and bring them back when the person returns.</li>
-    </ul>
+    <h2>Write it yourself</h2>
+    <p>One head, six words, with and without notes.</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost" id="copy">Copy</button><pre id="code" tabindex="0" aria-label="Python code for a KV cache"><code>import numpy as np
+
+rng = np.random.default_rng(0)
+Q, K, V = rng.normal(size=(3, 8, 8))          # one head&#x27;s three tables
+words = rng.normal(size=(6, 8))               # six words, 8 numbers each
+
+def look_back(query, keys, values):
+    scores = keys @ query / np.sqrt(8)
+    share = np.exp(scores - scores.max())
+    return (share / share.sum()) @ values
+
+# Without notes: make every key and value again at every step
+made = 0
+for n in range(1, 7):
+    keys, values = words[:n] @ K, words[:n] @ V
+    made += n
+    slow = look_back(words[n-1] @ Q, keys, values)
+print(&quot;without notes:&quot;, made, &quot;pairs made&quot;)
+
+# With notes: make one new pair, keep the rest
+keys, values, made = np.empty((0, 8)), np.empty((0, 8)), 0
+for word in words:
+    keys   = np.vstack([keys, word @ K])      # the note: a key...
+    values = np.vstack([values, word @ V])    # ...and a value
+    made += 1
+    fast = look_back(word @ Q, keys, values)
+print(&quot;with notes:   &quot;, made, &quot;pairs made&quot;)
+print(&quot;same result:  &quot;, np.allclose(slow, fast))
+print(&quot;numbers kept: &quot;, keys.size + values.size)</code></pre></div>
+      <figcaption><b>21 pairs made, or 6, for the same result.</b> The last line is the price: 96 numbers to keep, and 16 more for every new word.</figcaption>
+    </figure>
+    <p style="margin-top:22px"><b>Now try this.</b> Change one of the first words after its note is made. Do the two results still match? Then use 60 words instead of 6, and compare the counts.</p>
   </section>
 
   <section>
     <h2>Where this picture is too simple</h2>
     <ul class="contrib">
-      <li><b>The simulation is kind to pages.</b> Everyone arrives at once, the longest allowed answer is much longer than most, and making notes again costs nothing. Real gains depend on the traffic.</li>
+      <li><b>The memory simulation is kind to pages.</b> Everyone arrives at once, the longest allowed answer is much longer than most, and making notes again costs nothing. Real gains depend on the traffic.</li>
       <li><b>Real systems reserve more cleverly</b> than my simple version, and real blocks are much smaller compared with the GPU.</li>
+      <li><b>Guessing the next word is an easy test.</b> It mostly needs nearby words. A question about something far back would suffer much more from dropped notes, as the name test shows.</li>
       <li><b>Erasing one note doesn't erase every trace.</b> Later words had already read Foster, so a little of it may survive in their notes.</li>
-      <li><b>The erasing test is one sentence,</b> chosen because the model does well on it. Treat it as a demonstration, not a survey.</li>
+      <li><b>I only simulated the squeezing.</b> The numbers were rounded but still stored at full size, so I measured the harm, not the memory saved. The rulers take a little room too.</li>
       <li><b>Notes aren't the model's knowledge.</b> They hold this chat only. What the model learned in training is stored separately and doesn't change.</li>
     </ul>
   </section>
 
   <section>
     <h2>How I measured it</h2>
-    <p>Qwen2.5-0.5B in PyTorch on an Apple M5 laptop. The reuse times are the middle value of 25 rounds in shuffled order, with a 13-token question after each document. For the erasing test, I removed one token's keys and values from all 24 layers. Sizes for the other models are worked out from their published settings: 2 × layers × sets of notes × numbers per set × 2 bytes.</p>
+    <p>Qwen2.5-0.5B in PyTorch on an Apple M5 laptop. Times are middle values: 9 rounds in shuffled order for one more word, 3 runs for 300 tokens, and 25 rounds for reusing a document, with a 13-token question after each.</p>
+    <p>For the dropping and squeezing tests, the model read 30 pieces of this blog, 256 tokens each, and then guessed the next 64 tokens of each one. Only the notes on the first 256 were changed. For the name test, I removed one token's keys and values from all 24 layers. Sizes for the other models are worked out from their published settings.</p>
   </section>
 
   <section>
     <h2>Read more</h2>
     <ul class="src">
       <li><a href="https://arxiv.org/abs/2309.06180">PagedAttention and vLLM</a>, on giving out memory in pages.</li>
+      <li><a href="https://arxiv.org/abs/2309.17453">Efficient Streaming Language Models with Attention Sinks</a>, on why the first note matters so much.</li>
+      <li><a href="https://arxiv.org/abs/2402.02750">KIVI</a>, on squeezing notes down to 2 bits, and where my second way of rounding comes from.</li>
       <li><a href="https://arxiv.org/abs/2305.13245">Grouped-query attention</a>, on sharing keys and values between heads.</li>
-      <li><a href="https://arxiv.org/abs/2402.02750">KIVI</a>, on squeezing notes down to 2 bits.</li>
       <li><a href="https://arxiv.org/abs/2505.09388">Qwen3 technical report</a>, on the larger models compared here.</li>
     </ul>
   </section>
@@ -138,6 +268,7 @@
 <script src="../../assets/blog/kv-cache-data.js?v=1" defer></script>
 <script src="../../assets/blog/kv-sim.js?v=1" defer></script>
 <script src="../../assets/blog/kv-cache.js?v=1" defer></script>
+<script src="../../assets/blog/kv-deep.js?v=1" defer></script>
 <script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>

@@ -409,3 +409,12 @@ body.proj .paper #txtSay { margin: 0; min-height: 1.7em; } body.proj .paper .hs 
 @media (max-width: 640px) {
   .pk { grid-template-columns: 96px 1fr 50px; font-size: 14px; gap: 8px; height: 27px; } body.proj .paper .pline { font-size: 16.5px; min-height: 3.4em; } .krow { flex-direction: column; align-items: flex-start; gap: 6px; } .pbar { flex-wrap: wrap; gap: 10px 14px; } .pbar input { flex: 1 0 100%; } body.proj .paper #txt { font-size: 15.5px; height: 23.5em; } body.proj .paper #txtSay { min-height: 3.4em; } #hand { font-size: 13px; } #hand th, #hand td { padding-left: 4px; padding-right: 4px; }
 }
+
+/* KV cache, deeper */
+#rMode, #hStep, #cM, #cG { flex-wrap: wrap; overflow: visible; } #cM { margin-bottom: 10px; }
+#tri { display: grid; grid-template-columns: repeat(22, 1fr); gap: 3px; } #tri i { aspect-ratio: 1.35; border-radius: 4px; background: color-mix(in oklab, var(--line) 35%, var(--card)); } #tri .rd { background: var(--accent); } #tri .nt { background: color-mix(in oklab, var(--c1) 30%, var(--card)); }
+.mkey .rd { border: 0; background: var(--accent); } .mkey .nt { border: 0; background: color-mix(in oklab, var(--c1) 30%, var(--card)); }
+body.proj .paper #rText { min-height: 3.2em; line-height: 1.6; } .vstats.two { grid-template-columns: 1fr 1fr; }
+#hTab .now td { background: var(--accent-soft); font-weight: 600; } #hTab td:first-child, #hTab th:first-child { padding-left: 8px; } body.proj .paper #hSay { margin: 14px 0; min-height: 3.2em; } body.proj .paper #hQ { margin: 0 0 10px; }
+#cBar { display: flex; height: 34px; border: 1.5px solid var(--line); border-radius: 8px; overflow: hidden; } #cBar i { flex: none; box-sizing: border-box; height: 100%; border-right: 1px solid var(--card); } #cBar .mo { background: var(--muted); } #cBar .ch { background: var(--c1); } body.proj .paper #cSay { margin: 14px 0 0; min-height: 3.2em; }
+@media (max-width: 640px) { #tri { gap: 2px; } #tri i { border-radius: 2px; aspect-ratio: 1; } body.proj .paper #rText { min-height: 4.8em; } body.proj .paper #hSay { min-height: 4.8em; } body.proj .paper #cSay { min-height: 6.4em; } #hTab { font-size: 13px; } #hTab td, #hTab th { padding-right: 6px; } }
