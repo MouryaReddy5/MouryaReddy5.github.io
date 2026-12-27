@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How do you test a system that's allowed to crash? · Mourya Reddy</title>
+<meta name="description" content="Crash it thousands of times and check that it never breaks a promise. Run a real crash tester in your browser, then shrink and replay what it finds.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/crash-tests/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How do you test a system that's allowed to crash? · Mourya Reddy">
+<meta property="og:description" content="Crash it thousands of times and check that it never breaks a promise. Run a real crash tester in your browser, then shrink and replay what it finds.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/crash-tests/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=16">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Distributed systems</div>
+    <h1>How do you test a system that's allowed to crash?</h1>
+    <p class="lede">You crash it on purpose, thousands of times, and check that it never breaks a promise. Here's a tester doing exactly that. I've hidden a bug in the servers. See if it finds it.</p>
+    <p class="meta">December 2026 · 14 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="A crash tester running in your browser">
+    <div class="plot">
+      <div class="clab">Hide a bug</div><div class="qs" id="cBug" role="group" aria-label="Choose the hidden bug"></div>
+      <div class="clab">Choose the crashes</div><div class="qs" id="cDice" role="group" aria-label="Choose how crashes are picked"></div>
+      <canvas id="cGrid" role="img" aria-label="One square for each test run"></canvas>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="cT"></p><p id="cS"></p></div>
+      <div id="cList" tabindex="0" role="group" aria-label="What happened in the failing run"></div>
+      <div class="rbar"><button type="button" class="btn" id="cGo">Run tests</button><button type="button" class="btn ghost" id="cShrink">Shrink it</button><button type="button" class="btn ghost" id="cAgain">Replay it</button><button type="button" class="btn ghost" id="cOther">Change the timing</button></div>
+    </div>
+    <figcaption><b>This really runs in your browser.</b> Each square is one run: five Raft servers, three simulated seconds, and random crashes, cuts and writes. Blue kept every promise. Red broke one.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Why ordinary tests miss these bugs</h2>
+    <p>An ordinary test does one thing, then checks the answer. But <a href="../raft/">five servers that must agree</a> do many things at once, and the bug may only show up in one particular <b>order</b>.</p>
+    <p>How many orders are there? Say two servers each do three steps. The steps can be mixed in <b>20</b> ways. With five servers it's 15 steps, and <b>168,168,000</b> ways. That's before anything has crashed.</p>
+    <p>You can't write a test for each one. So let the computer invent them.</p>
+  </section>
+
+  <section>
+    <h2>Start small: crash after every step</h2>
+    <p>First, one computer and one job: move 10 from Ann to Bob. That's two steps, and a crash can come before, between or after them. So try <b>every</b> place.</p>
+    <figure>
+      <div class="plot">
+        <div class="qs" id="pPick" role="group" aria-label="Choose whether a note is written first"></div>
+        <div id="pay"></div>
+        <p class="say" id="pSay"></p>
+        <div class="mbar2 pbar"><label for="pAt">Crash after <b id="pV"></b></label><input type="range" id="pAt" min="0" max="2" step="1" value="1"></div>
+      </div>
+      <figcaption><b>One bad place out of three.</b> The fix is to write down the result first. After a crash, the computer reads the note and finishes the job. Databases call this note a write-ahead log.</figcaption>
+    </figure>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python code that crashes after every step"><code>def pay(disk, use_note, crash_after):
+    &quot;&quot;&quot;Move 10 from Ann to Bob. Stop dead after `crash_after` steps.&quot;&quot;&quot;
+    steps = [lambda: disk.update(ann=disk[&quot;ann&quot;] - 10),
+             lambda: disk.update(bob=disk[&quot;bob&quot;] + 10)]
+    if use_note:                             # first write down the result
+        goal = {&quot;ann&quot;: disk[&quot;ann&quot;] - 10, &quot;bob&quot;: disk[&quot;bob&quot;] + 10}
+        steps = [lambda: disk.update(note=goal)] + steps
+        steps += [lambda: disk.pop(&quot;note&quot;)]
+    for step in steps[:crash_after]:
+        step()
+
+def restart(disk):
+    if &quot;note&quot; in disk:                       # finish what was started
+        disk.update(disk.pop(&quot;note&quot;))
+
+for use_note in (False, True):
+    print(&quot;with a note:&quot; if use_note else &quot;without a note:&quot;)
+    for crash_after in range(5 if use_note else 3):
+        disk = {&quot;ann&quot;: 50, &quot;bob&quot;: 20}
+        pay(disk, use_note, crash_after)
+        restart(disk)
+        total = disk[&quot;ann&quot;] + disk[&quot;bob&quot;]
+        print(&quot;  crash after step&quot;, crash_after, disk, &quot;ok&quot; if total == 70 else &quot;BROKEN&quot;)</code></pre></div>
+      <figcaption><b>Every crash point, in a few lines.</b> <b>Now try this:</b> let the note say &ldquo;add 10 to Bob&rdquo; instead of the result, and crash after step 3. Why is Bob suddenly rich?</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Step 1: make every run repeatable</h2>
+    <p>With five servers there are too many places to try them all, so we pick at random. But a random failure is useless if you can't see it again. You need to look at it, fix it, and check the fix.</p>
+    <p>The trick is to take away every real source of chance: the clock, the network, and the crashes. A simulation replaces them all, and draws every &ldquo;random&rdquo; choice from <b>one starting number</b>, called a <b>seed</b>. Same seed, same run, down to the millisecond.</p>
+    <p>I replayed 1,000 runs, and all 1,000 were identical. Then I took runs that had failed, and replayed the same crashes with slightly different network delays:</p>
+    <figure>
+      <div class="plot"><div id="seed"></div></div>
+      <figcaption><b>Without the seed, the rare bugs vanish again.</b> How often the same crashes caused a failure when only the network delays changed. This is why a bug that &ldquo;only happened once&rdquo; is so hard to fix.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Step 2: say what must never happen</h2>
+    <p>In a random run, nobody knows the right answer in advance. So you don't check for an answer. You check <b>promises</b>. After every change, my tester asks:</p>
+    <ul class="contrib">
+      <li>Were there ever two leaders in one term?</li>
+      <li>Is every write that was called safe still there, in the same place?</li>
+    </ul>
+    <p>That works when you can look inside the servers. But you can also judge a system <b>from outside</b>, using only what its users saw. Write down when each request started and finished. Then ask: is there <b>any</b> order that explains it all?</p>
+    <figure>
+      <div class="plot">
+        <div class="qs" id="oPick" role="group" aria-label="Choose what the users saw"></div>
+        <div id="hist"></div>
+        <p class="say" id="oSay"></p>
+      </div>
+      <figcaption><b>One rule:</b> if one request finished before another started, it comes first. Requests that overlap may go either way round.</figcaption>
+    </figure>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python code that checks what users saw"><code>from itertools import permutations
+
+# (started, finished, what, value), as the clients saw it
+good = [(0, 5, &quot;write&quot;, &quot;A&quot;), (3, 9, &quot;write&quot;, &quot;B&quot;), (6, 8, &quot;read&quot;, &quot;A&quot;)]
+bad  = [(0, 2, &quot;write&quot;, &quot;A&quot;), (3, 5, &quot;write&quot;, &quot;B&quot;), (6, 8, &quot;read&quot;, &quot;A&quot;)]
+
+def possible(history):
+    for order in permutations(history):
+        # if one finished before another started, it must come first
+        if any(b[1] &lt; a[0] for i, a in enumerate(order) for b in order[i+1:]):
+            continue
+        now = None
+        for started, finished, what, value in order:
+            if what == &quot;write&quot;:
+                now = value
+            elif value != now:
+                break                        # this read makes no sense here
+        else:
+            return [f&quot;{what} {value}&quot; for _, _, what, value in order]
+
+print(&quot;good:&quot;, possible(good))
+print(&quot;bad: &quot;, possible(bad))</code></pre></div>
+      <figcaption><b>Try every order until one fits.</b> The strict version of this promise is called linearizability. This code is fine for about nine requests. Real checkers are much cleverer.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Step 3: shrink the failure</h2>
+    <p>A failing run can have 60 events, and most have nothing to do with the bug. So remove some, and run it again. Does it still fail? Then they didn't matter. Leave them out, and keep going until nothing more can go.</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Hidden bug</th><th>Events before</th><th>After</th><th>Runs it took</th></tr>
+        <tr><td>Votes for a server that's behind</td><td>33</td><td><b>3</b></td><td>25</td></tr>
+        <tr><td>Wins with 2 votes of 5</td><td>23</td><td><b>4</b></td><td>30</td></tr>
+        <tr><td>Forgets its vote in a crash</td><td>65</td><td><b>18</b></td><td>231</td></tr>
+      </table></div>
+      <figcaption><b>What's left is close to an explanation.</b> The middle result for each bug, from 190, 157 and 21 failing runs. This only works because of the seed: each try has to be a fair repeat.</figcaption>
+    </figure>
+    <p style="margin-top:22px">The bug with the forgotten vote shrinks less. It depends on exact timing, so removing one event often shifts all the others.</p>
+  </section>
+
+  <section>
+    <h2>How lucky do you have to be?</h2>
+    <p>I ran the tester with two ways of choosing crashes. With <b>steady dice</b>, every run has the same chances. With <b>a new mix</b>, each run first rolls its own habits: maybe many crashes and quick returns, maybe hardly any.</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Hidden bug</th><th>Steady dice</th><th>A new mix each run</th></tr>
+        <tr><td>Wins with 2 votes of 5</td><td>1 run in 2</td><td>1 run in 2</td></tr>
+        <tr><td>Votes for a server that's behind</td><td>1 run in 2</td><td>1 run in 4</td></tr>
+        <tr><td>Forgets its vote in a crash</td><td>1 run in 7,900</td><td><b>1 run in 99</b></td></tr>
+        <tr><td>Counts copies of an old term's entry</td><td><b>1 run in 1,800</b></td><td>1 run in 18,000</td></tr>
+        <tr><td>No bug</td><td>never, in 13,187 runs</td><td>never, in 12,517 runs</td></tr>
+      </table></div>
+      <figcaption><b>Neither way wins everywhere.</b> The new mix is about 80 times better at one bug, and about 10 times worse at another. The three rarest rates rest on only 2 to 15 failures each, so they're rough.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Look at the third bug. With steady dice, you could run a thousand tests, see only blue squares, and go home happy. <b>Many green tests tell you about your dice as much as about your code.</b> That's why it helps to hide bugs on purpose: it shows what your tester can't see.</p>
+  </section>
+
+  <section>
+    <h2>Or don't rely on luck at all</h2>
+    <p>There's another way. Make the system so small that you can try <b>every</b> order. Forget milliseconds and messages. Keep three servers, and three things that can happen: a server wins a vote, a leader writes, or a leader copies its log to another server.</p>
+    <p>A crash needs no step of its own. A crashed server is just one that does nothing for a while.</p>
+    <p>Then start from the beginning, and visit every situation you can reach. For the last bug in the table, this is the shortest way to break it:</p>
+    <figure>
+      <div class="plot">
+        <div id="path"></div>
+        <div class="rtext btext"><p class="stop-title" id="gT"></p><p id="gS"></p></div>
+        <div class="mbar2"><button type="button" class="btn" id="gNext">Next step</button><button type="button" class="btn ghost" id="gBack">Back</button></div>
+      </div>
+      <figcaption><b>The computer found these steps by itself.</b> It took a hundredth of a second. Filled means the leader called it safe. In <a href="../raft/">the Raft chapter</a>, I had to set this trap up by hand.</figcaption>
+    </figure>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python code that tries every order"><code>def search(last_rule, max_term=4, max_log=3):
+    # a situation: each server&#x27;s term, log and lead, and what was promised
+    start = ((0, 0, 0), ((), (), ()), (0, 0, 0), ())
+    seen, todo = {start}, [(start, [])]
+    for (terms, logs, leading, promised), path in todo:     # shortest paths first
+        def go(text, t, l, lead, p):
+            state = (tuple(t), tuple(l), tuple(lead), p)
+            if state not in seen:
+                seen.add(state)
+                todo.append((state, path + [text]))
+        for a in range(3):
+            t, l, lead = list(terms), list(logs), list(leading)
+            if lead[a] and len(l[a]) &lt; max_log:             # the leader writes
+                l[a] += (t[a],)
+                go(f&quot;{a+1} writes in term {t[a]}&quot;, t, l, lead, promised)
+            for b in {0, 1, 2} - {a}:
+                t, l, lead = list(terms), list(logs), list(leading)
+                new = max(t[a], t[b]) + 1
+                if new &lt;= max_term and (l[a][-1:], len(l[a])) &gt;= (l[b][-1:], len(l[b])):
+                    text = f&quot;{a+1} wins term {new} with {b+1}&#x27;s vote&quot;
+                    if l[a][:len(promised)] != promised:
+                        return path + [text, &quot;a promised write is lost&quot;], len(seen)
+                    t[a] = t[b] = new
+                    lead[a], lead[b] = 1, 0
+                    go(text, t, l, lead, promised)
+                t, l, lead = list(terms), list(logs), list(leading)
+                if lead[a] and t[a] &gt;= t[b] and l[a] != l[b]:   # b copies a&#x27;s log
+                    t[b], l[b], lead[b] = t[a], l[a], 0
+                    counts = l[a][-1:] == (t[a],) or not last_rule
+                    go(f&quot;{a+1} copies its log to {b+1}&quot;, t, l, lead,
+                       max(promised, l[a], key=len) if counts else promised)
+    return [&quot;nothing breaks&quot;], len(seen)
+
+for last_rule in (True, False):
+    steps, states = search(last_rule)
+    print(&quot;with the last rule:&quot; if last_rule else &quot;without it:&quot;, states, &quot;situations&quot;)
+    print(&quot;  &quot; + &quot;\n  &quot;.join(steps))</code></pre></div>
+      <figcaption><b>With Raft's last rule, nothing breaks</b> in any of the 49,651 situations. <b>Now try this:</b> let servers vote for someone who's behind, by removing the second half of the line with <code>max_term</code>. What's the shortest way to lose a write now?</figcaption>
+    </figure>
+    <p style="margin-top:22px">This is called <b>model checking</b>. Within its limits, it's complete. But the limits are tight: here, 4 terms and 3 entries. And it checks a small sketch of the system, not the program you actually run.</p>
+  </section>
+
+  <section>
+    <h2>Which one should you use?</h2>
+    <figure>
+      <div class="plot"><table class="bugs">
+        <tr><th></th><th>Good at</th><th>Misses</th></tr>
+        <tr><td><b>Crash after every step</b></td><td>One computer, one job</td><td>Anything that needs two things at once</td></tr>
+        <tr><td><b>Random runs with a seed</b></td><td>The real code, with long and messy runs</td><td>What your dice rarely roll</td></tr>
+        <tr><td><b>Every order</b></td><td>Mistakes in the design</td><td>Mistakes in the code, and anything past its limits</td></tr>
+        <tr><td><b>Real machines, checked from outside</b></td><td>Everything together, disks included</td><td>Failures that you can't repeat</td></tr>
+      </table></div>
+      <figcaption><b>They cover for each other.</b> Careful teams use several.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Where you'll find it</h2>
+    <ul class="contrib">
+      <li><b>FoundationDB</b>, a database, was built around this idea. Its team runs tens of thousands of simulations every night, and estimates about a trillion CPU-hours in total.</li>
+      <li><b>etcd</b>, which keeps the state of Kubernetes, was tested in 2025 inside a repeatable simulator. It found again the older bugs they tried it on, and several new ones.</li>
+      <li><b>Jepsen</b> tests real databases from outside. In December 2025 it reported that NATS, a messaging system, could lose writes it had already confirmed if the power failed. By default, it saved to disk only every two minutes.</li>
+    </ul>
+    <p>That last one is the trade from the Raft chapter again: saving before you answer is slow, and not saving is a promise you may not keep.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>Making real code repeatable is hard.</b> Threads, clocks and libraries all bring their own chance. FoundationDB was designed for this from the start.</li>
+      <li><b>My disks never fail.</b> Real ones can lose a write, save half of it, or return the wrong data. Good simulators do all of that too.</li>
+      <li><b>I only check that nothing goes wrong.</b> A system that never answers would pass. Testers also need to check that it gets going again.</li>
+      <li><b>I already knew my bugs.</b> Finding one that nobody has planted is harder, and you never know when you're done.</li>
+      <li><b>Shrinking stops early.</b> No single event can be removed any more, but there may still be a shorter way to fail.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>All runs use the Raft code from the last chapter and the tester on this page, on an Apple M5 laptop. One run is five servers for 3 simulated seconds, with 20 events on average for the steady dice, and 63 for the new mix. That difference is part of why they find different bugs. The rates come from about 1,500 to 2,000 runs for the two easy bugs, and 12,000 to 39,000 for the rest.</p>
+    <p>For the changed timing, I took up to 25 failing runs per bug, 7 for the rarest, and replayed each one with 100 other seeds. I shrank runs from the new mix only, and left out those that had fewer than 8 events.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://apple.github.io/foundationdb/testing.html">How FoundationDB is tested</a>, from its own guide.</li>
+      <li><a href="https://etcd.io/blog/2025/autonomus_testing_with_antithesis">Testing etcd in a simulator</a>, with the list of bugs it found.</li>
+      <li><a href="https://jepsen.io/analyses/nats-2.12.1">Jepsen's report on NATS</a>, and <a href="https://jepsen.io/analyses">all its other reports</a>.</li>
+      <li><a href="https://tigerbeetle.com/blog/2026-08-20-protocol-aware-dst">TigerBeetle on smarter simulation</a>, from August 2026.</li>
+      <li><a href="https://antithesis.com/blog/2026/verifying-formal-models">Checking models of real Raft code</a>, on keeping the small sketch and the real program in step.</li>
+      <li><a href="https://www.debuggingbook.org/html/DeltaDebugger.html">Shrinking failures</a>, a hands-on chapter with code.</li>
+      <li><a href="https://github.com/MouryaReddy5/mouryareddy5.github.io/blob/main/assets/blog/crash-core.js">The tester running in this page</a>.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../video-tokens/"><span>Next in the story</span><b>How does a video become tokens?</b></a>
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/raft-core.js?v=1" defer></script>
+<script src="../../assets/blog/crash-core.js?v=1" defer></script>
+<script src="../../assets/blog/crash.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
