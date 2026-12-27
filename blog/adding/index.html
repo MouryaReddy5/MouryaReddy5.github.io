@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How can a switch add two numbers? · Mourya Reddy</title>
+<meta name="description" content="Build an adder from one kind of gate, watch the carry move, then break a gate and see which sums go wrong. The first chapter on what happens inside the machine.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/adding/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How can a switch add two numbers? · Mourya Reddy">
+<meta property="og:description" content="Build an adder from one kind of gate, watch the carry move, then break a gate and see which sums go wrong. The first chapter on what happens inside the machine.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/adding/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=22">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Computer architecture</div>
+    <h1>How can a switch add two numbers?</h1>
+    <p class="lede">A computer is made of tiny switches, and a switch only knows on and off. Yet put 36 simple gates together and they can add. This book follows one small sum, 6 &times; 7, down into the machine. It starts here, with 6 + 7.</p>
+    <p class="meta">December 2026 · 11 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="An adder that works one column at a time">
+    <div class="plot">
+      <div class="gxgrid" id="gxGrid"></div>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="gxT"></p><p id="gxS"></p></div>
+      <div class="rbar"><button type="button" class="btn" id="gxStep">Next column</button><button type="button" class="btn ghost" id="gxAll">Add it all</button><button type="button" class="btn ghost" id="gxZero">Start again</button></div>
+    </div>
+    <figcaption><b>Tap any 0 or 1 in the two numbers to flip it.</b> Every result comes from pretend gates running in your browser, wired like the ones below. The computer's own plus sign is used only to show the result as an ordinary number.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Numbers as switches</h2>
+    <p>We count with ten digits, so each column is worth ten times the one before. A switch has only two states, so each column is worth <b>twice</b> the one before: 1, 2, 4, 8.</p>
+    <p>6 is 4 + 2, so it's written 0110. 7 is 4 + 2 + 1, so it's 0111. One such digit is a <b>bit</b>. With 4 bits you can count to 15, and with 64 bits to about 18 billion billion.</p>
+  </section>
+
+  <section>
+    <h2>A switch that's pushed by another switch</h2>
+    <p>A light switch needs a finger. A <b>transistor</b> is a switch that's pushed by electricity, so one switch can work the next. That's what makes a machine possible.</p>
+    <p>Put two of them in a row, between the output and zero. The output is normally 1. Only when <b>both</b> switches are on does it get pulled down to 0.</p>
+    <figure>
+      <div class="plot">
+        <svg id="gxNand" class="gxnand" viewBox="0 0 420 130" role="img" aria-label="Two switches in a row pulling the output down"></svg>
+        <div class="qs" id="gxSw" role="group" aria-label="Flip the two switches"></div>
+        <p class="say" id="gxN"></p>
+      </div>
+      <figcaption><b>This is a NAND gate, short for &ldquo;not and&rdquo;.</b> In a real chip it takes 4 transistors: two that pull the output down, and two that hold it up.</figcaption>
+    </figure>
+    <p style="margin-top:22px">The surprising part is that this one gate is enough. You can build every other gate from it, and with those, any sum a computer can do.</p>
+  </section>
+
+  <section>
+    <h2>Add one column by hand</h2>
+    <p>In school you add from the right, and carry the 1 when a column gets too big. It's the same here, but a column is too big as soon as it reaches 2.</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Worth</th><th>6</th><th>7</th><th>In</th><th>Total</th><th>Write</th><th>Carry</th></tr>
+        <tr><td>1</td><td>0</td><td>1</td><td>0</td><td>1</td><td>1</td><td>0</td></tr>
+        <tr><td>2</td><td>1</td><td>1</td><td>0</td><td>2</td><td>0</td><td>1</td></tr>
+        <tr><td>4</td><td>1</td><td>1</td><td>1</td><td>3</td><td>1</td><td>1</td></tr>
+        <tr><td>8</td><td>0</td><td>0</td><td>1</td><td>1</td><td>1</td><td>0</td></tr>
+      </table></div>
+      <figcaption><b>&ldquo;In&rdquo; is the carry from the row above. Read the &ldquo;write&rdquo; numbers from the bottom up: 1101.</b> That's 8 + 4 + 1 = 13.</figcaption>
+    </figure>
+    <p style="margin-top:22px">So one column needs two answers from three bits. <b>Write</b> 1 if an odd number of them are 1. <b>Carry</b> 1 if at least two of them are. Both together take 9 NAND gates, so four columns take 36.</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python code that adds and multiplies using only NAND gates"><code>def nand(a, b):
+    return 0 if a and b else 1
+
+def column(a, b, carry):
+    n = nand(a, b)
+    differ = nand(nand(a, n), nand(b, n))
+    m = nand(differ, carry)
+    total = nand(nand(differ, m), nand(carry, m))
+    return total, nand(n, m)
+
+def add(x, y, bits=8):
+    carry, answer = 0, 0
+    for i in range(bits):
+        total, carry = column(x &gt;&gt; i &amp; 1, y &gt;&gt; i &amp; 1, carry)
+        answer += total &lt;&lt; i
+    return answer
+
+def multiply(x, y):
+    answer = 0
+    for i in range(4):
+        if y &gt;&gt; i &amp; 1:
+            answer = add(answer, x &lt;&lt; i)
+    return answer
+
+print(&quot;6 + 7 =&quot;, add(6, 7))
+print(&quot;6 x 7 =&quot;, multiply(6, 7))</code></pre></div>
+      <figcaption><b>The sums are made of nothing but NAND.</b> The other code only picks out bits and puts them back. <b>Now try this:</b> ask for <code>add(200, 100)</code>. You'll get 44. Can you see where the missing 256 went?</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>The carry is what takes time</h2>
+    <p>A gate needs a moment before its output settles. The second column can't finish until it gets the carry from the first, the third waits for the second, and so on. In the worst case, one carry travels through the whole number, like falling dominoes.</p>
+    <p>I built adders of different sizes and counted the longest chain of gates, one waiting for the next. Then I built a cleverer one. It works out the carries for pairs of columns, then for fours, then eights, all side by side:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Size</th><th>Simple: waits</th><th>Gates</th><th>Clever: waits</th><th>Gates</th></tr>
+        <tr><td>8 bits</td><td>20</td><td>72</td><td>12</td><td>153</td></tr>
+        <tr><td>32 bits</td><td>68</td><td>288</td><td>16</td><td>929</td></tr>
+        <tr><td>64 bits</td><td><b>132</b></td><td>576</td><td><b>18</b></td><td>2,177</td></tr>
+      </table></div>
+      <figcaption><b>About 7 times less waiting, for nearly 4 times the gates.</b> Double the size, and the clever one waits only 2 gates longer.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Remember this trade. Spending more switches to wait less is a big part of how chips are designed, and it will come back in nearly every chapter of this book.</p>
+    <p>The worst case is also rare. In 200,000 pairs of random 64-bit numbers, the longest run of a carry was about <b>5 columns</b> on average. But a chip must be right every time, so it has to allow for the full 64.</p>
+  </section>
+
+  <section>
+    <h2>Now multiply: 6 &times; 7</h2>
+    <p>7 is 4 + 2 + 1. So 6 &times; 7 is 6 &times; 1, plus 6 &times; 2, plus 6 &times; 4. Multiplying by 2 is easy here: move every bit one column to the left.</p>
+    <div class="flow"><span><b>0110</b>6, as it is</span><i>+</i><span><b>01100</b>12, moved once</span><i>+</i><span><b>011000</b>24, moved twice</span><i>=</i><span><b>101010</b>42</span></div>
+    <p>So multiplying is a <b>pile of additions</b>, and that makes it expensive. Twice the bits means twice as many rows to add, and each row is twice as long:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Size</th><th>Gates to add</th><th>Gates to multiply</th></tr>
+        <tr><td>8 bits</td><td>72</td><td>632</td></tr>
+        <tr><td>16 bits</td><td>144</td><td>2,672</td></tr>
+        <tr><td>32 bits</td><td>288</td><td><b>10,976</b></td></tr>
+      </table></div>
+      <figcaption><b>4 times the bits, 17 times the gates.</b> These are my simple designs. Real ones are smarter, but the cost still grows much faster than the size.</figcaption>
+    </figure>
+    <p style="margin-top:22px">That's one reason AI chips love <a href="../faster/">small numbers</a>. A model does billions of multiplications for each word. If 8 bits are good enough, far more multipliers fit on the same chip.</p>
+  </section>
+
+  <section>
+    <h2>What if one gate breaks?</h2>
+    <p>Here are all 256 sums the 4-bit adder can do, from 0 + 0 to 15 + 15. Pick one of its 36 gates and jam its output.</p>
+    <figure>
+      <div class="plot">
+        <div class="gxfault"><canvas id="gxMap" role="img" aria-label="Which of the 256 sums are wrong"></canvas>
+          <div><div class="vlen"><label for="gxGate">Gate</label><input type="range" id="gxGate" min="1" max="36" step="1" value="9"><b id="gxGN"></b></div>
+          <div class="clab">Jam its output at</div><div class="qs" id="gxJam" role="group" aria-label="Choose how the gate is jammed"></div>
+          <p class="say" id="gxF"></p></div></div>
+      </div>
+      <figcaption><b>Each square is one sum: blue is right, orange is wrong.</b> The first number grows to the right, and the second grows downwards.</figcaption>
+    </figure>
+    <p style="margin-top:22px">On average, one jammed gate spoils <b>43%</b> of the sums. And yet the wrong ones look perfectly normal. The adder doesn't crash, it just says 6 + 7 is 15.</p>
+    <p>I tried all 72 ways to jam one gate. Exactly <b>two</b> did no harm. Both are in the first column, where nothing is ever carried in, so those gates always say 1 anyway. This is why chips are tested with carefully chosen sums before they're sold.</p>
+  </section>
+
+  <section>
+    <h2>How big is a real one?</h2>
+    <p>A 64-bit simple adder is 576 gates of 4 transistors, or 2,304 switches. Apple's M4 chip has 28 billion transistors. If it were nothing but these adders, it could hold about <b>12 million</b> of them.</p>
+    <p>Real chips hold nowhere near that many. So where do all the other switches go? A lot of them don't calculate at all. They remember, they fetch, and they decide what to do next. That's the rest of this book.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>Real chips don't use only NAND.</b> They have many kinds of gates, picked to be small or fast. Using one kind makes the idea easy to see.</li>
+      <li><b>Gates don't all take the same time.</b> Long wires, and gates that feed many others, are slower. My count treats every gate the same.</li>
+      <li><b>Numbers can be negative, or have a point.</b> Negative numbers fit the same adder with a small trick. Numbers with a point need more steps, and AI uses those a lot.</li>
+      <li><b>0 and 1 are really voltages.</b> A gate also cleans up the signal: anything low enough counts as 0. That's why millions of steps in a row don't slowly go wrong.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>I wrote a small program that builds circuits out of pretend NAND gates. It counts the gates, and the longest chain in which one waits for another. I checked each adder against ordinary addition with 2,000 random pairs, and each multiplier with 500. All of them were right.</p>
+    <p>For the broken gates, I ran all 256 sums for each of the 72 faults. The page does the same again in your browser. The number of transistors in the M4 comes from Apple.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://www.nand2tetris.org/">Nand to Tetris</a>, where you build a whole computer starting from this one gate.</li>
+      <li><a href="https://doi.org/10.1109/TC.1973.5009159">The 1973 paper</a> behind the clever adder, on solving long chains side by side.</li>
+      <li><a href="https://www.apple.com/newsroom/2024/05/apple-introduces-m4-chip/">Apple's M4 announcement</a>, for the 28 billion.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/adder.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
