@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How does a video come out of noise? · Mourya Reddy</title>
+<meta name="description" content="A video generator starts with static and cleans it, a little at a time. Run a tiny one in your browser, and see why the frames have to be made together.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/out-of-noise/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How does a video come out of noise? · Mourya Reddy">
+<meta property="og:description" content="A video generator starts with static and cleans it, a little at a time. Run a tiny one in your browser, and see why the frames have to be made together.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/out-of-noise/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=19">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Video models</div>
+    <h1>How does a video come out of noise?</h1>
+    <p class="lede">A video generator starts with pure static, like a TV with no signal. Then it cleans it, a little at a time, until there's a video. Drag the slider and watch the sun come out.</p>
+    <p class="meta">December 2026 · 12 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="A short clip coming out of noise, step by step">
+    <div class="plot">
+      <div class="nzone"><canvas id="nzPlay" width="16" height="16" role="img" aria-label="The clip, playing"></canvas>
+        <div class="nzrows"><span>the 8 frames right now</span><canvas id="nzNow" width="142" height="16" role="img" aria-label="The eight frames at this step"></canvas><span>its best guess at the finished clip</span><canvas id="nzGuess" width="142" height="16" role="img" aria-label="The best guess at this step"></canvas></div></div>
+      <div class="vlen"><label for="nzStep">Step</label><input type="range" id="nzStep" min="0" max="50" step="1" value="0"><b id="nzName"></b></div>
+      <div class="clab">Clean the 8 frames</div><div class="qs" id="nzHow" role="group" aria-label="Choose whether the frames are cleaned together"></div>
+      <div class="clab">Ask for</div><div class="qs" id="nzAsk" role="group" aria-label="Choose what to ask for"></div>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="nzT"></p><p id="nzS"></p></div>
+      <div class="rbar"><button type="button" class="btn" id="nzRun">Clean it up</button><button type="button" class="btn ghost" id="nzNew">New noise</button></div>
+    </div>
+    <figcaption><b>This really runs in your browser, in a tiny world.</b> A clip is 8 frames of 16 &times; 16 pixels, and it can only show the sun moving in a straight line. That's 684 possible clips. In a world this small, the best guess can be worked out exactly, so there's no trained model here.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Three things to try</h2>
+    <ul class="contrib">
+      <li><b>Press &ldquo;Clean it up&rdquo;, then &ldquo;New noise&rdquo;, and do it again.</b> Different static gives a different clip.</li>
+      <li><b>Stop at step 10 and compare the two rows.</b> The frames still look like static, but the guess already shows a sun.</li>
+      <li><b>Clean each frame alone.</b> Every frame comes out perfect. Now watch it play.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Learn to clean by making a mess</h2>
+    <p>Drawing a video from nothing is hard. Ruining one is easy: mix in some random static. With a <b>noise level</b> of 0.2, you keep 80% of the video and add 20% static. At 1, only static is left.</p>
+    <p>That gives a model endless practice. Take a real video, ruin it by a random amount, and ask: what did it look like before? The right answer is always known.</p>
+    <p>A model that can do that at every level can also start from <b>pure</b> static, where there was never a video at all. It cleans up something that wasn't there.</p>
+  </section>
+
+  <section>
+    <h2>Clean one pixel by hand</h2>
+    <p>Take one pixel that can only be sun (1) or sky (&minus;1). It starts as static, with the value 0.60. We'll take 5 steps, so each one lowers the noise by 0.2. In every step:</p>
+    <ul class="contrib">
+      <li><b>Guess</b> the clean value.</li>
+      <li><b>Take the difference</b> between the pixel and the guess, and divide it by the noise level.</li>
+      <li><b>Move</b> by 0.2 of that.</li>
+    </ul>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Noise</th><th>Pixel</th><th>Best guess</th><th>Next pixel</th></tr>
+        <tr><td>1.0</td><td>0.60</td><td>0.00</td><td>0.60 &minus; 0.2 &times; 0.60 &divide; 1.0 = 0.48</td></tr>
+        <tr><td>0.8</td><td>0.48</td><td>0.15</td><td>0.48 &minus; 0.2 &times; 0.33 &divide; 0.8 = 0.40</td></tr>
+        <tr><td>0.6</td><td>0.40</td><td>0.41</td><td>0.40</td></tr>
+        <tr><td>0.4</td><td>0.40</td><td>0.91</td><td>0.66</td></tr>
+        <tr><td>0.2</td><td>0.66</td><td>1.00</td><td><b>1.00</b>, so it's sun</td></tr>
+      </table></div>
+      <figcaption><b>The guess gets surer as the noise goes down.</b> At first it says 0, exactly between sun and sky, because pure static tells it nothing.</figcaption>
+    </figure>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python code that cleans one pixel"><code>from math import exp
+
+def guess(value, noise):
+    &quot;&quot;&quot;The best guess at the clean pixel, if it can only be sun (1) or sky (-1).&quot;&quot;&quot;
+    def fit(clean):
+        return exp(-(value - (1 - noise) * clean) ** 2 / (2 * noise ** 2))
+    sun, sky = fit(1), fit(-1)
+    return (sun - sky) / (sun + sky)
+
+def clean_up(value, steps=5):
+    for step in range(steps):
+        noise = 1 - step / steps
+        best = guess(value, noise)
+        print(f&quot;noise {noise:.1f}  pixel {value:5.2f}  best guess {best:5.2f}&quot;)
+        value -= (value - best) / noise / steps
+    print(f&quot;done       pixel {value:5.2f}&quot;)
+
+clean_up(0.6)</code></pre></div>
+      <figcaption><b>The same pixel in code.</b> <b>Now try this:</b> start from &minus;0.1. Then ask for just 1 step. What do you get, and why is it neither sun nor sky?</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Why not do it in one step?</h2>
+    <p>Because the first guess is an <b>average</b>. Static could turn into any of the 684 clips, so the best guess is all of them mixed together, and that's a blur. Small steps give it the chance to look again and change its mind.</p>
+    <figure>
+      <div class="plot">
+        <div class="qs" id="fwPick" role="group" aria-label="Choose the number of steps"></div>
+        <canvas id="fwCan" width="142" height="16" role="img" aria-label="The finished clip after the chosen number of steps"></canvas>
+        <p class="say" id="fwS"></p>
+      </div>
+      <figcaption><b>The same static, with more or fewer steps.</b> The counts come from 1,000 different starts. A clip is clean if it's almost exactly one of the 684.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Four steps are enough here, because my world is tiny and the guesses are perfect. A real model's guesses aren't, so 50 steps are common. A lot of recent work teaches a second model to get there in about 4 steps or fewer.</p>
+    <p>There's another cost to hurrying. With 50 steps, the 1,000 starts led to 533 different clips. With 2 steps, only 185.</p>
+  </section>
+
+  <section>
+    <h2>The big things are settled first</h2>
+    <p>When does it know <i>which</i> clip it's making? I measured how sure it is, by checking how much of the guess comes from one single clip:</p>
+    <div class="flow"><span><b>10%</b>at noise 0.9, step 5</span><i>&rarr;</i><span><b>71%</b>at noise 0.8, step 10</span><i>&rarr;</i><span><b>100%</b>at noise 0.7, step 15</span></div>
+    <p>So the path of the sun is fixed in the first third, while the frames still look like static to you. The other steps only clean up. Real videos have far more in them, but they follow the same order: the layout comes first, and fine detail last.</p>
+  </section>
+
+  <section>
+    <h2>Why frames must be made together</h2>
+    <p>You could make a video as 8 separate pictures. It sounds easier, so I tried it, with the same static:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>1,000 clips</th><th>Together</th><th>Each frame alone</th></tr>
+        <tr><td>Frames that look right</td><td>100%</td><td>100%</td></tr>
+        <tr><td>Clips that make sense</td><td><b>1,000</b></td><td><b>0</b></td></tr>
+        <tr><td>The sun's biggest jump, typically</td><td>0.7 pixels</td><td>8.1 pixels</td></tr>
+      </table></div>
+      <figcaption><b>Every picture is fine, and the video is broken.</b> Each frame picked its own place for the sun, because nothing told it what the others chose.</figcaption>
+    </figure>
+    <p style="margin-top:22px">When frames are cleaned together, each guess is about the <b>whole clip</b>. If frame 1 has the sun on the left, that changes what fits in frame 2. In a real model, <a href="../attention/">attention</a> does this: blocks from one frame can look at blocks from all the others.</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python code that makes a tiny video together and alone"><code>import random
+from math import exp
+
+def picture(place):
+    return [1.0 if cell == place else -1.0 for cell in range(7)]
+
+# Every clip in this world: a dot that moves one cell a frame, left or right.
+clips = [[place + way * i for i in range(3)] for way in (1, -1)
+         for place in range(7) if 0 &lt;= place + way * 2 &lt;= 6]
+together = [sum((picture(p) for p in clip), []) for clip in clips]
+alone = [picture(place) for place in range(7)]
+
+def guess(value, noise, world):
+    far = [sum((v - (1 - noise) * c) ** 2 for v, c in zip(value, clean))
+           for clean in world]
+    fit = [exp((min(far) - f) / (2 * noise ** 2)) for f in far]
+    return [sum(w * clean[i] for w, clean in zip(fit, world)) / sum(fit)
+            for i in range(len(value))]
+
+def clean_up(value, world, steps=20):
+    for step in range(steps):
+        noise = 1 - step / steps
+        best = guess(value, noise, world)
+        value = [v - (v - b) / noise / steps for v, b in zip(value, best)]
+    return value
+
+def show(value):
+    return &quot;&quot;.join(&quot;O&quot; if v &gt; 0 else &quot;.&quot; for v in value)
+
+random.seed(4)
+start = [random.gauss(0, 1) for _ in range(21)]
+clip = clean_up(start, together)
+print(&quot;frame   together   alone&quot;)
+for i in range(3):
+    part = slice(7 * i, 7 * i + 7)
+    print(f&quot;  {i + 1}     {show(clip[part])}    {show(clean_up(start[part], alone))}&quot;)</code></pre></div>
+      <figcaption><b>A whole video generator, for a dot in a row of 7 cells.</b> Together, the dot moves one cell at a time. Alone, it jumps. <b>Now try this:</b> change the seed. Then add clips where the dot stands still.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>How your words steer it</h2>
+    <p>So far, the static decides. To ask for a sunrise, the guess has to change: only clips where the sun goes up may count. I tried that 1,000 times, and the sun rose <b>1,000</b> times. Without a request, it rose in 369.</p>
+    <p>A real model gets your words as extra input. That alone is often too weak, so many models use a trick. They guess twice in every step, once <b>with</b> your words and once <b>without</b>. The difference between the two is what your words changed, and they push further in that direction. Wan 2.1, an open video generator, pushes 5 times as far by default.</p>
+  </section>
+
+  <section>
+    <h2>So why is it slow?</h2>
+    <p>Now you can count it yourself, for 5 seconds of video from Wan 2.1:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><td>Tokens cleaned together</td><td><a href="../video-tokens/">32,760</a></td></tr>
+        <tr><td>Steps</td><td>50</td></tr>
+        <tr><td>Guesses in each step</td><td>2, with and without your words</td></tr>
+        <tr><td>Times the whole model runs</td><td>50 &times; 2 = <b>100</b></td></tr>
+      </table></div>
+      <figcaption><b>Every run handles all 32,760 tokens at once.</b> The makers report about 4 minutes on one RTX 4090 graphics card, for their small version.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Each number is a place to save time: fewer tokens, fewer steps, or one guess instead of two.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>A perfect guesser can only copy.</b> Mine knows all 684 clips, and it can only ever give you one of those. A real model has to learn from examples and fill in the gaps. That's how it can make something new, and also how it can get things wrong.</li>
+      <li><b>Real models don't clean pixels.</b> They clean a squeezed version of the video, and a second network turns it back into pixels at the end.</li>
+      <li><b>There are many recipes.</b> I used straight, equal steps. Others mix the noise differently, take uneven steps or add a little fresh noise on the way.</li>
+      <li><b>Together gets expensive.</b> For a long video, the whole thing doesn't fit at once. It has to be made in parts, and then keeping the parts consistent is hard again.</li>
+      <li><b>Smooth isn't the same as true.</b> A model can learn motion that looks right and still break the rules of the real world.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>The world has 684 clips and 361 different single frames. For any noisy clip, I compare it with every clip in the world, and average them by how well each one fits. That average is the best guess there is, for this kind of noise. I ran 1,000 starts for each setting on my laptop. The page does the same sums again in your browser.</p>
+    <p>A clip counts as clean if it's within 2% of a real one, on average over its pixels. The settings and the time for Wan 2.1 come from its published code and notes. I didn't run it.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://arxiv.org/abs/2006.11239">Denoising Diffusion Probabilistic Models</a>, the 2020 paper that made this work well for pictures.</li>
+      <li><a href="https://arxiv.org/abs/2210.02747">Flow Matching</a>, the straight-line recipe used in this page.</li>
+      <li><a href="https://github.com/Wan-Video/Wan2.1">Wan 2.1</a>, the open video generator.</li>
+      <li><a href="https://arxiv.org/abs/2601.09881">Transition Matching Distillation</a>, 2026 work on making video in very few steps.</li>
+      <li><a href="https://github.com/MouryaReddy5/mouryareddy5.github.io/blob/main/assets/blog/noise-core.js">The tiny generator running in this page</a>.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/noise-core.js?v=1" defer></script>
+<script src="../../assets/blog/noise.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
