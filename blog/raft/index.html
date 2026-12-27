@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="../../assets/site.css">
 <link rel="stylesheet" href="../../assets/paper.css?v=18">
-<link rel="stylesheet" href="../../assets/blog/blog.css?v=14">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=15">
 <script src="../../assets/theme.js?v=2"></script>
 </head>
 <body class="proj post">
@@ -31,7 +31,7 @@
     <div class="rtag">Distributed systems</div>
     <h1>How do servers agree when some of them crash?</h1>
     <p class="lede">Important data is kept on several servers, so losing one doesn't lose the data. But then they have to agree, even while some are down. Here are five of them. Try to break them.</p>
-    <p class="meta">December 2026 · 7 minute read</p>
+    <p class="meta">December 2026 · 14 minute read</p>
   </header>
 
   <figure class="journey" aria-label="A live group of five servers running Raft">
@@ -57,9 +57,28 @@
   </section>
 
   <section>
-    <h2>One rule does most of the work</h2>
-    <p>The algorithm is called <b>Raft</b>. One server is the leader. It puts every write in order, and it calls a write <b>committed</b> once a majority has it.</p>
-    <p>Why a majority? Because <b>any two majorities share at least one server</b>. If three of five have your data, then any three that later choose a new leader must include one that has it. And servers refuse to vote for anyone whose log is behind their own, so the new leader has it too.</p>
+    <h2>Follow one write</h2>
+    <p>In <a href="../many-gpus/">the last chapter</a>, one dead GPU stopped the other seven. Servers that keep data can't work like that. So let's follow a single write and see what makes it safe.</p>
+    <ol class="contrib">
+      <li>The <b>leader</b> adds the write to the end of its log. A log is just a list, in order.</li>
+      <li>It sends a copy to the other four, who save it and answer &ldquo;got it&rdquo;.</li>
+      <li>When <b>three of the five</b> have it, counting the leader, the write is <b>committed</b>. Only now does the leader tell the client it's safe.</li>
+    </ol>
+    <p>So the leader never needs all four answers. It needs the fastest two.</p>
+    <figure>
+      <div class="plot">
+        <div class="qs" id="wPick" role="group" aria-label="Choose how fast the other servers answer"></div>
+        <div id="acks"></div>
+        <p class="say" id="wSay"></p>
+      </div>
+      <figcaption><b>The slowest two don't matter.</b> Example times. The line marks the moment the write is committed.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Why a majority is enough</h2>
+    <p>This algorithm is called <b>Raft</b>, and it rests on one small fact: <b>any two majorities share at least one server</b>.</p>
+    <p>You can check it by counting. Three servers have your write. Later, three servers vote for a new leader. That's 3 + 3 = 6, but there are only 5 servers. So at least one is in both groups. It has the write, and it gets a say in who leads next.</p>
     <figure>
       <div class="plot"><div id="sizes5"></div></div>
       <figcaption><b>A fourth server doesn't help.</b> Four servers can lose only one, the same as three. That's why these groups usually have an odd number.</figcaption>
@@ -69,7 +88,41 @@
   <section>
     <h2>Terms: whose turn is it?</h2>
     <p>Servers can't rely on their clocks agreeing. So Raft counts elections instead. Each one starts a new <b>term</b>, numbered 1, 2, 3 and so on, and every message carries its sender's term.</p>
-    <p>That settles most arguments. If a leader comes back from a crash and hears a higher number, it knows it has been replaced, and steps down. Each server votes only once per term, so a term can never have two leaders.</p>
+    <p>That settles most arguments. If a leader that was cut off hears a higher number, it knows it has been replaced, and steps down. Each server votes only once per term, so a term can never have two leaders.</p>
+  </section>
+
+  <section>
+    <h2>Who is allowed to win?</h2>
+    <p>That shared server must actually use its say. So before voting, it compares the last entry of both logs:</p>
+    <ul class="contrib">
+      <li>The log whose last entry has the <b>higher term</b> is more up to date.</li>
+      <li>If those are equal, the <b>longer</b> log is.</li>
+      <li>If the server asking is behind me, <b>I say no</b>.</li>
+    </ul>
+    <p>Here are five logs after a messy day. Each box is an entry, and the number is its term. Choose who asks.</p>
+    <figure>
+      <div class="plot">
+        <div class="qs" id="vPick" role="group" aria-label="Choose which server asks for votes"></div>
+        <div id="votes"></div>
+        <p class="say" id="vSay"></p>
+      </div>
+      <figcaption><b>The longest log doesn't win.</b> Server 4 has the most entries, but they come from an old term and never reached a majority.</figcaption>
+    </figure>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python code for the voting rule"><code># Each server&#x27;s log, written as the term of every entry.
+logs = {1: [1, 1, 3, 3], 2: [1, 1, 3], 3: [1, 1, 3, 3],
+        4: [1, 1, 2, 2, 2], 5: [1, 1]}
+
+def up_to_date(asker, voter):
+    # later last term wins; if that&#x27;s equal, the longer log wins
+    return (asker[-1], len(asker)) &gt;= (voter[-1], len(voter))
+
+for me, mine in logs.items():
+    yes = [other for other, log in logs.items() if up_to_date(mine, log)]
+    result = &quot;can win&quot; if len(yes) &gt;= 3 else &quot;can&#x27;t win&quot;
+    print(&quot;server&quot;, me, &quot;gets votes from&quot;, yes, &quot;and&quot;, result)</code></pre></div>
+      <figcaption><b>The same five logs in code.</b> <b>Now try this:</b> delete the term from the comparison, so only length counts. Who wins now, and which entries would be lost?</figcaption>
+    </figure>
   </section>
 
   <section>
@@ -77,50 +130,138 @@
     <p>When a leader dies, the others wait a little before asking for votes. If they all waited the same time, they would all ask at once, all vote for themselves, and nobody would win. Then they'd do it again.</p>
     <figure>
       <div class="plot"><div id="elect"></div></div>
-      <figcaption><b>A little randomness breaks the tie.</b> I crashed the leader 1,000 times for each setting. Everyone waits 150 ms, plus a random extra. With no extra at all, no group chose a leader within 5 seconds.</figcaption>
+      <figcaption><b>A little randomness breaks the tie.</b> I crashed the leader 1,000 times for each setting, in the simulation above. Everyone waits 150 ms, plus a random extra. With no extra at all, no group chose a leader within 5 seconds.</figcaption>
     </figure>
   </section>
 
   <section>
-    <h2>Trying to break my own version</h2>
-    <p>Code like this can look right and still lose data once in a thousand crashes. So before drawing anything, I ran it through <b>2,894 random runs</b> with 48,681 crashes and 7,297 network cuts. After every step, a checker looked for a lost write, a disagreement, or two leaders in one term. It found none.</p>
-    <p>But would the checker notice a real bug? To find out, I planted four on purpose.</p>
+    <h2>Cleaning up a messy log</h2>
+    <p>The new leader's log is now the truth. But a server that was cut off may have entries that nobody else has. Here's how the leader finds where they last agreed.</p>
+    <figure>
+      <div class="plot">
+        <div id="fix"></div>
+        <p class="say" id="fSay"></p>
+        <div class="mbar2" style="margin-top:14px"><button type="button" class="btn" id="fNext">Next step</button><button type="button" class="btn ghost" id="fBack">Back</button></div>
+      </div>
+      <figcaption><b>Step back until they match, then copy forward.</b> C, D and G were never on a majority, so nobody was ever told they were safe.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Why does one matching entry prove that everything before it matches too? Because a server only accepts an entry if the one before it matched. So every entry vouches for the one before it, all the way to the start.</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python code for repairing a log"><code>def receive(log, before, before_term, entries):
+    &quot;&quot;&quot;A follower gets entries that belong after position `before`.&quot;&quot;&quot;
+    if before &gt; len(log) or (before and log[before - 1][1] != before_term):
+        return False                      # we don&#x27;t match here: go back one
+    for i, entry in enumerate(entries, start=before):
+        if i &lt; len(log) and log[i][1] != entry[1]:
+            del log[i:]                   # ours came from an old leader
+        if i &gt;= len(log):
+            log.append(entry)
+    return True
+
+leader = [(&quot;A&quot;, 1), (&quot;B&quot;, 1), (&quot;E&quot;, 3), (&quot;F&quot;, 3)]
+follower = [(&quot;A&quot;, 1), (&quot;B&quot;, 1), (&quot;C&quot;, 2), (&quot;D&quot;, 2), (&quot;G&quot;, 2)]
+
+before = len(leader)
+while True:
+    before_term = leader[before - 1][1] if before else 0
+    ok = receive(follower, before, before_term, leader[before:])
+    print(&quot;after&quot;, before, &quot;-&gt;&quot;, &quot;yes&quot; if ok else &quot;no &quot;)
+    if ok:
+        break
+    before -= 1
+print(&quot;follower:&quot;, &quot; &quot;.join(value for value, term in follower))</code></pre></div>
+      <figcaption><b>The same repair.</b> Going back one entry at a time is slow for long logs, so real systems jump back further.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>The trap: three copies aren't always enough</h2>
+    <p>There's one rare case where a majority has an entry, and it can <b>still be lost</b>. It takes several crashes in just the wrong order. Step through it, first without Raft's last rule, then with it.</p>
+    <figure>
+      <div class="plot">
+        <div class="qs" id="tPick" role="group" aria-label="Choose whether the last rule is used"></div>
+        <div id="trap"></div>
+        <div class="rtext btext"><p class="stop-title" id="tT"></p><p id="tSay"></p></div>
+        <div class="mbar2"><button type="button" class="btn" id="tNext">Next step</button><button type="button" class="btn ghost" id="tBack">Back</button></div>
+      </div>
+      <figcaption><b>The last rule:</b> a leader only counts copies of entries from <b>its own term</b>. Older entries become safe together with the first new one. Filled means the client was told it's safe.</figcaption>
+    </figure>
+    <p style="margin-top:22px">That's why many real systems have a new leader write one empty entry straight away. It makes everything before it safe, without waiting for the next client.</p>
+  </section>
+
+  <section>
+    <h2>Would I notice if it were broken?</h2>
+    <p>Code like this can look right and still lose data once in a thousand crashes. So I ran the version in this page through <b>2,894 random runs</b> with 48,681 crashes and 7,297 network cuts. After every step, a checker looked for a lost write, a disagreement, or two leaders in one term. It found none.</p>
+    <p>Then I took out one rule at a time, to see if the checker would notice.</p>
     <figure>
       <div class="plot"><table class="bugs">
-        <tr><th>Mistake I planted</th><th>What went wrong</th><th>Found by random testing?</th></tr>
+        <tr><th>Rule I broke</th><th>What went wrong</th><th>Found by random testing?</th></tr>
         <tr><td>Win with 2 votes of 5</td><td>Two leaders in one term</td><td><b>Yes,</b> within 3 runs</td></tr>
         <tr><td>Vote for a server that's behind</td><td>New leader is missing a committed write</td><td><b>Yes,</b> within 3 runs</td></tr>
         <tr><td>Forget your vote in a crash</td><td>Two leaders in one term</td><td><b>Barely,</b> once in 1,266 runs</td></tr>
-        <tr><td>Commit an old term's write just by counting copies</td><td>A committed write is erased</td><td><b>No,</b> missed in 1,096 runs</td></tr>
+        <tr><td>Count copies of an old term's entry</td><td>A committed write is erased</td><td><b>No,</b> missed in 1,096 runs</td></tr>
       </table></div>
-      <figcaption><b>Passing many random tests isn't proof.</b> The last bug is a rare case described in the Raft paper. I had to set up the exact order of crashes by hand to make it happen.</figcaption>
+      <figcaption><b>Passing many random tests isn't proof.</b> The last one is the trap you just stepped through. I had to set up the exact order of crashes by hand to make it happen.</figcaption>
     </figure>
+  </section>
+
+  <section>
+    <h2>Now with real programs</h2>
+    <p>A simulation is tidy. So I also wrote Raft as <b>five separate programs</b> on my laptop, each saving to its own file. Then I force-quit the leader, again and again, while a client was sending writes without a break.</p>
+    <figure>
+      <div class="plot"><table class="bugs">
+        <tr><td>Leaders force-quit in the middle of a write</td><td><b>100</b></td></tr>
+        <tr><td>Writes the client was told were safe</td><td><b>12,646</b></td></tr>
+        <tr><td>Of those, missing afterwards</td><td><b>0</b></td></tr>
+        <tr><td>Time until writes worked again</td><td>typically <b>0.20 s</b>, at worst 0.27 s</td></tr>
+      </table></div>
+      <figcaption><b>Nobody pressed a button to fix it.</b> At the end of each run, all five logs were identical. Most of the 0.20 seconds is spent waiting to be sure that the leader is gone.</figcaption>
+    </figure>
+    <p style="margin-top:22px">So why not wait less? Because then a leader that's merely slow gets replaced for no reason, and every change of leader stops the writes for a moment.</p>
+    <h3>What does safety cost?</h3>
+    <p>Before a server answers &ldquo;got it&rdquo;, the entry must be saved so that it survives a power cut. I measured one write with and without waiting for the disk to confirm that.</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>One write, typical time</th><th>Not waiting for the disk</th><th>Waiting for the disk</th></tr>
+        <tr><td>1 server</td><td>0.08 ms</td><td>4.0 ms</td></tr>
+        <tr><td>3 servers</td><td>0.12 ms</td><td>9.0 ms</td></tr>
+        <tr><td>5 servers</td><td>0.13 ms</td><td>12.0 ms</td></tr>
+      </table></div>
+      <figcaption><b>Agreeing is cheap here. Saving is not.</b> All five programs share one disk, so their saves queue up. Servers with a disk each would save at the same time, but their messages would have further to travel.</figcaption>
+    </figure>
+    <p style="margin-top:22px">That's why real systems save many writes at once. It's the same trick as in <a href="../batching/">the chapter on batching</a>: one slow trip, shared by everyone who's waiting.</p>
   </section>
 
   <section>
     <h2>Where you'll find it</h2>
-    <p>Raft runs inside <b>etcd</b>, the database where Kubernetes keeps its state, and Kafka uses a version of it to manage its own clusters.</p>
-    <p>It also answers a question from my own <a href="../../log.html">replicated commit log</a>. There, a separate controller notices when a leader dies and picks the next one. That keeps the servers simple, but someone still has to look after the controller. Raft lets a group look after itself.</p>
+    <p>Raft runs inside <b>etcd</b>, the database where Kubernetes keeps its state, and Kafka uses a version of it to manage its own clusters. If a big AI service runs on Kubernetes, the list of which machine is doing what is often kept this way.</p>
   </section>
 
   <section>
     <h2>Where this picture is too simple</h2>
     <ul class="contrib">
-      <li><b>The network here is gentle.</b> In the demo, messages are never lost at random and take 10 to 20 ms. My tests used harsher settings.</li>
-      <li><b>Saving is instant.</b> A real server must finish writing to disk before it answers, and that is often the slowest part.</li>
+      <li><b>The network in the first picture is gentle.</b> Messages are never lost at random and take 10 to 20 ms. My tests used harsher settings.</li>
+      <li><b>Force-quitting isn't a power cut.</b> The laptop kept running, so its memory did too. I didn't pull the plug.</li>
+      <li><b>Reading needs care too.</b> A leader that was cut off doesn't know it yet, and could answer with old data. It has to check with a majority first.</li>
+      <li><b>Clients can ask twice.</b> If an answer gets lost, the client sends the write again. Each write needs its own number, so it isn't done twice.</li>
       <li><b>Logs grow forever here.</b> Real systems replace old entries with a snapshot, and can add or remove servers while running. I left both out.</li>
       <li><b>Servers crash, but they never lie.</b> Raft doesn't protect against a server that sends false messages on purpose.</li>
-      <li><b>A committed entry can show as outlined for a moment.</b> Followers learn that it's committed from the leader's next message.</li>
     </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>The simulated runs use the same code as the picture at the top, with random crashes and network cuts. The five real programs are written in Python and send each other messages inside one Apple M5 laptop. They send regular messages every 50 ms, and wait 150 to 300 ms before asking for votes. I ran four groups at once, with 25 force-quits each. My client tried again about every 33 ms, so recovery times are only that exact. For the write times, I sent 400 writes one after another, and took the middle value. &ldquo;Waiting for the disk&rdquo; means asking macOS to flush the drive itself.</p>
   </section>
 
   <section>
     <h2>Read more</h2>
     <ul class="src">
-      <li><a href="https://raft.github.io/raft.pdf">The Raft paper</a>, written to be easy to understand. Figure 8 is the rare bug above.</li>
+      <li><a href="https://raft.github.io/raft.pdf">The Raft paper</a>, written to be easy to understand. Figure 8 is the trap above.</li>
       <li><a href="https://raft.github.io/">The Raft website</a>, with another visualization and a list of implementations.</li>
+      <li><a href="https://etcd.io/docs/v3.6/tuning/">etcd's tuning guide</a>, on choosing how long to wait.</li>
       <li><a href="https://kafka.apache.org/41/operations/kraft/">Kafka's KRaft guide</a>, on running Kafka with its built-in version.</li>
-      <li><a href="https://github.com/MouryaReddy5/mouryareddy5.github.io/blob/main/assets/blog/raft-core.js">My implementation</a>, the code running in this page.</li>
+      <li><a href="https://github.com/MouryaReddy5/mouryareddy5.github.io/blob/main/assets/blog/raft-core.js">The code running in this page</a>.</li>
     </ul>
   </section>
 
@@ -130,6 +271,7 @@
 </div>
 <script src="../../assets/blog/raft-core.js?v=1" defer></script>
 <script src="../../assets/blog/raft.js?v=1" defer></script>
+<script src="../../assets/blog/raft-deep.js?v=1" defer></script>
 <script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
