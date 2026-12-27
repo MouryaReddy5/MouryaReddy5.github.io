@@ -624,3 +624,8 @@ body.proj .paper #lmV { min-height: 3.2em; margin: 0; }
 /* what one answer costs */
 #ctNotes { flex-wrap: wrap; overflow: visible; } .ct-bars { display: flex; align-items: flex-end; gap: 3px; height: 170px; margin: 18px 0 10px; border-bottom: 1px solid var(--line); } .ct-bars > div { flex: 1 1 0; max-width: 46px; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; } .ct-bars i { display: block; } .ct-bars i:first-child { border-radius: 3px 3px 0 0; } .ct-old { background: var(--accent); } .ct-new { background: var(--c5); } .ct-write { background: var(--c1); } .ct-key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 16px; font: 13px/1.5 var(--sans); color: var(--muted); } .ct-key i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 7px; }
 @media (max-width: 640px) { .ct-bars { gap: 1px; height: 150px; } }
+
+/* experts that rest */
+#exWord, #exK { flex-wrap: wrap; overflow: visible; } .ex-words button { padding-left: 11px; padding-right: 11px; } .ex-grid { display: grid; grid-template-columns: repeat(16, 1fr); gap: 6px; margin: 18px 0; } .ex-grid i { aspect-ratio: 1; border-radius: 7px; display: grid; place-items: center; font: 600 12px var(--mono); color: var(--muted); border: 1px solid var(--line); } .ex-grid .ex-on { background: var(--accent); border-color: var(--accent); color: var(--card); }
+.ex-res { min-height: 74px; margin-top: 14px; } body.proj .paper .ex-ans { min-height: 4.8em; margin: 0; }
+@media (max-width: 640px) { .ex-grid { grid-template-columns: repeat(8, 1fr); } .ex-res { min-height: 200px; } body.proj .paper .ex-ans { min-height: 8em; } }
