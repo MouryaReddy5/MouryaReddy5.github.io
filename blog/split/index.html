@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How do you split data that won't fit? · Mourya Reddy</title>
+<meta name="description" content="Add one machine and see how many accounts have to move. The obvious rule moves 80%, a better one moves 20%, and one busy shop can spoil both.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/split/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How do you split data that won't fit? · Mourya Reddy">
+<meta property="og:description" content="Add one machine and see how many accounts have to move. The obvious rule moves 80%, a better one moves 20%, and one busy shop can spoil both.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/split/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=35">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Distributed systems</div>
+    <h1>How do you split data that won't fit?</h1>
+    <p class="lede">The bank is doing well. It has so many accounts that one machine can't hold them all, or can't keep up. So it splits them: some accounts here, some there. Two questions follow. Which machine has yours? And what happens on the day they buy one more?</p>
+    <p class="meta">December 2026 · 12 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="24 accounts split across machines, before and after adding one">
+    <div class="plot">
+      <div class="clab">How to choose the machine</div>
+      <div class="qs" id="sdRule" role="group" aria-label="Choose a rule"></div>
+      <div class="sd-ms" id="sdMs"></div>
+      <div class="vlen"><label for="sdN">Machines</label><input type="range" id="sdN" min="3" max="6" step="1" value="4"><b id="sdNN"></b></div>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="sdT"></p><p id="sdS"></p></div>
+    </div>
+    <figcaption><b>24 accounts, each on one machine.</b> Add a machine. The orange ones had to move because of it.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Copies don't help here</h2>
+    <p>In the <a href="../copies/">chapter on copies</a>, every machine had <b>all</b> the data. That keeps it safe, and helps with reading. But every change still has to go to every machine. If one machine can't keep up with the changes, ten copies can't either.</p>
+    <p>Splitting is different. Each machine has only its own part, called a <b>shard</b>, and only does the work for that part. Real systems do both: they split the data, and then keep copies of each part.</p>
+  </section>
+
+  <section>
+    <h2>The obvious rule, and why it hurts</h2>
+    <p>Divide the account number by the number of machines, and look at the <b>remainder</b>. With 4 machines, account 14 goes to machine 2, because 14 = 3 &times; 4 + 2. Everyone can work it out, and the accounts are spread evenly.</p>
+    <p>Then you buy a fifth machine:</p>
+    <div class="flow"><span><b>14 &divide; 4</b>remainder 2, so machine 2</span><i>&rarr;</i><span><b>14 &divide; 5</b>remainder 4, so machine 4</span></div>
+    <p>Account 14 has to move. So does almost everything else. Look at accounts 0 to 19: only 0, 1, 2 and 3 have the same remainder both times. After that, the pattern repeats. So <b>4 of every 20 stay, and 16 move</b>.</p>
+    <p>That's 80%, just to add one machine. And you usually add one when the others are already too busy.</p>
+  </section>
+
+  <section>
+    <h2>A better way: keep a list</h2>
+    <p>The new machine needs a fair share, which is 1 in 5. So the best you can do is move 20%. To do that, don't calculate the machine. <b>Write it down.</b> When a machine arrives, it takes a few accounts from each of the others, and you change the list.</p>
+    <p>But a list of every account is huge. So put accounts in <b>buckets</b> first. The account's number tells you the bucket, and that never changes. A short list tells you which machine has the bucket. Redis, a popular database, has exactly 16,384 of them.</p>
+    <p>I tried both with a million payments in real database files, going from 4 files to 5:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Rule</th><th>Payments moved</th><th>Time</th></tr>
+        <tr><td>Remainder</td><td><b>79.9%</b></td><td>1.37 s</td></tr>
+        <tr><td>Buckets and a list</td><td>19.9%</td><td>0.55 s</td></tr>
+      </table></div>
+      <figcaption><b>Both end up just as even.</b> The second one moves four times less. Between real machines, all of that would go over the network, while customers wait.</figcaption>
+    </figure>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python code that adds a fifth machine with two rules"><code>import hashlib
+
+def scramble(account):                    # always the same number for the same account
+    return int(hashlib.sha256(str(account).encode()).hexdigest(), 16)
+
+BUCKETS = 1000
+owner = [b % 4 for b in range(BUCKETS)]   # a short list: which machine has which bucket
+
+def add_machine(owner):
+    &quot;&quot;&quot;Machine 4 takes 50 buckets from each of the others. Nothing else changes.&quot;&quot;&quot;
+    new = owner[:]
+    for machine in range(4):
+        mine = [b for b in range(BUCKETS) if owner[b] == machine]
+        for b in mine[:50]:
+            new[b] = 4
+    return new
+
+new_owner = add_machine(owner)
+accounts = range(100_000)
+
+moved = sum(scramble(a) % 4 != scramble(a) % 5 for a in accounts)
+print(&quot;remainder:&quot;, moved, &quot;accounts move&quot;)
+
+moved = sum(owner[scramble(a) % BUCKETS] != new_owner[scramble(a) % BUCKETS] for a in accounts)
+print(&quot;buckets:  &quot;, moved, &quot;accounts move&quot;)
+
+load = [0] * 5
+for a in accounts:
+    load[new_owner[scramble(a) % BUCKETS]] += 1
+print(&quot;accounts on each machine:&quot;, load)</code></pre></div>
+      <figcaption><b>With the remainder, 80,069 of 100,000 accounts move. With buckets, 19,968 do.</b> And all five machines end up with about 20,000 accounts each.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Why scramble the number?</h2>
+    <p>The code doesn't use the account number directly. It <b>scrambles</b> it first, into a number that looks random, but is always the same for the same account. This is called a <b>hash</b>. Without it, patterns in the numbers become crowds on one machine.</p>
+    <p>But scrambling has a price too. You lose the order:</p>
+    <figure>
+      <div class="plot"><table class="bugs">
+        <tr><th>Split by</th><th>Good</th><th>Bad</th></tr>
+        <tr><td>Date</td><td>&ldquo;All payments in June&rdquo; asks one machine</td><td>All of today's payments go to the same machine</td></tr>
+        <tr><td>Scrambled number</td><td>The work is spread out</td><td>&ldquo;All payments in June&rdquo; asks every machine</td></tr>
+      </table></div>
+      <figcaption><b>Split by the question you ask most.</b> In my files, finding one account took 5 millionths of a second. Adding up everything meant reading all 5 files, and took 19 thousandths.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>When one account is too popular</h2>
+    <p>Splitting shares out the accounts. But accounts aren't equally busy. Say one huge shop gets a big part of all payments. Its account is on <b>one</b> machine, so that machine gets all of it:</p>
+    <figure>
+      <div class="plot">
+        <div class="clab">Split the busy shop into</div>
+        <div class="qs" id="sdK" role="group" aria-label="Choose how many parts the busy shop has"></div>
+        <div class="sd-bars" id="sdBars"></div>
+        <div class="vlen"><label for="sdM">Machines</label><input type="range" id="sdM" min="2" max="20" step="1" value="5"><b id="sdMN"></b></div>
+        <div class="vlen"><label for="sdH">Busy shop gets</label><input type="range" id="sdH" min="0" max="60" step="5" value="20"><b id="sdHN"></b></div>
+        <p class="say" id="sdV"></p>
+      </div>
+      <figcaption><b>Each bar is one machine, and orange is the busy shop.</b> Add machines with the shop in one part, and see how little it helps.</figcaption>
+    </figure>
+    <p style="margin-top:22px">By hand, with 5 machines and a shop that gets 20%: the other 80% is shared, so each machine has 16%. One of them also has the shop: 16 + 20 = <b>36%</b>. I sent 400,000 random payments to check, and got 36%.</p>
+    <p>More machines can't fix this. With a hundred, that one still does more than 20% of the work. The way out is to split the shop itself: &ldquo;shop part 1&rdquo;, &ldquo;shop part 2&rdquo; and so on. Each payment picks a part at random. The price: to know the shop's balance, you must add up all the parts.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>Moving takes time, and nobody stops paying.</b> While a bucket moves, new payments for it keep coming. Systems copy it first, then send the last few changes, and only then switch.</li>
+      <li><b>The list is precious.</b> If two machines disagree about who has a bucket, both may change it. So the list itself is kept safe by a group that <a href="../raft/">agrees on everything</a>.</li>
+      <li><b>You can do it without a list.</b> Some systems place the machines and the accounts on a circle, and each account goes to the next machine around it. That also moves only a fair share.</li>
+      <li><b>Splitting adds new problems.</b> Don't do it while one machine is still enough. One big machine is simpler than five small ones.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>The problem this creates</h2>
+    <p>You pay the shop $20. Your account is on one machine, and the shop's is on another. With 5 machines, that's true for about 4 payments out of 5. Take $20 here, add $20 there. What if the first one works, and the second machine breaks?</p>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>I used SQLite database files on one Apple M5, one file for each &ldquo;machine&rdquo;, with 1,024 buckets. Both times, the program first read every payment to see what had to move. That's why the time is 2.5 times shorter, and not 4 times. The files weren't forced onto the disk. I ran it twice, and got the same times within a few hundredths of a second.</p>
+    <p>The busy shop is a simulation: random payments, counted for each machine.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://redis.io/docs/latest/operate/oss_and_stack/reference/cluster-spec/">How Redis uses its 16,384 buckets</a>, and moves them while it's running.</li>
+      <li><a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-sharding.html">Amazon's guide</a> to splitting something that is too popular.</li>
+      <li><a href="https://www.mongodb.com/docs/manual/core/ranged-sharding/">MongoDB's guide</a> to splitting by order, and when it goes wrong.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/shards.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

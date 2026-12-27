@@ -584,3 +584,10 @@ body.proj .paper #rpV { min-height: 3.2em; margin: 0; }
 .od-who { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 2px 0 16px; } .od-who div { border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; font: 13px/1.45 var(--sans); min-width: 0; } .od-who b { display: block; font: 600 15px var(--sans); } .od-who .od-yes { background: color-mix(in oklab, var(--c3) 24%, var(--card)); }
 body.proj .paper #odV { min-height: 3.2em; margin: 0; }
 @media (max-width: 640px) { .od-who { gap: 6px; } .od-who div { padding: 9px 8px; } body.proj .paper #odV { min-height: 6.4em; } }
+
+/* splitting accounts across machines */
+#sdRule, #sdK { flex-wrap: wrap; overflow: visible; } .sd-ms { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 14px 0 18px; } .sd-ms > div { border: 1px solid var(--line); border-radius: 12px; padding: 8px; min-height: 176px; min-width: 0; } .sd-ms > .sd-none { border-style: dashed; opacity: .55; } .sd-ms b { display: block; font: 600 13px var(--sans); margin-bottom: 7px; } .sd-ms p { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0; }
+.sd-ms i { display: grid; place-items: center; height: 30px; border-radius: 7px; font: 600 13px var(--mono); font-style: normal; background: color-mix(in oklab, var(--c1) 26%, var(--card)); color: var(--fg); } .sd-ms i.sd-mv { background: var(--accent); color: var(--card); }
+.sd-bars { display: flex; align-items: flex-end; gap: 4px; height: 150px; margin: 14px 0 16px; border-bottom: 1px solid var(--line); } .sd-bars div { flex: 1; max-width: 70px; min-width: 0; } .sd-bars i { display: block; } .sd-bars .sd-hot { background: var(--accent); border-radius: 4px 4px 0 0; margin-bottom: 2px; } .sd-bars .sd-rest { background: var(--c1); }
+body.proj .paper #sdV { min-height: 4.8em; margin: 0; }
+@media (max-width: 640px) { .sd-ms { gap: 4px; } .sd-ms > div { padding: 5px 4px; border-radius: 9px; } .sd-ms p { gap: 3px; } .sd-ms i { font-size: 11px; border-radius: 5px; } .sd-ms b { text-align: center; } .sd-bars { gap: 3px; } body.proj .paper #sdV { min-height: 8em; } }
