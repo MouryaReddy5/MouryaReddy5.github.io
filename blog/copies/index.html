@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How do you keep copies of the same data? · Mourya Reddy</title>
+<meta name="description" content="Break the leader at any moment and look for a broken promise. When to say paid, why waiting for all is worse, and why groups must overlap.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/copies/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How do you keep copies of the same data? · Mourya Reddy">
+<meta property="og:description" content="Break the leader at any moment and look for a broken promise. When to say paid, why waiting for all is worse, and why groups must overlap.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/copies/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=33">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Distributed systems</div>
+    <h1>How do you keep copies of the same data?</h1>
+    <p class="lede">The bank writes down that you paid $20. Then the disk breaks. If that was the only place, your payment never happened. So the bank keeps copies on other machines. But copies take time to arrive, and one question decides everything: when do you tell the customer &ldquo;paid&rdquo;?</p>
+    <p class="meta">December 2026 · 12 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="A payment travelling to three machines, and a crash">
+    <div class="plot">
+      <div class="clab">Say &ldquo;paid&rdquo; when it's on</div>
+      <div class="qs" id="rpWait" role="group" aria-label="Choose how many machines to wait for"></div>
+      <div id="rpMap"></div>
+      <div class="vlen"><label for="rpAt">Leader breaks</label><input type="range" id="rpAt" min="0" max="30" step="1" value="4"><b id="rpAtN"></b></div>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="rpT"></p><p id="rpS"></p></div>
+    </div>
+    <figcaption><b>One payment, three machines.</b> A green line means the machine has the payment. Move the moment when the leader breaks, and look for a broken promise.</figcaption>
+  </figure>
+
+  <section>
+    <h2>A leader and its copies</h2>
+    <p>The most common way to do this has one machine in charge, the <b>leader</b>. Every change goes to it first. It writes the change down, and passes it on to the others, in the same order.</p>
+    <p>The order matters. &ldquo;Add $50, then take $20&rdquo; is fine. &ldquo;Take $20, then add $50&rdquo; can fail if the account was empty. If every copy makes the same changes in the same order, they all end up the same.</p>
+    <p>Now there are three honest choices for when to say &ldquo;paid&rdquo;:</p>
+    <figure>
+      <div class="plot"><table class="bugs">
+        <tr><th>Wait for</th><th>Speed</th><th>If the leader breaks</th></tr>
+        <tr><td>Only the leader</td><td>Fastest</td><td>Confirmed payments can vanish</td></tr>
+        <tr><td>Most machines (2 of 3)</td><td>As fast as the quicker copy</td><td>Nothing confirmed is lost</td></tr>
+        <tr><td>All machines (3 of 3)</td><td>As slow as the slowest copy</td><td>Nothing confirmed is lost</td></tr>
+      </table></div>
+      <figcaption><b>Waiting for all sounds safest.</b> But then one broken copy stops every payment.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>I killed the leader 40 times</h2>
+    <p>I ran a leader and two copies as separate programs on my Mac, each with its own file. The leader passed payments on in small batches, every 5 thousandths of a second or so. A customer program sent one payment after another. Then I killed the leader without warning, and counted.</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Wait for</th><th>Crashes that lost payments</th><th>Confirmed payments lost</th></tr>
+        <tr><td>Only the leader</td><td><b>40 of 40</b></td><td>18 to 857 each time</td></tr>
+        <tr><td>2 of 3</td><td>0 of 40</td><td>0</td></tr>
+        <tr><td>3 of 3</td><td>0 of 40</td><td>0</td></tr>
+      </table></div>
+      <figcaption><b>Every one of those customers had been told &ldquo;paid&rdquo;.</b> The money was only written down on a machine that no longer exists.</figcaption>
+    </figure>
+    <p style="margin-top:22px">And this isn't a strange setting that nobody uses. PostgreSQL, a very popular database, works like this unless you tell it not to. Its own guide warns that a crash can lose data. For many jobs, that's a fair trade. For payments, you should know you're making it.</p>
+  </section>
+
+  <section>
+    <h2>Why not wait for all of them?</h2>
+    <p>Because machines have bad moments. I made one copy pause for 20 thousandths of a second, about 1 time in 50. This time there were no batches:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Wait for</th><th>Usual wait</th><th>Slowest 1 in 100</th></tr>
+        <tr><td>Only the leader</td><td>16</td><td>37</td></tr>
+        <tr><td>2 of 3</td><td>26</td><td>36</td></tr>
+        <tr><td>3 of 3</td><td>77</td><td><b>21,130</b></td></tr>
+      </table></div>
+      <figcaption><b>In millionths of a second.</b> With 2 of 3, the other copy answers first, and nobody notices the slow one.</figcaption>
+    </figure>
+    <p style="margin-top:22px">It's worse when a copy is gone for longer. Say each machine is down 1% of the time, each on its own. By hand:</p>
+    <div class="flow"><span><b>1 &minus; 0.99 &times; 0.99 &times; 0.99</b>3 of 3 is stuck 3% of the time</span><span><b>about 3 &times; 0.01 &times; 0.01</b>2 of 3 is stuck 0.03% of the time</span></div>
+    <p>So waiting for all three makes you <b>less</b> available than having no copies at all. Waiting for most of them gets stuck 100 times less often.</p>
+  </section>
+
+  <section>
+    <h2>Try it yourself</h2>
+    <p>This small simulation has the same three choices. A copy usually needs 1 to 10 thousandths of a second, and now and then 200:</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python simulation of a leader, two copies and a crash"><code>import random
+
+def travel():                          # milliseconds until a copy has it
+    if random.random() &lt; 0.01:
+        return 200                     # now and then, a copy is busy
+    return random.uniform(1, 10)
+
+for wait_for in (1, 2, 3):
+    random.seed(1)
+    waits, lost = [], 0
+    for _ in range(100_000):
+        copies = [0, travel(), travel()]           # the leader has it at once
+        told = sorted(copies)[wait_for - 1]        # now the customer hears &quot;paid&quot;
+        waits.append(told)
+
+        crash = random.uniform(0, 20)              # the leader&#x27;s disk dies
+        survivors = [t for t in copies[1:] if t &lt;= crash]
+        if told &lt;= crash and not survivors:
+            lost += 1
+    waits.sort()
+    print(f&quot;wait for {wait_for}: lost {lost:5}, usual wait {waits[50_000]:4.1f} ms,&quot;
+          f&quot; slowest 1 in 100 {waits[99_000]:5.1f} ms&quot;)</code></pre></div>
+      <figcaption><b>Waiting for 1 loses 20,210 of 100,000. Waiting for 2 loses 0, and usually takes 3.7 ms.</b> Waiting for 3 loses 0 as well, but the slowest 1 in 100 take 200 ms.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Reading: the groups must overlap</h2>
+    <p>The payment is on 2 of 3 machines. Now someone wants to read the balance. If they ask only one, it may be the one that hasn't heard yet. So how many must they ask?</p>
+    <p>Enough that the two groups <b>can't miss each other</b>. Choose how many machines store each change, and how many you ask when you read:</p>
+    <figure>
+      <div class="plot">
+        <div class="clab">Machines</div>
+        <div class="qs" id="rpN" role="group" aria-label="Choose how many machines"></div>
+        <div class="rp-dots" id="rpDots"></div>
+        <div class="vlen"><label for="rpW">Write to</label><input type="range" id="rpW" min="1" max="5" step="1" value="3"><b id="rpWN"></b></div>
+        <div class="vlen"><label for="rpR">Read from</label><input type="range" id="rpR" min="1" max="5" step="1" value="2"><b id="rpRN"></b></div>
+        <p class="say" id="rpV"></p>
+      </div>
+      <figcaption><b>This is the unluckiest case.</b> The writes fill up from the left, and the reads from the right. If they still meet, they always meet.</figcaption>
+    </figure>
+    <p style="margin-top:22px">The rule is one line: <b>writes + reads must be more than the number of machines</b>. With 5 machines, 3 + 3 = 6 works. So does 5 + 1, if you read a lot and almost never write. The machine in the middle has the newest value. You recognise it by its number, as in the <a href="../first/">last chapter</a>.</p>
+  </section>
+
+  <section>
+    <h2>Who takes over?</h2>
+    <p>When the leader breaks, one of the copies must take its place. It has to be one that has every confirmed payment. If you waited for most of the machines, there's always at least one like that among the others.</p>
+    <p>But how do they agree on which one, when messages <a href="../silence/">can get lost</a>, and the old leader may not be dead, only slow? That's its own story, and you can play with it in the <a href="../raft/">chapter on Raft</a>.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>Machines break together.</b> Three copies in one building don't help when the building loses power. Amazon's Aurora database keeps 6 copies in 3 places, and waits for 4.</li>
+      <li><b>Copies are not backups.</b> If you delete the wrong thing, every copy deletes it too, very quickly.</li>
+      <li><b>&ldquo;Written down&rdquo; has levels.</b> A change can be in a program's memory, with the operating system, or really on the disk. Only the last one survives a power cut.</li>
+      <li><b>Overlap alone isn't enough.</b> While a change is still spreading, two readers can see different things. The next chapter is about that.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>Everything ran on one Apple M5, as separate programs that talk through the operating system. I killed the leader after a random number of payments, 20 times per choice, and did all of it twice. I stopped the copies at the same moment, so a payment still on its way to them counts as lost. Then I counted the payments in their files.</p>
+    <p>First I ran it without batches, and only 1 crash in 20 lost anything. The copies sit right next to the leader, so they're almost never behind. Real copies are further away, so I made the leader send in batches.</p>
+    <p>The files weren't forced onto the disk. That adds about 10 thousandths of a second here, and would hide the differences.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://www.postgresql.org/docs/current/warm-standby.html">PostgreSQL's guide</a> to copies, and what a crash can lose.</li>
+      <li><a href="https://aws.amazon.com/blogs/database/amazon-aurora-under-the-hood-quorum-and-correlated-failure">Why Amazon's Aurora keeps 6 copies</a>, and what happens when a whole building goes.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/copies.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
