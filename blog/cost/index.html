@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What does one answer cost? · Mourya Reddy</title>
+<meta name="description" content="See the bill for a chat grow question by question, find out why writing costs more than reading, and measure the energy of a real answer.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/cost/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="What does one answer cost? · Mourya Reddy">
+<meta property="og:description" content="See the bill for a chat grow question by question, find out why writing costs more than reading, and measure the energy of a real answer.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/cost/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=41">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Foundations</div>
+    <h1>What does one answer cost?</h1>
+    <p class="lede">You ask &ldquo;Why is the sky blue?&rdquo; and get a nice answer. Somewhere, a machine did hundreds of billions of small sums for it, used some electricity, and someone paid. How much? One answer is cheap. But the twentieth question in the same chat can cost five times as much as the first. Let's look at the bill.</p>
+    <p class="meta">December 2026 · 12 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="The bill for a chat, question by question">
+    <div class="plot">
+      <div class="clab">Does the service keep its notes?</div>
+      <div class="qs" id="ctNotes" role="group" aria-label="Choose whether notes are kept"></div>
+      <div class="ct-bars" id="ctBars" role="img" aria-label="The price of each question in the chat"></div>
+      <div class="ct-key"><span><i class="ct-old"></i>Reading the old chat</span><span><i class="ct-new"></i>Reading what's new</span><span><i class="ct-write"></i>Writing the answer</span></div>
+      <div class="vlen"><label for="ctN">Questions in this chat</label><input type="range" id="ctN" min="1" max="50" step="1" value="20"><b id="ctNN"></b></div>
+      <div class="vlen"><label for="ctA">Tokens in each answer</label><input type="range" id="ctA" min="50" max="1000" step="50" value="300"><b id="ctAN"></b></div>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="ctT"></p><p id="ctS"></p></div>
+    </div>
+    <figcaption><b>Each bar is one question.</b> The model has no memory of its own, so it gets the whole chat again every time. Without notes, that soon costs more than the answers.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Count the work by hand</h2>
+    <p>In the <a href="../numbers/">last chapter</a>, we counted 494 million numbers in a small model. For each token, nearly every one of them is used once: one multiplication and one addition. So:</p>
+    <div class="flow"><span><b>494 million &times; 2</b>= about 1 billion steps for a token</span><i>&rarr;</i><span><b>&times; 300 tokens</b>= 300 billion for a short answer</span></div>
+    <p>And that's a very small model. One with 70 billion numbers needs about 140 times as much.</p>
+  </section>
+
+  <section>
+    <h2>Reading is cheap, writing is not</h2>
+    <p>Reading a token and writing one need the same sums. So they should cost the same. I measured the power of my whole Mac while the small model did each:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>What it does</th><th>Tokens per second</th><th>Power</th><th>Energy for 1,000 tokens</th></tr>
+        <tr><td>Nothing</td><td>0</td><td>5 W</td><td></td></tr>
+        <tr><td>Reads a long text</td><td>10,900</td><td>40 W</td><td><b>4 J</b></td></tr>
+        <tr><td>Writes for one person</td><td>102</td><td>22 W</td><td><b>215 J</b></td></tr>
+        <tr><td>Writes for 16 people at once</td><td>1,218</td><td>26 W</td><td><b>22 J</b></td></tr>
+      </table></div>
+      <figcaption><b>Writing alone takes 58 times the energy of reading.</b> A joule (J) is one watt for one second.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Why? When the model reads, it has all the words already, so it works on 2,048 of them together. When it writes, it must <b>finish one word before it can start the next</b>. And for every single word, the whole file of almost 1 GB is fetched from memory again. Most of the time goes into <a href="../limits/">fetching, not calculating</a>.</p>
+    <p>The fix is to share the trip. If the numbers are fetched anyway, <a href="../batching/">use them for 16 people</a>. That makes each word about <b>10 times cheaper</b>. It's why a busy service can be cheaper to run than a model on your own computer.</p>
+  </section>
+
+  <section>
+    <h2>What you pay</h2>
+    <p>Services charge by the token. These are real prices from December 2026, in dollars for a <b>million</b> tokens:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Model</th><th>Reading</th><th>Reading again, from notes</th><th>Writing</th></tr>
+        <tr><td>Claude Haiku 5.5</td><td>$0.10</td><td>$0.01</td><td>$0.50</td></tr>
+        <tr><td>GPT-6.2 Sol</td><td>$2.00</td><td>$0.10</td><td>$10.00</td></tr>
+        <tr><td>Claude Opus 5.6</td><td>$4.00</td><td>$0.20</td><td>$20.00</td></tr>
+        <tr><td>GPT-6.3 Astra</td><td>$8.00</td><td>$0.40</td><td>$40.00</td></tr>
+      </table></div>
+      <figcaption><b>Writing costs 5 times as much as reading, in every row.</b> On my Mac, with 16 people, it took 6 times the energy. Prices are for shorter texts, and they change often.</figcaption>
+    </figure>
+    <p style="margin-top:22px">One answer by hand, at $4 and $20, with a question of 50 tokens and an answer of 300:</p>
+    <div class="flow"><span><b>50 &times; $4</b>= $0.0002 to read</span><span><b>300 &times; $20</b>= $0.0060 to write</span><span><b>0.62 cents</b>for one answer</span></div>
+  </section>
+
+  <section>
+    <h2>Why a long chat gets expensive</h2>
+    <p>Now ask 19 more questions in the same chat. Before your 20th, there are 19 questions and 19 answers, and the model needs all of them to understand you:</p>
+    <div class="flow"><span><b>19 &times; 350 + 50</b>= 6,700 tokens to read</span><i>&rarr;</i><span><b>2.7 cents</b>to read, and only 0.6 to write</span></div>
+    <p>Each question reads everything before it. So a chat that's twice as long costs up to <b>four</b> times as much. This is where <a href="../kv-cache/">the model's notes</a> from Book 1 save real money. If the service keeps them, it doesn't have to work through the old text again, and charges 20 times less for it. Remembering new text costs a little extra, $5 instead of $4.</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python program that adds up the price of a chat with and without notes"><code>READ, SAVED, REMEMBER, WRITE = 4.00, 0.20, 5.00, 20.00    # dollars for a million tokens
+
+def chat(questions, notes, ask=50, answer=300):
+    dollars, before = 0, 0                    # before: tokens the model has already seen
+    for turn in range(questions):
+        new = ask + (answer if turn else 0)   # your question, and the answer from last time
+        if notes:
+            dollars += before * SAVED + new * REMEMBER
+        else:
+            dollars += (before + new) * READ
+        dollars += answer * WRITE
+        before += new
+    return dollars / 1_000_000
+
+for questions in (1, 10, 50):
+    print(f&quot;{questions:3} questions: ${chat(questions, False):.3f} without notes, &quot;
+          f&quot;${chat(questions, True):.3f} with notes&quot;)</code></pre></div>
+      <figcaption><b>50 questions cost about $2 without notes, and 47 cents with them.</b> <b>Now try this:</b> change <code>ask=50</code> to <code>ask=5_000</code>, as if you pasted a long text with every question.</figcaption>
+    </figure>
+    <p style="margin-top:22px">There's one catch. The notes only fit if the beginning is <b>exactly the same</b>. Change one word at the top, like the time of day, and everything after it must be read again.</p>
+  </section>
+
+  <section>
+    <h2>The words you don't see</h2>
+    <p>Many models <b>think</b> before they answer. They write notes to themselves, and you may only see a short summary, or nothing. But they are written one token at a time, like everything else, and they are on the bill at the writing price:</p>
+    <div class="flow"><span><b>300 tokens</b>that you read: 0.6 cents</span><span><b>3,000 tokens</b>of thinking first: 6 cents</span></div>
+    <p>So for a simple question, the easiest way to save is to ask for less thinking and a shorter answer. A short question saves almost nothing.</p>
+  </section>
+
+  <section>
+    <h2>And the electricity?</h2>
+    <p>Google measured its own service in 2025. The typical question to Gemini took <b>0.24 watt-hours</b>. That includes cooling, and machines that stand ready. Is that a lot? Compare it with one cup of tea, which is 250 g of water, heated from 20&deg;C to 100&deg;C:</p>
+    <div class="flow"><span><b>250 &times; 80 &times; 4.2 J</b>= 84,000 J for the tea</span><span><b>0.24 &times; 3,600 s</b>= 864 J for the question</span><span><b>97 questions</b>for one cup of tea</span></div>
+    <p>So one question is little. A billion of them every day is not: that's 240 million watt-hours, or <b>10 megawatts, day and night</b>. Long thinking, long documents and video need more than a typical question.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>The price is not the cost.</b> A price also pays for people, buildings and profit, or it may be too low on purpose. Only the company knows.</li>
+      <li><b>Making the model isn't counted.</b> That happens once, before the first question, and takes a huge amount of work.</li>
+      <li><b>My Mac isn't a data center.</b> Big services use other chips, bigger models and far more people at once. The reasons are the same, but the numbers aren't.</li>
+      <li><b>Notes don't last.</b> If you come back tomorrow, they are probably gone, and the old chat is read at the full price again.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>Qwen2.5-0.5B with 16-bit numbers, in MLX on an Apple M5 laptop, running on its battery. I read the sensor for the whole computer ten times a second, so the screen and everything else is included. Each job ran for 8 seconds, and I repeated all of them three times. The table shows the averages.</p>
+    <p>Reading was steady. Writing for one person was between 191 and 244 J for 1,000 tokens. For reading, the texts had 2,048 tokens. For writing, the model started from 200 tokens and wrote 300 more.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li>The price lists of <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic</a> and <a href="https://developers.openai.com/api/docs/pricing">OpenAI</a>, as they were on 28 December 2026.</li>
+      <li><a href="https://cloud.google.com/blog/products/infrastructure/measuring-the-environmental-impact-of-ai-inference">How Google measured one question</a>, and what it counted.</li>
+      <li><a href="https://epoch.ai/gradient-updates/how-much-energy-does-chatgpt-use">Another estimate</a>, for ChatGPT, that comes to about 0.3 watt-hours.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/cost.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
