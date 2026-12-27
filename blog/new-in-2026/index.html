@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What do 2026's new models change? · Mourya Reddy</title>
+<meta name="description" content="Five changes from this year's model reports, with the sums behind them: smaller memory, a notepad that never grows, and writing a whole block at once.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/new-in-2026/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="What do 2026's new models change? · Mourya Reddy">
+<meta property="og:description" content="Five changes from this year's model reports, with the sums behind them: smaller memory, a notepad that never grows, and writing a whole block at once.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/new-in-2026/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=20">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">New models</div>
+    <h1>What do 2026's new models change?</h1>
+    <p class="lede">You've followed one question from the Enter key to the answer. This year, new models changed several steps of that journey. Most of the changes chase the same goal: remember less, and wait less.</p>
+    <p class="meta">December 2026 · 13 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="How much memory a long conversation needs in three model designs">
+    <div class="plot">
+      <div class="clab">Memory for the notes of one conversation</div>
+      <div class="nnbars" id="nnBars"></div>
+      <div class="vlen"><label for="nnLen">Length</label><input type="range" id="nnLen" min="0" max="10" step="1" value="7"><b id="nnName"></b></div>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="nnT"></p><p id="nnS"></p></div>
+    </div>
+    <figcaption><b>A full bar is 24 GiB, the memory of one big home graphics card.</b> These are only the model's notes on what it has read, the <a href="../kv-cache/">KV cache</a>. The model itself needs room too. I worked the sizes out from published settings, and the sums are below.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Five changes on one page</h2>
+    <p>I read this year's model reports and picked the changes that touch the steps in this story. Each one gives something up.</p>
+    <figure>
+      <div class="plot"><table class="bugs">
+        <tr><th>What changed</th><th>Seen in</th><th>What it gives up</th></tr>
+        <tr><td><b>Squeeze the notes</b></td><td>DeepSeek-V4, V4.1</td><td>Exact detail about older words</td></tr>
+        <tr><td><b>Keep a notepad that never grows</b></td><td>Qwen4</td><td>Older facts get overwritten</td></tr>
+        <tr><td><b>Read only a few notes</b></td><td>DeepSeek-V4, Qwen4</td><td>What it didn't pick, it can't see</td></tr>
+        <tr><td><b>Write a block at once</b></td><td>DiffusionGemma</td><td>Some quality</td></tr>
+        <tr><td><b>Make video as you watch</b></td><td>Vidu S1</td><td>It can't plan ahead</td></tr>
+      </table></div>
+    </figure>
+  </section>
+
+  <section>
+    <h2>1. Squeeze the notes</h2>
+    <p><b>Before:</b> the model keeps notes on every word, in every layer. Twice the words means twice the notes.</p>
+    <p><b>Now:</b> DeepSeek-V4 merges neighbours. In about half of its layers, 4 tokens share one note. In most of the others, <b>128</b> tokens do. The newest 128 tokens are also kept in full, because nearby words matter most.</p>
+    <p>Merging is a weighted average. Say four notes start with the numbers 2, 8, 4 and 6, and the model gives them the weights 0.1, 0.6, 0.1 and 0.2:</p>
+    <div class="flow"><span><b>2, 8, 4, 6</b>four notes</span><i>&rarr;</i><span><b>0.2 + 4.8 + 0.4 + 1.2</b>each times its weight</span><i>&rarr;</i><span><b>6.6</b>one note</span></div>
+    <p>The second note counted most, so the result is closest to 8. But from 6.6 alone, nobody can get the four numbers back. The model has to learn weights that keep what will matter later.</p>
+    <p>Here's the sum behind the picture at the top, for one token in the smaller model, V4-Flash:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Design</th><th>The sum</th><th>Bytes a token</th></tr>
+        <tr><td>Ordinary</td><td>43 layers &times; 8 heads &times; 128 numbers &times; 2 (key and value) &times; 2 bytes</td><td>176,128</td></tr>
+        <tr><td>V4-Flash</td><td>21 layers &times; 640 &divide; 4, plus 20 layers &times; 512 &divide; 128, at 1 byte each</td><td>3,440</td></tr>
+        <tr><td>V4.1-Flash</td><td>as its makers report it</td><td>890</td></tr>
+      </table></div>
+      <figcaption><b>About 51 times smaller, then 4 times smaller again.</b> In the first step, squeezing makes the notes about 7 times smaller. The other 7 times comes from making each note smaller before that: fewer numbers, one byte each, and one note serving as both key and value. V4.1 also shares notes between layers.</figcaption>
+    </figure>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python code that works out the memory for a million tokens"><code>GiB = 2**30
+million = 2**20
+
+ordinary = 43 * 8 * 128 * 2 * 2
+squeezed = 21 * (512 + 128) / 4 + 20 * 512 / 128
+newest = 890
+
+for name, b in [(&quot;ordinary&quot;, ordinary), (&quot;squeezed&quot;, squeezed), (&quot;newest&quot;, newest)]:
+    print(f&quot;{name:9} {b:8,.0f} bytes a token  {b * million / GiB:6.2f} GiB&quot;)</code></pre></div>
+      <figcaption><b>The same sum for a million tokens.</b> <b>Now try this:</b> change the 4 to a 1, so those layers stop squeezing. How much of the saving is left?</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>2. Keep a notepad that never grows</h2>
+    <p><b>Before:</b> a longer conversation always needs more memory, even when it's squeezed.</p>
+    <p><b>Now:</b> in 30 of its 40 layers, the open Qwen4 model has <b>one notepad of a fixed size</b>. Every new word is written over the same page. After ten words or a million, it takes the same space.</p>
+    <p>How can you write many facts on one page? Here's the smallest case. The pad has two numbers, and it starts at (0, 0). To read a fact, multiply the pad by the fact's key and add up. To write one, see how wrong the reading is, and correct it.</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Write</th><th>Its key</th><th>The pad says</th><th>Pad after the fix</th></tr>
+        <tr><td>A is 5</td><td>(1, 0)</td><td>0</td><td>(5, 0)</td></tr>
+        <tr><td>B is 2</td><td>(0, 1)</td><td>0</td><td>(5, 2)</td></tr>
+        <tr><td>C is 9</td><td>(0.6, 0.8)</td><td>5 &times; 0.6 + 2 &times; 0.8 = 4.6</td><td>(7.64, 5.52)</td></tr>
+      </table></div>
+      <figcaption><b>Now read them back.</b> C gives 7.64 &times; 0.6 + 5.52 &times; 0.8 = 9, which is right. But A has become 7.64 instead of 5, and B is 5.52 instead of 2. The third fact damaged the first two.</figcaption>
+    </figure>
+    <p style="margin-top:22px">A bigger pad holds more, but it fills up the same way. This one has 32 &times; 32 numbers. Each square is one fact, from the oldest to the newest:</p>
+    <figure>
+      <div class="plot">
+        <div class="clab">Facts to remember</div>
+        <div class="qs" id="nnPick" role="group" aria-label="Choose how many facts to write"></div>
+        <canvas id="nnPad" role="img" aria-label="Which facts the notepad still remembers"></canvas>
+        <div class="nnkey"><span><i class="on"></i>remembered</span><span><i></i>lost</span></div>
+        <p class="say" id="nnPadS"></p>
+        <div class="rbar"><button type="button" class="btn ghost" id="nnNew">New facts</button></div>
+      </div>
+      <figcaption><b>This runs in your browser.</b> With 128 facts, it remembered 99% of the newest 8 on average, but only 4% of the oldest 8. Pure guessing gets 4% too, because there are 26 letters to pick from. Ordinary notes got every fact right, but at 128 facts they take 8 times the space.</figcaption>
+    </figure>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python code for a notepad of a fixed size"><code>import numpy as np
+
+rng = np.random.default_rng(0)
+size = 32
+
+def unit(n):
+    x = rng.normal(size=(n, size))
+    return x / np.linalg.norm(x, axis=1, keepdims=True)
+
+letters = unit(26)
+
+for facts in [8, 16, 32, 64, 128, 256]:
+    keys, answers = unit(facts), rng.integers(26, size=facts)
+    pad = np.zeros((size, size))
+    for k, a in zip(keys, answers):
+        wrong_by = letters[a] - pad @ k
+        pad += np.outer(wrong_by, k)
+    read = (keys @ pad.T) @ letters.T
+    right = (read.argmax(1) == answers).mean()
+    print(f&quot;{facts:4} facts  {right:4.0%} remembered&quot;)</code></pre></div>
+      <figcaption><b>The whole notepad in code.</b> <b>Now try this:</b> double the size to 64. Does it remember twice as many facts?</figcaption>
+    </figure>
+    <p style="margin-top:22px">That's why Qwen4 doesn't use the notepad everywhere. Every fourth layer keeps ordinary notes, so it can still look up an exact word from long ago.</p>
+  </section>
+
+  <section>
+    <h2>3. Read only a few notes</h2>
+    <p><b>Before:</b> in <a href="../attention/">attention</a>, each new word looks at every earlier word. With a million words, that's a million looks, for one word, in one layer.</p>
+    <p><b>Now:</b> a small, cheap index scores the notes first. Then the model reads only the best ones. In Qwen4's looking-back layers, it goes like this:</p>
+    <div class="flow"><span><b>1,048,576</b>tokens in the notes</span><i>&rarr;</i><span><b>262,144</b>blocks of 4, scored by the index</span><i>&rarr;</i><span><b>512</b>blocks read in full</span></div>
+    <p>So it reads 2,048 tokens out of a million, or <b>0.2%</b>. It's the same idea as <a href="../looking-up/">looking things up</a> in a pile of documents, but inside the model, for every word it writes.</p>
+    <p>It has the same weakness too. If the index misses the right block, that layer never sees it.</p>
+  </section>
+
+  <section>
+    <h2>4. Write a block at once</h2>
+    <p><b>Before:</b> the model writes <a href="../next-word/">one word at a time</a>. 256 tokens means running the whole model 256 times.</p>
+    <p><b>Now:</b> DiffusionGemma, an experimental open model from Google, borrows the trick from <a href="../out-of-noise/">video</a>. It starts with 256 unknown tokens and cleans up the whole block together. Its makers say 15 to 20 tokens get settled in each run.</p>
+    <figure>
+      <div class="plot">
+        <div class="nnrace">
+          <div><div class="clab">One at a time</div><canvas id="nnOne" role="img" aria-label="Tokens written one at a time"></canvas><p id="nnOneS"></p></div>
+          <div><div class="clab">A block at once</div><canvas id="nnBlk" role="img" aria-label="Tokens settled as a block"></canvas><p id="nnBlkS"></p></div>
+        </div>
+        <div class="rbar"><button type="button" class="btn" id="nnGo">Write 256 tokens</button></div>
+      </div>
+      <figcaption><b>A drawing, not a model running.</b> It settles 16 tokens a run and uses Google's best case for speed, 4 times faster. The order on the right is random here. In the real model, it leans from left to right.</figcaption>
+    </figure>
+    <p style="margin-top:22px">256 &divide; 16 is 16 runs instead of 256. So why is it only 4 times faster, and not 16? Because each run works on all 256 tokens. If it's 16 times fewer runs but 4 times the speed, each run must take about <b>4 times as long</b>.</p>
+    <p>There's one more nice thing: it can change its mind. A settled token can be opened again if it stops fitting. A model that writes one word at a time can't go back.</p>
+    <p>The price is quality. Google says its answers are worse overall than the ordinary Gemma 4, and recommends that one when quality matters most.</p>
+  </section>
+
+  <section>
+    <h2>5. Make video as you watch</h2>
+    <p><b>Before:</b> all the frames are <a href="../out-of-noise/">cleaned together</a>, so you see nothing until the whole clip is done. A longer video is also a bigger job.</p>
+    <p><b>Now:</b> models like Vidu S1 make a video piece by piece. Each piece looks back at a fixed number of earlier ones, and never ahead. So the work per piece stays the same, however long the video gets. It also needs only a few cleaning steps for each piece.</p>
+    <p>Its makers report up to 42 frames a second. That leaves 1,000 &divide; 42, or about <b>24 milliseconds</b> for each frame, and you can talk to it while it plays.</p>
+    <p>The hard part is that every piece is built on the last one, so small mistakes can pile up until the picture falls apart. Much of the recent work on these models goes into stopping that.</p>
+  </section>
+
+  <section>
+    <h2>What didn't change</h2>
+    <p>Look at what's still there, in every one of the text models above:</p>
+    <ul class="contrib">
+      <li><b>Text still becomes <a href="../text-to-numbers/">tokens and numbers</a> first.</b></li>
+      <li><b>Attention is still there.</b> It has become pickier about where it looks.</li>
+      <li><b>The next words still come from scores,</b> turned into chances.</li>
+      <li><b>Small helpers still <a href="../faster/">guess ahead</a>.</b> Qwen4 and V4.1 both come with one built in.</li>
+      <li><b>Most of the model still rests.</b> Qwen4 has 35 billion main numbers and uses 3 billion of them for each token.</li>
+    </ul>
+    <p>So the journey is the same one you started with. If you ask one of these models why the sky is blue, your question still goes through the steps in this story. Some of them just got a lot cheaper.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>My notepad is much simpler than the real one.</b> Qwen4's is far bigger, is trained, and has gates that decide what to write and what to forget. It will remember much more than mine. It still can't hold everything.</li>
+      <li><b>Real squeezing overlaps a little.</b> In V4's 4-token layers, each note also takes in part of the group before it.</li>
+      <li><b>The &ldquo;ordinary&rdquo; design is an example.</b> It's a common setup, with V4-Flash's number of layers. Other models from last year were already smaller.</li>
+      <li><b>Smaller notes don't prove a better memory.</b> A model can accept a million tokens and still miss something in the middle.</li>
+      <li><b>This is my pick.</b> There were other changes too, such as big tables that store something for common pairs and triples of words. Next year, this page will look old.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I checked it</h2>
+    <p>The settings come from the models' published files and reports. The speeds are their makers' own claims, and I didn't run these models. I tested my memory sum in three ways:</p>
+    <ul class="contrib">
+      <li>For the bigger V4 model, it gives 9.62 GiB for a million tokens in 16-bit numbers. That's what the vLLM team reports.</li>
+      <li>For V4-Flash, it gives 2.0% of the ordinary design. DeepSeek says about 2%.</li>
+      <li>V4.1's 890 bytes is 26% of my V4-Flash number. DeepSeek says about a quarter.</li>
+    </ul>
+    <p>For the notepad, I averaged 400 sets of random facts. Each fact ties a random key to one of 26 letters. It remembered 96% of 16 facts, 79% of 32, 48% of 64 and 27% of 128.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://arxiv.org/abs/2606.19348">The DeepSeek-V4 report</a>, and the <a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash">V4.1-Flash page</a>.</li>
+      <li><a href="https://vllm.ai/blog/2026-04-24-deepseek-v4">DeepSeek V4 in vLLM</a>, on what it takes to run it.</li>
+      <li><a href="https://huggingface.co/Qwen/Qwen4-35B-A3B">Qwen4-35B-A3B</a>, the open Qwen4 model from this month.</li>
+      <li><a href="https://blog.google/innovation-and-ai/technology/developers-tools/diffusion-gemma-faster-text-generation/">DiffusionGemma</a>, and <a href="https://arxiv.org/abs/2606.14620">a study of the order it settles tokens in</a>.</li>
+      <li><a href="https://arxiv.org/abs/2607.03118">Vidu S1</a>, video made while you watch.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../press-enter/"><span>Back to the start of the story</span><b>What happens when you press Enter?</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/new-models.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
