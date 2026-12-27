@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How does someone pay only once? · Mourya Reddy</title>
+<meta name="description" content="Lose an answer, click twice or crash the bank, and see who pays double. One small number fixes it, but only if it is used in exactly the right way.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/once/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How does someone pay only once? · Mourya Reddy">
+<meta property="og:description" content="Lose an answer, click twice or crash the bank, and see who pays double. One small number fixes it, but only if it is used in exactly the right way.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/once/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=37">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Distributed systems</div>
+    <h1>How does someone pay only once?</h1>
+    <p class="lede">The shop asks the bank for $20, and hears nothing back. Maybe the bank never got the message. Maybe it did, and only the answer was lost. If the shop asks again, you may pay twice. If it doesn't, it may never be paid. The way out is a small number, used in exactly the right way.</p>
+    <p class="meta">December 2026 · 12 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="One payment, with different accidents and three kinds of bank">
+    <div class="plot">
+      <div class="clab">The bank</div>
+      <div class="qs" id="ocBank" role="group" aria-label="Choose how the bank works"></div>
+      <div class="clab">What goes wrong</div>
+      <div class="qs" id="ocBad" role="group" aria-label="Choose what goes wrong"></div>
+      <ol class="oc-log" id="ocLog"></ol>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="ocT"></p><p id="ocS"></p></div>
+    </div>
+    <figcaption><b>You wanted to pay $20, once.</b> Try each bank with each accident. Only one of the three is always right.</figcaption>
+  </figure>
+
+  <section>
+    <h2>First, always ask again</h2>
+    <p><a href="../silence/">Silence tells you nothing</a>, so the shop can't know if the money moved. But of the two mistakes, one is easier to repair. If the shop gives up, the payment may be lost for good. If it keeps asking, the bank gets the message <b>at least once</b>, and the bank can do something about the extra ones.</p>
+    <p>So the job moves to the bank: <b>getting the same message twice must do the same as getting it once</b>. This has a difficult name, <b>idempotent</b>, and a simple test:</p>
+    <figure>
+      <div class="plot">
+        <div class="clab">Do this</div>
+        <div class="qs" id="ocOp" role="group" aria-label="Choose a change"></div>
+        <div class="vlen"><label for="ocN">How many times</label><input type="range" id="ocN" min="1" max="5" step="1" value="2"><b id="ocNN"></b></div>
+        <div class="flow oc-res" id="ocRes"></div>
+        <p class="say" id="ocV"></p>
+      </div>
+      <figcaption><b>A lift button is safe to press five times.</b> A doorbell isn't. &ldquo;Take $20&rdquo; is a doorbell.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>The trick: a number for each payment</h2>
+    <p>When the payment page opens, the shop makes up a long random number for this one payment. It sends the number with the request: &ldquo;take $20, payment 7&rdquo;. If it has to ask again, or you click twice, it sends <b>the same 7</b>. The bank keeps a list of the numbers it has seen. If 7 is on the list, it doesn't charge again. It only repeats the old answer.</p>
+    <p>By hand, how much does that save? Say 1 answer in 10 gets lost, and the shop asks until it hears something:</p>
+    <div class="flow"><span><b>1 in 10</b>asks a second time</span><span><b>1 in 100</b>asks a third time</span><span><b>0.1 + 0.01 + &hellip; = 0.111</b>extra charges per payment</span></div>
+    <p>With 100,000 payments of $20, that's about <b>$222,000 too much</b>. The code below gets $221,620:</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python simulation of a shop that asks again and three ways to handle it"><code>import random
+import uuid
+
+def shop_pays(bank, new_number_each_try=False, lose=0.1):
+    number = uuid.uuid4()                    # made once for this payment
+    while True:
+        if new_number_each_try:
+            number = uuid.uuid4()            # the classic mistake
+        bank(number)
+        if random.random() &gt;= lose:          # did the answer arrive?
+            return
+
+charged = 0
+seen = set()
+
+def simple_bank(number):
+    global charged
+    charged += 20
+
+def careful_bank(number):
+    global charged
+    if number not in seen:                   # in a real bank, these two lines
+        seen.add(number)                     # and the charge must be ONE change
+        charged += 20
+
+for name, bank, mistake in ((&quot;no number&quot;, simple_bank, False),
+                            (&quot;new number each try&quot;, careful_bank, True),
+                            (&quot;same number&quot;, careful_bank, False)):
+    random.seed(1)
+    charged = 0
+    seen.clear()
+    for _ in range(100_000):
+        shop_pays(bank, mistake)
+    extra = charged - 100_000 * 20
+    print(f&quot;{name:20} ${extra:&gt;8,} too much&quot;)</code></pre></div>
+      <figcaption><b>Look at the middle one.</b> If the shop makes a <b>new</b> number for each try, the bank can't recognise anything, and it's as bad as no number at all. One payment, one number.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>The trap: two at the same moment</h2>
+    <p>&ldquo;Look at the list. If the number isn't there, charge, and then write it down.&rdquo; It sounds right. I built it with a real database file and two bank programs working side by side, because real banks have many. Then I sent 24,000 payments with lost answers, and 24,000 double clicks:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>The bank</th><th>1 answer in 10 lost</th><th>Double click</th></tr>
+        <tr><td>No number</td><td>10.1% paid twice or more</td><td>100%</td></tr>
+        <tr><td>Look, then charge</td><td>0%</td><td><b>99.7%</b></td></tr>
+        <tr><td>All in one step</td><td>0%</td><td>0%</td></tr>
+      </table></div>
+      <figcaption><b>The second bank passes the easy test, and fails the hard one.</b> That's what makes this bug so nasty: it works every time you try it by hand.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Why? Both programs look at the list at the same moment. Neither finds the 7. So both charge. It's the same problem as two people <a href="../sharing/">changing the same number</a> at once.</p>
+    <p>The fix is to not look first. <b>Write the number down first</b>, in a list that refuses the same number twice. Only one program can succeed. And the number and the $20 must be saved as <b>one change</b>:</p>
+    <figure>
+      <div class="plot"><table class="bugs">
+        <tr><th>If the bank crashes between</th><th>Then</th></tr>
+        <tr><td>Charging, and then writing the number</td><td>The next try doesn't find it, and you pay twice</td></tr>
+        <tr><td>Writing the number, and then charging</td><td>The next try finds it, and you never pay</td></tr>
+        <tr><td>Nothing, because it's one change</td><td>Both are saved, or neither is</td></tr>
+      </table></div>
+      <figcaption><b>One database can do that for you.</b> If the list and the money are on two machines, you're back in the <a href="../together/">last chapter</a>.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>How long must the bank remember?</h2>
+    <p>Not forever. Only for as long as someone might ask again. Say the bank takes 1,000 payments a second, and each number needs 16 bytes:</p>
+    <div class="flow"><span><b>1,000 &times; 86,400</b>= 86.4 million a day</span><i>&rarr;</i><span><b>&times; 16 bytes</b>= 1.4 GB for one day</span></div>
+    <p>That's nothing for a bank. Stripe, a big payment company, may delete a number after 24 hours. If you send it again after that, it counts as a new payment.</p>
+    <p>Stripe also checks one more thing. If the same number comes back with a <b>different amount</b>, that's not a repeat. It's a mistake, and it's refused.</p>
+  </section>
+
+  <section>
+    <h2>So is &ldquo;exactly once&rdquo; possible?</h2>
+    <p>People argue about this a lot, because they mean two things:</p>
+    <ul class="contrib">
+      <li><b>The message arrives exactly once?</b> No. When there's silence, you can only ask again or give up. So it's &ldquo;maybe twice&rdquo; or &ldquo;maybe never&rdquo;.</li>
+      <li><b>The money moves exactly once?</b> Yes. Ask until you hear an answer, and make the extra messages do nothing.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>The number must survive too.</b> If the shop's program crashes and forgets the 7, it will make a new one. So it saves the number <b>before</b> the first message.</li>
+      <li><b>You can fool it.</b> If you close the page, open it again and pay, that's a new page and a new number. Shops can use the number of the <b>order</b> to stop this.</li>
+      <li><b>The first one may still be running.</b> When the second message comes, there may be no answer to repeat yet. The bank has to say &ldquo;wait&rdquo;.</li>
+      <li><b>Every step needs it.</b> The bank then tells the shop, and the shop sends an email. Each of those can also happen twice.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>Two bank programs shared one SQLite file on an Apple M5, and a third program played the shop. I ran it six times, with 4,000 payments for each box in the table and each run. For a double click, I sent the same payment to both programs right after each other. Real double clicks are further apart, so 99.7% is a worst case. But it only has to happen once.</p>
+    <p>Losing 1 answer in 10 is far more than normal. I chose it to see the effect.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://docs.stripe.com/api/idempotent_requests">How Stripe does it</a>, in one page.</li>
+      <li><a href="https://docs.aws.amazon.com/ec2/latest/devguide/ec2-api-idempotency.html">How Amazon does it</a>, so that you don't rent two computers by accident.</li>
+      <li><a href="https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues-at-least-once-delivery.html">A message service</a> that tells you honestly: messages may come twice.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/once.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
