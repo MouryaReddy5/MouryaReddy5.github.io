@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What is holding your program back? · Mourya Reddy</title>
+<meta name="description" content="A chip carries numbers and calculates with them. See which one makes you wait, and why eight times the work can take the same time.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/limits/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="What is holding your program back? · Mourya Reddy">
+<meta property="og:description" content="A chip carries numbers and calculates with them. See which one makes you wait, and why eight times the work can take the same time.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/limits/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=29">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Computer architecture</div>
+    <h1>What is holding your program back?</h1>
+    <p class="lede">A chip has two jobs. It carries numbers in from memory, and it calculates with them. Both happen at the same time, so the slower one decides how long you wait. If you don't know which one it is, you can work hard on the wrong half and gain nothing.</p>
+    <p class="meta">December 2026 · 12 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="Carrying and calculating times for different amounts of work per number">
+    <div class="plot">
+      <div class="clab">Chip</div>
+      <div class="qs" id="rlChip" role="group" aria-label="Choose the chip"></div>
+      <div class="nnbars" id="rlBars"></div>
+      <div class="vlen"><label for="rlK">Steps</label><input type="range" id="rlK" min="0" max="8" step="1" value="0"><b id="rlKN"></b></div>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="rlT"></p><p id="rlS"></p></div>
+    </div>
+    <figcaption><b>67 million numbers, with more and more work for each one.</b> One step is &ldquo;multiply, then add&rdquo;. Times are in thousandths of a second. The last bar is what I measured.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Eight times the work, in the same time</h2>
+    <p>Move the slider from 1 step to 8. The chip does eight times as much, and the clock hardly moves. How can that be?</p>
+    <p>Think of a restaurant kitchen with ten fast cooks and one person who brings the vegetables. The cooks chop faster than the vegetables arrive, so they mostly stand around. If you ask for each carrot to be cut a little finer, dinner isn't any later. The cooks had time to spare.</p>
+    <p>At some point, the cutting takes longer than the carrying. From there on, every extra step costs you.</p>
+  </section>
+
+  <section>
+    <h2>Find the turning point by hand</h2>
+    <p>You only need two facts about the chip. Four cores of my Mac can:</p>
+    <ul class="contrib">
+      <li><b>Carry</b> about 82 billion bytes a second. One number is 4 bytes, so that's 20.5 billion numbers.</li>
+      <li><b>Calculate</b> about 215 billion steps a second.</li>
+    </ul>
+    <div class="flow"><span><b>215</b>steps it can do</span><i>&divide;</i><span><b>20.5</b>numbers that arrive</span><i>=</i><span><b>about 10</b>steps per number</span></div>
+    <p>With fewer than 10 steps per number, memory holds you back. With more, the calculating does. And with only <b>one</b> step per number, the calculating parts are busy just 10% of the time.</p>
+  </section>
+
+  <section>
+    <h2>The picture that shows both limits</h2>
+    <p>Now do this for every amount of work, and draw it. You get a slope, and then a flat top, like the side of a roof. That's why it's called a <b>roofline</b>:</p>
+    <figure>
+      <div class="plot">
+        <canvas id="rlRoof" role="img" aria-label="Steps per second against steps per number. Both chips rise in a slope and then go flat, the CPU after about 10 steps and the GPU after about 60."></canvas>
+      </div>
+      <figcaption><b>On the slope, memory is the limit. On the flat part, calculating is.</b> The lines come from two numbers per chip, and the dots are what I measured. Each line across is ten times more than the one below.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Look at the left side. The GPU can calculate 9 times faster than the CPU, but with one step per number it's only 1.6 times faster. Both are waiting for the same memory. The GPU needs about <b>60 steps</b> per number before it's fully busy.</p>
+  </section>
+
+  <section>
+    <h2>The same change can do everything or nothing</h2>
+    <p>Say your program is slow, so you use four cores instead of one. Was it worth it?</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Steps per number</th><th>One core</th><th>Four cores</th><th>Gain</th></tr>
+        <tr><td>2</td><td>4.5 ms</td><td>3.2 ms</td><td>1.4&times;</td></tr>
+        <tr><td>256</td><td>298 ms</td><td>80 ms</td><td><b>3.7&times;</b></td></tr>
+      </table></div>
+      <figcaption><b>Four times the cores, two very different results.</b> With 2 steps, one core can already use up most of what the memory brings.</figcaption>
+    </figure>
+    <p style="margin-top:22px">So first find the limit, and then choose the fix:</p>
+    <figure>
+      <div class="plot"><table class="bugs">
+        <tr><th>If memory holds you back</th><th>If calculating does</th></tr>
+        <tr><td>Do more on each trip</td><td>Use <a href="../wide/">more lanes</a></td></tr>
+        <tr><td>Use <a href="../faster/">smaller numbers</a></td><td>Use more cores, or a <a href="../gpu/">GPU</a></td></tr>
+        <tr><td>Keep data in the <a href="../waiting/">cache</a></td><td>Find a way with fewer steps</td></tr>
+      </table></div>
+      <figcaption><b>A fix from the wrong column does almost nothing.</b></figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Do more on each trip</h2>
+    <p>Suppose you want to do 8 steps on every number. The simple way is to go through the whole list, and do that 8 times. But the list is far bigger than the cache. So all the numbers come in from memory, go back, and come in again. That's 8 round trips.</p>
+    <p>Instead, take a small <b>block</b> that fits in the cache. Do all 8 steps on it, and only then get the next one:</p>
+    <div class="flow"><span><b>Whole list</b>8 trips, 1 step each</span><i>&rarr;</i><span><b>In blocks</b>1 trip, 8 steps</span></div>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="C code that compares eight passes over a whole list with eight passes over small blocks"><code>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;time.h&gt;
+#define N (64L * 1024 * 1024)      /* 64 million numbers, 256 MB */
+#define BLOCK (16 * 1024)          /* 64 KB, fits in the first cache */
+#define PASSES 8
+
+static void step(float *x, long n) {
+    for (long i = 0; i &lt; n; i++) x[i] = x[i] * 0.999f + 0.5f;
+}
+
+static double now(void) {
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &amp;t);
+    return t.tv_sec * 1e3 + t.tv_nsec / 1e6;
+}
+
+int main(void) {
+    float *x = malloc(N * sizeof *x);
+    for (long i = 0; i &lt; N; i++) x[i] = i % 100;
+
+    double a = now();
+    for (int p = 0; p &lt; PASSES; p++) step(x, N);          /* whole list, 8 times */
+    double b = now();
+    for (long i = 0; i &lt; N; i += BLOCK)                   /* one block, 8 times */
+        for (int p = 0; p &lt; PASSES; p++) step(x + i, BLOCK);
+    double c = now();
+
+    printf(&quot;whole list: %.0f ms\nin blocks:  %.0f ms\n&quot;, b - a, c - b);
+    return x[N / 2] &lt; 0;
+}</code></pre></div>
+      <figcaption><b>44 against 19 on my Mac, so 2.3 times faster.</b> The steps are the same, and so are the answers. Only the order changed. Save it as <code>blocks.c</code>, then run <code>clang -O2 blocks.c &amp;&amp; ./a.out</code>.</figcaption>
+    </figure>
+    <p style="margin-top:22px"><b>Now try this:</b> make <code>BLOCK</code> as big as <code>N</code>. Nearly all of the gain disappears, because the block doesn't fit in the cache any more.</p>
+  </section>
+
+  <section>
+    <h2>Why a chatbot waits for memory</h2>
+    <p>To write one word, a language model reads all its numbers, and uses each one about <b>once</b>. That's one step per number, at the far left of the picture.</p>
+    <p>So you can guess its speed without knowing anything about the calculating. Say a model has 8 billion numbers of 1 byte each. If the memory brings 130 billion bytes a second, it can go through the model about <b>16 times</b> a second. That's 16 words a second at most, however fast the chip calculates.</p>
+    <p>Now two old tricks make sense. <a href="../faster/">Smaller numbers</a> make each trip shorter. And <a href="../batching/">answering many people at once</a> uses each number many times per trip, which moves you up the slope almost for free.</p>
+  </section>
+
+  <section>
+    <h2>Test your own program</h2>
+    <p>You don't need to know your chip's numbers. Change one thing, and watch the clock:</p>
+    <ul class="contrib">
+      <li><b>Do twice the work on each number.</b> If the time hardly changes, memory is the limit.</li>
+      <li><b>Use a much smaller list, many times over.</b> If each number gets a lot faster, memory was the limit.</li>
+      <li><b>If neither fits,</b> it may be something else: waiting for a disk, for the network, or for <a href="../sharing/">another core</a>.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>It's a best case.</b> A program can be far below the roof, for example if it uses no lanes or guesses wrong a lot.</li>
+      <li><b>It's about long, tidy lists.</b> If each number tells you where the next one is, you wait for every single trip. Then it's the length of the trip that hurts, not how much fits on it.</li>
+      <li><b>There's more than one slope.</b> Each cache carries faster than main memory, so it has its own, higher roof.</li>
+      <li><b>The corner is round.</b> Near the turning point, both limits get in each other's way a little.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>On an Apple M5, with a list of 67 million numbers (256 MB), far too big for the caches. Each test reads every number, does the steps, and writes nothing back. The CPU version is in C on the four fast cores, and the GPU version is in Metal. I kept the fastest of 7 tries on the CPU and 12 on the GPU, and did it all twice.</p>
+    <p>Apple says the memory can carry 153 billion bytes a second. I reached 82 with the four cores and 130 with the GPU, so I used my own numbers.</p>
+    <p>In my first version, 32 steps were strangely slow. The compiler had built a different loop for each number of steps. So I made one loop for all of them, and the strange dot disappeared.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://doi.org/10.1145/1498765.1498785">The 2009 paper</a> that introduced the roofline picture.</li>
+      <li><a href="https://docs.nersc.gov/tools/performance/roofline">A supercomputer centre's guide</a> to using it on real programs.</li>
+      <li><a href="https://openxla.org/xprof/roofline_model">A tool</a> that draws it for AI programs.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/limits.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
