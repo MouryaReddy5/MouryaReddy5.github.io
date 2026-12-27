@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How do you serve a million people? · Mourya Reddy</title>
+<meta name="description" content="One machine is not enough, so which one gets your next message? See how a good rule keeps waits short, and how a bad one turns a short rush into a jam that stays.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/million/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How do you serve a million people? · Mourya Reddy">
+<meta property="og:description" content="One machine is not enough, so which one gets your next message? See how a good rule keeps waits short, and how a bad one turns a short rush into a jam that stays.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/million/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=43">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">AI infrastructure</div>
+    <h1>How do you serve a million people?</h1>
+    <p class="lede">One machine isn't enough, so you need a whole room of them. Then your next message arrives, and somebody has to decide which machine gets it. It sounds like a small question. In my test, a good answer kept waits under a second, and a bad one made people wait more than a minute, on the same machines.</p>
+    <p class="meta">December 2026 · 13 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="Which machine gets the next message">
+    <div class="plot">
+      <div class="clab">Where does the next message go?</div>
+      <div class="qs" id="svRule" role="group" aria-label="Choose a rule"></div>
+      <div class="sv-room" id="svRoom" role="img" aria-label="Four machines, with the notes they hold and the work waiting for them"></div>
+      <div class="sv-go"><button type="button" class="btn ghost" id="svOne">Next message</button><button type="button" class="btn ghost" id="svTen">Next 20</button><button type="button" class="btn ghost" id="svNew">Start again</button></div>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="svT"></p><p id="svS"></p></div>
+    </div>
+    <figcaption><b>Letters are people, shown where their notes are.</b> The bar is the work still waiting. A and B write more often than the others. Try 20 messages with each rule.</figcaption>
+  </figure>
+
+  <section>
+    <h2>How many machines?</h2>
+    <p>Say a million people each ask 10 questions a day. I made that number up, but the steps are the same for any other:</p>
+    <div class="flow"><span><b>10 million &divide; 86,400</b>seconds in a day = 116 per second</span><i>&rarr;</i><span><b>&times; 3 = about 350</b>per second in the busiest hour</span></div>
+    <p>Now, how many can one machine answer? I let my Mac answer 16 people at once with a small model, 300 tokens each. Everyone was already some way into a chat, with about 3,000 tokens behind them:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>The machine</th><th>Answers per second</th><th>Macs for 350 per second</th></tr>
+        <tr><td>reads the whole chat again</td><td>1.46</td><td>240</td></tr>
+        <tr><td>still has its notes</td><td>2.66</td><td>132</td></tr>
+      </table></div>
+      <figcaption><b>Keeping the notes saves almost half of the machines.</b> 350 &divide; 1.46 = 240, and 350 &divide; 2.66 = 132.</figcaption>
+    </figure>
+    <p style="margin-top:22px">You can check this another way. Each group of 16 took about 6 seconds. With 350 new questions per second, that's 350 &times; 6 = 2,100 people being answered at any moment. At 16 per machine, you need 131. The two ways agree, up to rounding.</p>
+  </section>
+
+  <section>
+    <h2>The notes are on one machine</h2>
+    <p>In <a href="../kv-cache/">Book 1</a>, the model kept notes, so that it never reads the same text twice. But those notes sit in the memory of <b>one</b> machine. Send your next message to another one, and it has to start from the beginning.</p>
+    <p>This is how long my Mac took until the first word of its answer:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Chat so far</th><th>No notes</th><th>With notes</th></tr>
+        <tr><td>350 tokens</td><td>41 ms</td><td>11 ms</td></tr>
+        <tr><td>3,500 tokens</td><td>340 ms</td><td>14 ms</td></tr>
+        <tr><td>14,000 tokens</td><td>1,746 ms</td><td>23 ms</td></tr>
+      </table></div>
+      <figcaption><b>The longer the chat, the more it matters.</b> And while a machine reads, everyone else on it has to wait.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Four rules</h2>
+    <p>The program that hands out messages is called a <b>router</b>. (The last chapter had a router too, inside the model. This one stands in front of the machines.) It could follow one of these rules:</p>
+    <ul class="contrib">
+      <li><b>Shortest line.</b> Send it to the machine with the fewest people. Fair, but it ignores the notes.</li>
+      <li><b>Notes, unless it's busier.</b> Go where the notes are, but leave if that machine has 5 more people than the emptiest one, or is full.</li>
+      <li><b>Always the same machine.</b> The notes are always there. But if two busy people share a machine, its line grows while others have nothing to do.</li>
+      <li><b>Count the cost.</b> For each machine, add the wait in line and the price of reading again. Take the smallest.</li>
+    </ul>
+    <p>I simulated eight machines with the speeds I measured. This is the average wait for a first word:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Messages per second</th><th>10</th><th>14</th><th>18</th></tr>
+        <tr><td>Shortest line</td><td>0.39 s</td><td>16 s</td><td>67 s</td></tr>
+        <tr><td>Notes, unless it's busier</td><td>0.05 s</td><td>0.07 s</td><td>36 s</td></tr>
+        <tr><td>Always the same machine</td><td>0.01 s</td><td>0.03 s</td><td>0.90 s</td></tr>
+        <tr><td>Count the cost</td><td>0.01 s</td><td>0.02 s</td><td>0.10 s</td></tr>
+      </table></div>
+      <figcaption><b>Same machines, same people, only another rule.</b> The long waits have no end: they keep growing as long as people keep coming.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>The cost by hand</h2>
+    <p>Your chat has 3,000 tokens, and a machine reads 10,895 per second. So reading it again takes 3,000 &divide; 10,895 = 0.28 seconds.</p>
+    <p>But that isn't only your time. While the machine reads, everyone else on it waits too. So count it <b>twice</b>: 0.55. Now a message arrives:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Machine</th><th>Wait in line</th><th>Reading again</th><th>Cost</th></tr>
+        <tr><td>1, has your notes</td><td>0.40 s</td><td>0</td><td><b>0.40</b></td></tr>
+        <tr><td>2, nobody there</td><td>0</td><td>2 &times; 0.28 s</td><td>0.55</td></tr>
+      </table></div>
+      <figcaption><b>Better to wait here,</b> although machine 2 would be a little faster for you alone. With 0.60 seconds in line, you'd go to machine 2, and it would keep your notes from then on.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Does twice really matter? In 200 random runs of the first picture, with 101 messages each, counting it once gave an average wait of 0.85 seconds. Counting it twice gave 0.36. If everyone only looks after their own time, everyone waits longer. For the eight machines above, I counted it four times.</p>
+    <p>Here's a smaller version, where each machine does one job after the other:</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python program that compares two rules for choosing a machine"><code>import random
+
+READ, WRITE = 1 / 10_895, 0.36       # seconds to read a token, to write an answer
+MACHINES, PEOPLE, OLD = 8, 200, 3_000    # OLD: tokens in the chat so far
+
+def average_wait(rule, per_second):
+    dice = random.Random(1)
+    done = [0.0] * MACHINES                  # when each machine is free again
+    home = {p: p % MACHINES for p in range(PEOPLE)}    # who has whose notes
+    total = 0
+    for i in range(5_000):
+        now, who = i / per_second, dice.randrange(PEOPLE)
+        line = [max(0, d - now) for d in done]
+        again = [0 if home[who] == m else OLD * READ for m in range(MACHINES)]
+        if rule == &quot;shortest line&quot;:
+            cost = [(line[m], dice.random()) for m in range(MACHINES)]
+        else:                                # reading again counts twice
+            cost = [(line[m] + 2 * again[m], 0) for m in range(MACHINES)]
+        m = cost.index(min(cost))
+        total += line[m] + again[m]
+        done[m] = now + line[m] + again[m] + WRITE
+        home[who] = m
+    return total / 5_000
+
+for per_second in (8, 12, 16):
+    a, b = (average_wait(r, per_second) for r in (&quot;shortest line&quot;, &quot;count the cost&quot;))
+    print(f&quot;{per_second:2} per second: shortest line {a:5.2f} s, count the cost {b:5.2f} s&quot;)</code></pre></div>
+      <figcaption><b>At 16 per second, one rule waits 32 seconds and the other 0.2.</b> <b>Now try this:</b> change <code>16</code> to <code>20</code>. Both lines grow now. A good rule helps, but it isn't a new machine.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>The rush that won't go away</h2>
+    <p>Eight machines, 12 messages per second, everything is fine. Then something happens in the news. For 40 seconds, twice as many people write. After that, it's exactly as quiet as before:</p>
+    <figure>
+      <div class="plot">
+        <div class="clab">Rule</div>
+        <div class="qs" id="svRush" role="group" aria-label="Choose a rule for the rush"></div>
+        <div class="sv-bars" id="svBars" role="img" aria-label="Average wait in each 20 seconds, before, during and after the rush"></div>
+        <div class="sv-key"><span><i class="sv-hot"></i>During the rush</span><span><i class="sv-calm"></i>Before and after</span></div>
+        <div class="rtext btext" aria-live="polite"><p class="stop-title" id="svRT"></p><p id="svRS"></p></div>
+      </div>
+      <figcaption><b>Each bar is 20 seconds, and shows the average wait.</b> All four pictures have the same scale.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Why does the second rule stay stuck? In the rush, machines fill up, so it sends people away from their notes. Their chats must be read again. That's more work, so the machines stay full, so it sends more people away. The rush is over, but <b>the machines now make their own rush</b>.</p>
+    <p>It's the same trap as <a href="../slowest/">asking again</a> when everything is slow. The rule that counts the cost gets out, because it knows that leaving isn't free.</p>
+  </section>
+
+  <section>
+    <h2>Saying no</h2>
+    <p>Look at the last button in that picture. Here, a machine takes at most 2 waiting people. If even the best choice is full, you're told to try later.</p>
+    <p>Over the four minutes, it turned away about 1 message in 26, and everyone else waited 0.3 seconds or less on average, even in the rush. Without it, the wait went up to 6 seconds for everybody. It feels rude, but a quick &ldquo;not now&rdquo; is often kinder than a long silence.</p>
+  </section>
+
+  <section>
+    <h2>What if a machine dies?</h2>
+    <p>All its notes are gone, but nothing is lost for good. The text of your chat is stored somewhere else, so another machine can read it again.</p>
+    <p>I tried it: after 100 seconds, one of the eight took no more messages. With &ldquo;count the cost&rdquo;, the average wait went up to 0.1 seconds, and was back to normal within a minute. With &ldquo;shortest line&rdquo;, there was no room left for more work. The wait was 25 seconds at the end, and still growing.</p>
+  </section>
+
+  <section>
+    <h2>Readers and writers</h2>
+    <p>One more trick. Reading a chat of 3,500 tokens took 340 ms, and everybody on that machine waits. Normally, they get a new token about every 20 ms.</p>
+    <p>So some big services split the work: some machines only read, and others only write. The reader makes the notes and sends them over. For this small model, that's 43 MB. On a network with 50 GB per second, it takes about a thousandth of a second. Bigger models have bigger notes, so the network matters more.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>Notes need space.</b> A chat of 3,000 tokens needs 37 MB here. For a million people, that's 37 TB. So services move old notes to slower storage, or delete them.</li>
+      <li><b>People share beginnings.</b> Many chats start with the same long instructions. A machine can read them once, and use those notes for everyone.</li>
+      <li><b>Nobody uses Macs for this.</b> Real machines have many big GPUs, and much bigger models. The numbers change, but the steps stay the same.</li>
+      <li><b>You don't know how long an answer gets.</b> In my simulation, every answer has 300 tokens. Real ones don't, so the router has to guess the cost.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>The speeds are from Qwen2.5-0.5B with 16-bit numbers on an Apple M5. For the first word, I took the middle of five tries. The groups of 16 ran twice, with nearly the same result.</p>
+    <p>I don't own eight such machines, so the fleet is <b>simulated</b>. Each machine has 16 seats, and reads one message at a time while the others wait. Chats have up to 20 questions, with 350 tokens added each time, and some people write much more often. Every number is the average of three runs. In the tables, each run is 4 minutes, and the first minute doesn't count. For the rush and the broken machine, it's 5 minutes.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://arxiv.org/abs/2407.00079">Mooncake</a>, how one big chat service moves notes between its machines.</li>
+      <li><a href="https://arxiv.org/abs/2401.09670">DistServe</a>, on giving reading and writing their own machines.</li>
+      <li><a href="https://llm-d.ai/docs/architecture">llm-d</a>, an open router for language models that looks at notes and lines.</li>
+      <li><a href="https://sre.google/sre-book/addressing-cascading-failures/">Google's guide</a> to rushes that feed themselves, and to saying no.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/million.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
