@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why does your friend see the old version? · Mourya Reddy</title>
+<meta name="description" content="A payment that appears, then vanishes again. Look three times, change which copy answers, and see how one small number fixes it.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/old-version/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Why does your friend see the old version? · Mourya Reddy">
+<meta property="og:description" content="A payment that appears, then vanishes again. Look three times, change which copy answers, and see how one small number fixes it.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/old-version/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=34">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Distributed systems</div>
+    <h1>Why does your friend see the old version?</h1>
+    <p class="lede">You send a friend $20 and tell them &ldquo;done!&rdquo;. They look: nothing there. They look again, and there it is. They look a third time, and it's gone. No money was lost, and no machine is broken. They're just asking different copies.</p>
+    <p class="meta">December 2026 · 12 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="A friend looks at the balance three times, on machines that get the news at different times">
+    <div class="plot">
+      <div class="clab">Your friend's phone asks</div>
+      <div class="qs" id="odRule" role="group" aria-label="Choose which machine the friend asks"></div>
+      <div id="odMap"></div>
+      <div class="clab">What your friend sees</div>
+      <div class="od-see" id="odSee"></div>
+      <div class="vlen"><label for="odAt">First look</label><input type="range" id="odAt" min="2" max="24" step="1" value="10"><b id="odAtN"></b></div>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="odT"></p><p id="odS"></p></div>
+    </div>
+    <figcaption><b>A green line means the machine knows about the $20.</b> The numbered dots are your friend's three looks. Move the first look, and try the other rules.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Copies are always a little behind</h2>
+    <p>In the <a href="../copies/">last chapter</a>, the bank kept copies so that a broken disk can't lose your payment. Those copies are useful for something else too: they can answer questions. Three machines can answer about three times as many people as one.</p>
+    <p>But news takes time to reach them. I ran a leader and two copies as separate programs, and made each change take between 1 and 20 thousandths of a second (ms) to arrive. Then a reader asked one copy at random:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>The friend looks after</th><th>Sees the old balance</th></tr>
+        <tr><td>0 ms</td><td>100%</td></tr>
+        <tr><td>5 ms</td><td>73%</td></tr>
+        <tr><td>10 ms</td><td>46%</td></tr>
+        <tr><td>15 ms</td><td>9%</td></tr>
+        <tr><td>20 ms</td><td><b>0%</b></td></tr>
+      </table></div>
+      <figcaption><b>Wait long enough, and every copy is right.</b> That promise has a name: <b>eventual consistency</b>. It doesn't say how long &ldquo;long enough&rdquo; is.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Why not always ask the leader?</h2>
+    <p>The leader always knows the newest balance. But it may be far away. Say you're in London, and the leader is in New York, about 5,600 km away. Light in a glass cable travels about 200,000 km each second. By hand:</p>
+    <div class="flow"><span><b>5,600 &divide; 200,000</b>0.028 seconds, one way</span><i>&rarr;</i><span><b>28 &times; 2 = 56 ms</b>there and back, at best</span></div>
+    <p>A copy in London could answer in about 1 ms. No faster computer can fix this, because the distance stays the same. So every system has to choose: <b>quick and maybe old, or new and slower</b>.</p>
+    <p>And if the cable is cut, the choice gets harder. The copy in London can give an answer that may be old, or give no answer at all. There is no third option.</p>
+  </section>
+
+  <section>
+    <h2>Being old isn't the worst part</h2>
+    <p>A balance that is 10 ms old bothers nobody. What bothers people is when the answers <b>don't fit together</b>. There are two famous cases:</p>
+    <ul class="contrib">
+      <li><b>Your own change is missing.</b> You pay, the page loads again, and your payment isn't there. So you pay again.</li>
+      <li><b>Time goes backwards.</b> You see the $20, and then you don't. The first look asked a quick copy, and the second asked a slow one.</li>
+    </ul>
+    <p>I had a reader look 10 times after each payment, 2 ms apart, for 400 payments:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Rule</th><th>Old answers</th><th>Time went backwards</th><th>Leader asked</th></tr>
+        <tr><td>Any copy</td><td>45%</td><td><b>135 of 400</b></td><td>0%</td></tr>
+        <tr><td>Always the same copy</td><td>48%</td><td>0</td><td>0%</td></tr>
+        <tr><td>Any copy, with a number</td><td>0%</td><td>0</td><td>45%</td></tr>
+        <tr><td>Only the leader</td><td>0%</td><td>0</td><td>100%</td></tr>
+      </table></div>
+      <figcaption><b>Staying with one copy costs nothing, and time never goes backwards.</b> The answers are still old, though. For that, you need the number.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>The trick: bring a number</h2>
+    <p>Every change the leader makes gets the next number: 1, 2, 3 and so on. When you pay, the bank tells your phone &ldquo;done, that was change 7&rdquo;. Your phone remembers the 7, and sends it along with every question.</p>
+    <p>A copy that has only reached change 4 now knows it's too old <b>for you</b>. It can wait, or send you to another machine. Move your number and see who may answer:</p>
+    <figure>
+      <div class="plot">
+        <div class="od-who" id="odWho"></div>
+        <div class="vlen"><label for="odNum">Your number</label><input type="range" id="odNum" min="1" max="9" step="1" value="7"><b id="odNumN"></b></div>
+        <p class="say" id="odV"></p>
+      </div>
+      <figcaption><b>Someone who never paid has a low number,</b> so any copy will do. Only the people who need a fresh answer have to wait for one.</figcaption>
+    </figure>
+    <p style="margin-top:22px">If your phone also remembers the highest number it has <b>seen</b>, both problems are gone. You always find your own change, and time never goes backwards.</p>
+    <p>But what about your friend? Their phone doesn't know about change 7. Nobody told it. So the number must travel with the news: when you share &ldquo;I've paid you&rdquo; from the app, the link can carry the 7. It's the same idea as the <a href="../first/">counters</a> two chapters ago.</p>
+  </section>
+
+  <section>
+    <h2>Try it yourself</h2>
+    <p>Here, 100,000 friends each look five times, 4 ms apart:</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python simulation of friends reading from copies"><code>import random
+
+def look(rule, at, copies, home, number):
+    &quot;&quot;&quot;What the friend sees: 1 is the new balance, 0 is the old one.&quot;&quot;&quot;
+    if rule == &quot;same copy&quot;:
+        copy = home
+    else:
+        copy = random.choice([0, 1])
+    new = 1 if copies[copy] &lt;= at else 0
+    if rule == &quot;with a number&quot; and new &lt; number:
+        new = 1                                  # too old: ask the leader instead
+    return new
+
+for rule in (&quot;any copy&quot;, &quot;same copy&quot;, &quot;with a number&quot;):
+    random.seed(1)
+    old = backwards = 0
+    for _ in range(100_000):
+        copies = [random.uniform(1, 20), random.uniform(1, 20)]   # ms to arrive
+        home = random.choice([0, 1])
+        seen = [look(rule, at, copies, home, number=1) for at in (2, 6, 10, 14, 18)]
+        old += seen[0] == 0
+        backwards += seen != sorted(seen)        # new first, then old again?
+    print(f&quot;{rule:14} first look is old: {old:6}   money vanishes again: {backwards:6}&quot;)</code></pre></div>
+      <figcaption><b>With any copy, the money appears and vanishes again for 19,473 of 100,000 friends.</b> With the same copy, that never happens, but the first look is just as often old. With a number, both problems are gone.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Which promise do you need?</h2>
+    <figure>
+      <div class="plot"><table class="bugs">
+        <tr><th>You are</th><th>Ask</th><th>Because</th></tr>
+        <tr><td>Counting likes</td><td>Any copy</td><td>Nobody minds a slightly old number</td></tr>
+        <tr><td>Scrolling through messages</td><td>The same copy</td><td>They mustn't disappear again</td></tr>
+        <tr><td>Checking what you just paid</td><td>Any copy, with a number</td><td>You know it happened</td></tr>
+        <tr><td>Deciding if there's enough money</td><td>The leader</td><td>An old answer lets someone spend it twice</td></tr>
+      </table></div>
+      <figcaption><b>The last row is the dangerous one.</b> Showing an old balance is a bit annoying. <b>Deciding</b> with an old balance loses money.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Real databases let you choose. Amazon's DynamoDB may give you an old answer unless you ask for a new one, and the new one costs twice as much. Microsoft's Cosmos DB has five levels. The one people use most is the number trick, and it calls the number a <b>session token</b>.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>Even the leader can be out of date.</b> If it was cut off, the others may have chosen a new one already. A careful leader checks that it's <a href="../raft/">still in charge</a> before it answers.</li>
+      <li><b>One copy can break.</b> &ldquo;Always the same copy&rdquo; only works while it's there. If you get moved to another one, time can go backwards again.</li>
+      <li><b>Asking most machines isn't perfect either.</b> While a change is spreading, one reader can see it, and the next one can miss it. Extra steps fix that.</li>
+      <li><b>Other things keep old answers too.</b> Your browser, the app and the network between them all save copies, to be quick.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>The leader, the two copies and the reader were separate programs on one Apple M5. On one computer, news travels almost at once, so I added the delay of 1 to 20 ms myself. The percentages depend on that choice. Which rules let time go backwards doesn't.</p>
+    <p>I ran everything twice, with 200 payments for each row and each run. The two runs were close, except at 5 ms, where I got 80% and 66%. The table shows the middle.</p>
+    <p>56 ms is the best that light could do in a straight line. Real cables are longer, and machines on the way add more.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.ReadConsistency.html">Amazon's guide</a> to old and new answers in DynamoDB.</li>
+      <li><a href="https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels">Microsoft's five levels</a>, from &ldquo;always new&rdquo; to &ldquo;new at some point&rdquo;.</li>
+      <li><a href="https://www.postgresql.org/docs/current/hot-standby.html">PostgreSQL's guide</a> to asking a copy.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/old.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

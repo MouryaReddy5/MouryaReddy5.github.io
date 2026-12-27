@@ -577,3 +577,10 @@ body.proj .paper #evV { min-height: 3.2em; margin: 0; }
 .rp-dots { display: flex; gap: 10px; margin: 16px 0 6px; } .rp-dots i { display: grid; place-items: center; flex: 1; max-width: 74px; height: 62px; border-radius: 12px; font: 600 13px var(--sans); font-style: normal; background: color-mix(in oklab, var(--fg) 6%, var(--card)); color: var(--muted); } .rp-dots i.rp-w { background: color-mix(in oklab, var(--c1) 35%, var(--card)); color: var(--fg); } .rp-dots i.rp-r { background: color-mix(in oklab, var(--accent) 32%, var(--card)); color: var(--fg); } .rp-dots i.rp-both { background: var(--c3); color: var(--card); }
 body.proj .paper #rpV { min-height: 3.2em; margin: 0; }
 @media (max-width: 640px) { .rp-dots { gap: 5px; } .rp-dots i { height: 48px; font-size: 11.5px; border-radius: 9px; } body.proj .paper #rpV { min-height: 6.4em; } }
+
+/* old answers from copies */
+#odRule { flex-wrap: wrap; overflow: visible; } #odMap { margin: 14px 0 8px; } #odMap svg { display: block; width: 100%; } #odMap text { font: 600 14px var(--sans); fill: var(--fg); } #odMap text.od-n { fill: var(--card); }
+.od-see { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 18px; max-width: 460px; } .od-see div { border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; font: 13px/1.4 var(--sans); } .od-see b { display: block; font: 600 21px var(--mono); } .od-see .od-new { background: color-mix(in oklab, var(--c3) 24%, var(--card)); } .od-see .od-back { border-color: var(--accent); background: var(--accent-soft); }
+.od-who { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 2px 0 16px; } .od-who div { border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; font: 13px/1.45 var(--sans); min-width: 0; } .od-who b { display: block; font: 600 15px var(--sans); } .od-who .od-yes { background: color-mix(in oklab, var(--c3) 24%, var(--card)); }
+body.proj .paper #odV { min-height: 3.2em; margin: 0; }
+@media (max-width: 640px) { .od-who { gap: 6px; } .od-who div { padding: 9px 8px; } body.proj .paper #odV { min-height: 6.4em; } }
