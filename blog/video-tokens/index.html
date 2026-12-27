@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="../../assets/site.css">
 <link rel="stylesheet" href="../../assets/paper.css?v=18">
-<link rel="stylesheet" href="../../assets/blog/blog.css?v=16">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=17">
 <script src="../../assets/theme.js?v=2"></script>
 </head>
 <body class="proj post">
@@ -31,7 +31,7 @@
     <div class="rtag">Video models</div>
     <h1>How does a video become tokens?</h1>
     <p class="lede">An AI model doesn't watch a video. It looks at a few still frames, cut into small blocks. Make the video longer, and see what it stops noticing.</p>
-    <p class="meta">December 2026 · 6 minute read</p>
+    <p class="meta">December 2026 · 12 minute read</p>
   </header>
 
   <figure class="journey" aria-label="What a model gets from videos of different lengths">
@@ -77,11 +77,110 @@
   </section>
 
   <section>
+    <h2>Make a token by hand</h2>
+    <p>Here's a tiny video: two frames of 4 &times; 4 pixels, with a bright bar. Cut it into blocks of 2 &times; 2, two frames deep. Each block is then a list of 8 numbers.</p>
+    <p>To turn 8 numbers into a token, multiply them by a <b>table</b>. Each row of the table asks one question, and gives one number back. This one has two rows:</p>
+    <ul class="contrib">
+      <li><b>How bright is it?</b> Add up all 8 numbers.</li>
+      <li><b>Did the light move to the right?</b> Take left minus right in the first frame, and right minus left in the second. Then add them.</li>
+    </ul>
+    <figure>
+      <div class="plot">
+        <div class="qs" id="mPick" role="group" aria-label="Choose how the bar moves"></div>
+        <div class="tinyv"><div><span>first frame</span><div id="mA" class="px"></div></div><div><span>second frame</span><div id="mB" class="px"></div></div><div class="mt"><span>the marked block, as a token</span><b id="mTok"></b></div></div>
+        <p class="say" id="mSay"></p>
+      </div>
+      <figcaption><b>This is why frames go in pairs.</b> One frame alone can't show movement. With two in the same block, a single number can say which way things went.</figcaption>
+    </figure>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python code that turns a tiny video into tokens"><code># Two tiny frames, 4 x 4 pixels. A bright bar moves one step to the right.
+before = [[9, 0, 0, 0], [9, 0, 0, 0], [9, 0, 0, 0], [9, 0, 0, 0]]
+after  = [[0, 9, 0, 0], [0, 9, 0, 0], [0, 9, 0, 0], [0, 9, 0, 0]]
+
+def cut(frames, size=2):
+    &quot;&quot;&quot;Cut the frames into blocks, two frames deep. Each becomes one long list.&quot;&quot;&quot;
+    blocks = []
+    for top in range(0, len(frames[0]), size):
+        for left in range(0, len(frames[0][0]), size):
+            blocks.append([frame[y][x] for frame in frames
+                           for y in range(top, top + size)
+                           for x in range(left, left + size)])
+    return blocks
+
+# In a real model this table is learned. Here each row asks one question.
+table = [[1, 1, 1, 1,  1, 1, 1, 1],          # how bright is it?
+         [1, -1, 1, -1,  -1, 1, -1, 1]]      # did light move to the right?
+
+def token(block):
+    return [sum(a * b for a, b in zip(row, block)) for row in table]
+
+for name, frames in [(&quot;moving right&quot;, [before, after]), (&quot;moving left&quot;, [after, before]),
+                     (&quot;standing still&quot;, [before, before])]:
+    print(name, [token(block) for block in cut(frames)])</code></pre></div>
+      <figcaption><b>The same thing in code.</b> A real model works the same way, but nobody writes the questions. It learns the table. <b>Now try this:</b> add a third row that spots a horizontal edge.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Every token needs an address</h2>
+    <p>Once a video is a list, the model no longer sees where a block came from. So each token also carries its place: which <b>row</b>, which <b>column</b>, and what <b>time</b>.</p>
+    <p>You can work it out from the order. A 10-second clip gives a grid of 40 columns and 22 rows, so 880 tokens for each pair of frames. Skip the first <b>1,000</b> tokens, and where are you? 1,000 &minus; 880 = 120, so you're in the second pair. 120 &divide; 40 = 3, so you've also passed 3 full rows. The next token is the first one in <b>row 4</b>.</p>
+    <p>What if you leave out the time?</p>
+    <figure>
+      <div class="plot">
+        <div class="qs" id="dPick" role="group" aria-label="Choose what the model is told"></div>
+        <div class="door" id="door"></div>
+        <p class="say" id="dSay"></p>
+      </div>
+      <figcaption><b>The same three pictures, two different stories.</b> Only the times tell them apart.</figcaption>
+    </figure>
+  </section>
+
+  <section>
     <h2>One minute, squeezed 139 times</h2>
     <p>Cutting up everything would be hopeless. One minute of ordinary HD video would be more than a million blocks. Three shortcuts bring that down.</p>
     <figure>
       <div class="plot"><div id="save"></div></div>
       <figcaption><b>Most of a video never reaches the model.</b> Tokens for one minute at 1280 × 720 and 30 frames a second, after each shortcut, with the small budget.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Work out one video by hand</h2>
+    <p>Take a 10-minute video at 1280 &times; 720, with the small budget. The whole rule is six small sums:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><td>Two looks a second</td><td>600 &times; 2 = 1,200 frames</td></tr>
+        <tr><td>No more than 768</td><td><b>768 frames</b>, one every 0.8 s</td></tr>
+        <tr><td>Pixels in all of them</td><td>768 &times; 1280 &times; 720 = 708 million</td></tr>
+        <tr><td>The budget is 25.2 million</td><td>708 &divide; 25.2 = 28 times too many</td></tr>
+        <tr><td>Shrink both sides equally</td><td>&radic;28 = 5.3, so 241 &times; 136</td></tr>
+        <tr><td>Round down to whole blocks of 32</td><td><b>224 &times; 128</b>, or 7 &times; 4 = 28 blocks</td></tr>
+      </table></div>
+      <figcaption><b>384 pairs of frames &times; 28 blocks = 10,752 tokens.</b> The whole street is now 28 squares.</figcaption>
+    </figure>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python code for the sizing rule"><code>from math import floor, sqrt
+
+BLOCK, PAIR = 32, 2                  # one token: 32 x 32 pixels, 2 frames
+LOOKS, MAX_FRAMES = 2, 768           # looks per second, and the most it takes
+BUDGET = 25_165_824                  # pixels for the whole video
+
+def tokens(seconds, fps=30, height=720, width=1280):
+    frames = min(max(int(seconds * LOOKS), 4), MAX_FRAMES, int(seconds * fps))
+    h, w = round(height / BLOCK) * BLOCK, round(width / BLOCK) * BLOCK
+    if frames * h * w &gt; BUDGET:      # too much: shrink both sides equally
+        shrink = sqrt(frames * height * width / BUDGET)
+        h = floor(height / shrink / BLOCK) * BLOCK
+        w = floor(width / shrink / BLOCK) * BLOCK
+    blocks = (h // BLOCK) * (w // BLOCK)
+    return seconds / frames, w, h, frames // PAIR * blocks
+
+for name, seconds in [(&quot;10 seconds&quot;, 10), (&quot;5 minutes&quot;, 300),
+                      (&quot;10 minutes&quot;, 600), (&quot;1 hour&quot;, 3600)]:
+    gap, w, h, total = tokens(seconds)
+    print(f&quot;{name}: a look every {gap:.1f} s, {w} x {h}, {total:,} tokens&quot;)</code></pre></div>
+      <figcaption><b>The same rule in code.</b> <b>Now try this:</b> use a phone video, 720 wide and 1280 high. Or change <code>LOOKS</code> to 1. Which lengths get a sharper picture?</figcaption>
     </figure>
   </section>
 
@@ -97,20 +196,56 @@
   </section>
 
   <section>
+    <h2>When does small text disappear?</h2>
+    <p>I wanted to know what this shrinking costs. So I drew 240 simple words, shrank them to each size in the table, and gave them to the text reader built into my laptop.</p>
+    <figure>
+      <div class="plot">
+        <div class="qs" id="oPick" role="group" aria-label="Choose the size of the text"></div>
+        <div id="ocr"></div>
+      </div>
+      <figcaption><b>Words read correctly, with the small budget.</b> Text sizes are for the original 1280 &times; 720 picture. The note on the bakery door is about 15 to 18 pixels, and the shop's name is 50.</figcaption>
+    </figure>
+    <p style="margin-top:22px">You can see it coming by hand. In a 5-minute video, each frame shrinks from 1280 to 256 pixels wide, which is 5 times smaller. An 18-pixel letter is then less than 4 pixels tall, and that's too few to draw an &ldquo;e&rdquo;. With the large budget, the same words were read 92% of the time.</p>
+  </section>
+
+  <section>
+    <h2>How likely is it to miss something?</h2>
+    <p>That's a small sum too. Divide how long the moment lasts by the time between looks.</p>
+    <div class="flow"><span><b>2 s</b>the cat is there</span><i>&divide;</i><span><b>4.7 s</b>between looks, in 1 hour</span><i>=</i><span><b>43%</b>chance of being seen</span></div>
+    <p>If the cat comes by twice, at unrelated times, it's missed twice with a chance of 57% &times; 57% = 32%. So it's seen at least once <b>68%</b> of the time. Things that happen often are safe. Things that happen once, and quickly, are not.</p>
+  </section>
+
+  <section>
     <h2>Making a video costs far more than watching one</h2>
-    <p>A model that <i>creates</i> video can't skip frames, because you would notice. Wan 2.1, an open video generator, also works on blocks. For 5 seconds at 832 × 480 it handles <b>32,760 tokens at once</b>. The reading model above would use <b>1,950</b> for the same clip.</p>
+    <p>A model that <i>creates</i> video can't skip frames, because you would notice. Wan 2.1, an open video generator, also works on blocks. Here's the sum for 5 seconds, which is 81 frames of 832 &times; 480:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><td>Keep the first frame, then join every 4</td><td>1 + 80 &divide; 4 = <b>21</b> steps in time</td></tr>
+        <tr><td>Squeeze each picture 8 times each way</td><td>104 &times; 60</td></tr>
+        <tr><td>Join groups of 2 &times; 2</td><td>52 &times; 30 = <b>1,560</b> blocks</td></tr>
+        <tr><td>All together</td><td>21 &times; 1,560 = <b>32,760 tokens</b></td></tr>
+      </table></div>
+      <figcaption><b>The reading model would use 1,950 for the same clip.</b> That's 17 times fewer.</figcaption>
+    </figure>
+    <p style="margin-top:22px">It gets worse. In <a href="../attention/">attention</a>, every token looks at every other one. So 17 times the tokens means about <b>280 times</b> the pairs: more than a billion, in every layer.</p>
     <p>And the generator goes over all of them again and again, 50 times by default, removing a little noise each time. That's a big part of why making video is slow.</p>
   </section>
 
   <section>
     <h2>Where this picture is too simple</h2>
     <ul class="contrib">
-      <li><b>I checked the sizes, not the answers.</b> My version of the sizing rules matched the published code on 30,000 test videos. I didn't run the model, so nothing here shows how well it understands a frame.</li>
+      <li><b>I checked the sizes, not the answers.</b> I didn't run the video model itself, so nothing here shows how well it understands a frame.</li>
       <li><b>Blocks are cut smaller first.</b> The encoder works on 16 × 16 pieces, then joins each group of four into one token.</li>
       <li><b>Time costs a few tokens too.</b> Before each pair of frames the model gets a note such as "&lt;3.2 seconds&gt;". My totals leave those out.</li>
       <li><b>You can change the settings.</b> More looks per second catch more, for more tokens. Other models have other limits, but they face the same choice.</li>
       <li><b>Blurry to you isn't always blurry to a model.</b> The grid shows what it receives, not what it can work out.</li>
     </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p><b>Sizes:</b> I wrote the published sizing rules again for this page, and compared them with the original code on 30,000 made-up video sizes. All of them matched. The Python version above is shorter, and leaves out rules for very small videos.</p>
+    <p><b>Text:</b> 240 words for each text size, dark on white, in Helvetica. I shrank them with a good filter, then read them with Apple's text recognition, both as they were and enlarged. I kept the better result, and switched off spelling help. This is a different reader from the one inside a video model, so take it as a guide to what's still in the picture. A little of the wobble near 100% is chance.</p>
   </section>
 
   <section>
@@ -130,6 +265,7 @@
 </div>
 <script src="../../assets/blog/video-rule.js?v=1" defer></script>
 <script src="../../assets/blog/video-tokens.js?v=1" defer></script>
+<script src="../../assets/blog/video-deep.js?v=1" defer></script>
 <script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
