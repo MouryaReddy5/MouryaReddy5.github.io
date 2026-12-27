@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How do you count a billion things? · Mourya Reddy</title>
+<meta name="description" content="Ten machines count their own customers correctly, add up the answers, and get 8.6 times too many. See which answers can be combined, and how 16 KB can count 50 million people.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/billion/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How do you count a billion things? · Mourya Reddy">
+<meta property="og:description" content="Ten machines count their own customers correctly, add up the answers, and get 8.6 times too many. See which answers can be combined, and how 16 KB can count 50 million people.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/billion/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=39">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Distributed systems</div>
+    <h1>How do you count a billion things?</h1>
+    <p class="lede">Your $20 has arrived, once. At night the bank asks simple questions about the whole day. How many payments were there? How many different people paid? There were a billion payments, on many machines. The first question is easy to share out. The second one looks just as easy, and goes badly wrong.</p>
+    <p class="meta">December 2026 · 12 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="Three machines answer a question together">
+    <div class="plot">
+      <div class="clab">The question</div>
+      <div class="qs" id="bnAsk" role="group" aria-label="Choose a question"></div>
+      <div class="clab">Each machine sends</div>
+      <div class="qs" id="bnSend" role="group" aria-label="Choose what each machine sends"></div>
+      <div class="bn-ms" id="bnMs"></div>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="bnT"></p><p id="bnS"></p></div>
+    </div>
+    <figcaption><b>Twelve payments on three machines.</b> Ask all three questions. Adding up small answers works for only one of them.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Send the answer, not the payments</h2>
+    <p>One way is to send every payment to one machine, and count there. By hand, with 100 bytes for each payment and a connection that carries 1.25 GB a second:</p>
+    <div class="flow"><span><b>1 billion &times; 100 bytes</b>= 100 GB</span><i>&rarr;</i><span><b>100 &divide; 1.25</b>= 80 seconds, only to move it</span></div>
+    <p>But the payments are already <a href="../split/">split</a> across machines. So let each one count its own part. Say there are 10 machines, and we want a total for each of 1,000 shops. Each total is 16 bytes:</p>
+    <div class="flow"><span><b>10 &times; 1,000 &times; 16 bytes</b>= 160 KB</span><i>&rarr;</i><span><b>625,000 times less</b>to move</span></div>
+    <p>This is the big idea: <b>move the question to the data, and send back only small answers</b>. Then add the small answers together. It became famous under the name <b>MapReduce</b>.</p>
+  </section>
+
+  <section>
+    <h2>I counted a billion</h2>
+    <p>I made up a billion payments on my Mac, cut them into 10 parts, and let 1 to 8 workers count them for 1,000 shops:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Workers</th><th>Time</th><th>Faster</th></tr>
+        <tr><td>1</td><td>0.64 s</td><td>1&times;</td></tr>
+        <tr><td>2</td><td>0.33 s</td><td>2&times;</td></tr>
+        <tr><td>4</td><td>0.20 s</td><td>3.2&times;</td></tr>
+        <tr><td>8</td><td>0.16 s</td><td>4&times;</td></tr>
+      </table></div>
+      <figcaption><b>Counting is quick, and two workers are twice as fast.</b> Eight are not eight times as fast.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Why not? 10 parts don't share evenly between 4 workers. Two of them do 3 parts while the others do 2, and <a href="../slowest/">the slowest one decides</a>. So it can't be more than 10 &divide; 3 = 3.3 times faster. With 8, there's a second reason: only 4 of this chip's cores are the fast kind.</p>
+  </section>
+
+  <section>
+    <h2>The answers you can't add</h2>
+    <p>Now the second question: how many <b>different</b> customers paid? I used the same billion payments, from 50 million customers. Each of the 10 machines counted its own customers correctly:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>How</th><th>Different customers</th></tr>
+        <tr><td>The true answer</td><td>50.0 million</td></tr>
+        <tr><td>One machine's own answer</td><td>43.2 million</td></tr>
+        <tr><td>Adding the 10 answers</td><td><b>432.3 million</b></td></tr>
+      </table></div>
+      <figcaption><b>8.6 times too many, and no machine made a mistake.</b> If you paid on ten machines, you were counted ten times.</figcaption>
+    </figure>
+    <p style="margin-top:22px">So before you share out a question, ask: <b>can small answers be combined into the big one?</b></p>
+    <figure>
+      <div class="plot"><table class="bugs">
+        <tr><th>You want</th><th>Each machine sends</th><th>Combine with</th></tr>
+        <tr><td>How many, or the total</td><td>Its number</td><td>Add</td></tr>
+        <tr><td>The biggest</td><td>Its biggest</td><td>Take the biggest</td></tr>
+        <tr><td>The average</td><td>Its total <b>and</b> how many</td><td>Add both, then divide</td></tr>
+        <tr><td>How many different</td><td>Its whole list</td><td>Join the lists</td></tr>
+      </table></div>
+      <figcaption><b>The last one is the problem.</b> A list of 50 million customers, with 8 bytes each, is 400 MB. And the bank wants this for every shop and every day.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Counting without a list</h2>
+    <p>There's a beautiful trick, if &ldquo;about 50 million&rdquo; is good enough. Think of flipping a coin. If someone says &ldquo;I once got 10 heads in a row&rdquo;, they probably didn't flip it just five times. A row of 10 happens about once in 1,024 tries. So <b>the longest row tells you roughly how often they tried</b>.</p>
+    <p>Computers do the same. Turn each customer into a long number that looks random, but is always the same for that customer. Look at how many zeros it ends with, and remember only the <b>longest row of zeros</b>. If a customer pays again, it's the same number and the same zeros, so nothing changes. <b>Repeats don't count.</b></p>
+    <p>One lucky customer could ruin the guess. So sort the customers into many groups, keep one small note for each group, and combine them:</p>
+    <figure>
+      <div class="plot">
+        <div class="clab">How many notes to keep</div>
+        <div class="qs" id="bnNotes" role="group" aria-label="Choose how many notes"></div>
+        <div class="vlen"><label for="bnN">Real customers</label><input type="range" id="bnN" min="0" max="3" step="1" value="3"><b id="bnNN"></b></div>
+        <div class="flow bn-res" id="bnRes"></div>
+        <div class="bn-act"><button type="button" class="btn" id="bnGo">Other customers</button></div>
+        <p class="say" id="bnV"></p>
+      </div>
+      <figcaption><b>This really counts them, in your browser.</b> With one note, the guess jumps around wildly. With 16,384, it's nearly always within 2%.</figcaption>
+    </figure>
+    <p style="margin-top:22px">And notes can be combined. For each group, take the <b>longest</b> row that any machine saw. That gives exactly the notes that one machine would have, if it had seen everything. On my billion payments, 16,384 notes from each of the 10 machines gave this:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>How</th><th>Answer</th><th>Memory on each machine</th></tr>
+        <tr><td>Whole lists</td><td>50.0 million</td><td>346 MB</td></tr>
+        <tr><td>Notes</td><td>49.2 million</td><td><b>16 KB</b></td></tr>
+      </table></div>
+      <figcaption><b>1.7% wrong, with 21,000 times less memory.</b> I also tried it 20 more times with 50 million customers. The usual error was 0.8%, and the worst was 1.8%.</figcaption>
+    </figure>
+    <p style="margin-top:22px">The trick is called <b>HyperLogLog</b>. Redis, a popular database, has it built in, with 12 KB for each count. Here is a small version:</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python program that counts different customers on ten machines with small notes"><code>import hashlib, random
+
+NOTES = 1024
+
+def remember(customer, notes):
+    digest = hashlib.blake2b(str(customer).encode(), digest_size=8).digest()
+    number = int.from_bytes(digest, &quot;big&quot;)         # looks random, but always the same for one customer
+    which, rest = number % NOTES, number // NOTES
+    zeros = (rest &amp; -rest).bit_length()            # zeros at the end, plus 1
+    notes[which] = max(notes[which], zeros)
+
+def guess(notes):
+    return 0.7205 * NOTES * NOTES / sum(2.0 ** -n for n in notes)
+
+random.seed(1)
+lists, sketches = [], []
+for machine in range(10):
+    seen, notes = set(), [0] * NOTES
+    for _ in range(100_000):                       # 100,000 payments on each machine
+        customer = random.randrange(200_000)
+        seen.add(customer)
+        remember(customer, notes)
+    lists.append(seen)
+    sketches.append(notes)
+
+together = [max(column) for column in zip(*sketches)]
+print(f&quot;true answer        {len(set.union(*lists)):&gt;9,}&quot;)
+print(f&quot;adding 10 answers  {sum(len(s) for s in lists):&gt;9,}&quot;)
+print(f&quot;combining notes    {guess(together):&gt;9,.0f}&quot;)</code></pre></div>
+      <figcaption><b>Adding gives 4 times too many. Combining the notes is 2.8% off.</b> <b>Now try this:</b> change <code>NOTES</code> from 1024 to 8192, and the guess gets closer.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>What if a machine fails halfway?</h2>
+    <p>A big count can take hours on thousands of machines, so some will fail. The rule is simple: <b>give its part to another machine, and start that part again</b>. The payments don't change, so the answer is the same.</p>
+    <p>But be careful. If the first machine was only slow, both answers may arrive. Adding both would count that part twice. So each part has a number, and only one answer for each number is used. That's the trick from <a href="../once/">paying only once</a>.</p>
+    <p>For the notes, it doesn't even matter. The longest row stays the longest, however often you hear about it.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>&ldquo;About&rdquo; is not for money.</b> A guess is fine for &ldquo;how many people used the app?&rdquo; It's never fine for a bill.</li>
+      <li><b>Reading takes longer than counting.</b> My payments were made up on the spot. Real ones come from a disk, and that's often the slow part.</li>
+      <li><b>The day never ends.</b> New payments keep coming, and some arrive late. Then you need a rule for when to stop waiting.</li>
+      <li><b>Some answers are too big to be small.</b> A total for each of 50 million customers must be split across machines again, and sorted by customer. That's usually the expensive step.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>One C program on an Apple M5 made a billion payments with a formula, each with a random shop and a random customer, and counted them. The &ldquo;machines&rdquo; are 10 parts of the work on one computer, so nothing went over a network. The time includes making the payments. It's the middle of three runs, and they were almost the same.</p>
+    <p>For the true number of customers, I marked every customer in a big table. The 346 MB is worked out by hand: 43.2 million customers with 8 bytes each.</p>
+  </section>
+
+  <section>
+    <h2>The end of the $20</h2>
+    <p>This was the last chapter about many machines. We followed one payment through <a href="../silence/">silence</a>, <a href="../first/">order</a>, <a href="../copies/">copies</a>, <a href="../old-version/">old versions</a>, <a href="../split/">splitting</a>, <a href="../together/">changing two machines together</a>, <a href="../once/">paying once</a>, and <a href="../slowest/">slow machines</a>. If you keep one thing from all of it, take this: <b>no machine ever knows everything, so good systems are built to be right anyway</b>.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://research.google/pubs/mapreduce-simplified-data-processing-on-large-clusters/">The MapReduce paper</a> from 2004, still easy to read.</li>
+      <li><a href="https://redis.io/docs/latest/develop/data-types/probabilistic/hyperloglogs/">HyperLogLog in Redis</a>, with examples you can try.</li>
+      <li><a href="https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/approximate_aggregate_functions">Counting &ldquo;about&rdquo; in BigQuery</a>, Google's tool for very large tables.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/billion.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
