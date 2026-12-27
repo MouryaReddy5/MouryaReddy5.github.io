@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What if one instruction did eight sums? · Mourya Reddy</title>
+<meta name="description" content="Cut 128 switches into lanes, multiply many numbers with one instruction, and brighten a photo without a single jump.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/wide/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="What if one instruction did eight sums? · Mourya Reddy">
+<meta property="og:description" content="Cut 128 switches into lanes, multiply many numbers with one instruction, and brighten a photo without a single jump.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/wide/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=27">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Computer architecture</div>
+    <h1>What if one instruction did eight sums?</h1>
+    <p class="lede">So far, one instruction did one sum, like 6 &times; 7. But a lot of work is the same sum on thousands of numbers. So chips have a second kind of instruction. You ask once, and it works out 6 &times; 1, 6 &times; 2, all the way to 6 &times; 8, at the same time.</p>
+    <p class="meta">December 2026 · 11 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="One wide instruction multiplying many numbers at once">
+    <div class="plot">
+      <div class="clab">Size of each number</div>
+      <div class="qs" id="wiSize" role="group" aria-label="Choose the size of each number"></div>
+      <div class="wi-regs" id="wiRegs"></div>
+      <div class="vlen"><label for="wiFrom">Start at</label><input type="range" id="wiFrom" min="1" max="60" step="1" value="1"><b id="wiFromN"></b></div>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="wiT"></p><p id="wiS"></p></div>
+    </div>
+    <figcaption><b>Each row is the same 128 switches, only cut up differently.</b> Move the slider with the smallest size, and watch what happens when an answer goes past 255.</figcaption>
+  </figure>
+
+  <section>
+    <h2>One order for a whole tray</h2>
+    <p>Imagine a baker who puts one biscuit in the oven, waits, takes it out, and puts in the next. Now give the baker a tray. The oven does the same thing, for the same time. But eight biscuits come out.</p>
+    <p>The chip has special wide places to hold numbers, 128 switches each. It treats one as 16 small numbers, or 8 medium ones, or 4 big ones. Each has its own <b>lane</b>, and one instruction works on all lanes together. The short name is <b>SIMD</b>: single instruction, multiple data.</p>
+    <p>I asked the compiler to multiply eight pairs of 16-bit numbers. This is all it needed:</p>
+    <div class="flow"><span><b>ldr, ldr</b>pick up 8 and 8</span><i>&rarr;</i><span><b>mul.8h</b>multiply all 8 pairs</span><i>&rarr;</i><span><b>str</b>put 8 back</span></div>
+  </section>
+
+  <section>
+    <h2>Why it's such a good deal</h2>
+    <p>Think back to the <a href="../instructions/">instruction loop</a>. Fetch, decode, find the numbers, keep it all in order. A lot of the chip works on <b>managing</b> each instruction, and only a small part does the sum.</p>
+    <p>With wide instructions, the managing happens once and the sum happens 16 times. The extra adders are cheap. As we saw in the <a href="../adding/">first chapter</a>, an adder is only a few hundred gates.</p>
+    <p>And smaller numbers give you more lanes. I timed the same loop with and without them:</p>
+    <figure>
+      <div class="plot"><div class="nnbars">
+        <div><span>8-bit, 16 lanes</span><div class="nntrack"><i style="width:100%"></i></div><b>21&times;</b></div>
+        <div><span>16-bit, 8 lanes</span><div class="nntrack"><i style="width:49%"></i></div><b>10.4&times;</b></div>
+        <div><span>32-bit, 4 lanes</span><div class="nntrack"><i style="width:24.5%"></i></div><b>5.2&times;</b></div>
+        <div><span>64-bit, 2 lanes</span><div class="nntrack"><i style="width:12.7%"></i></div><b>2.7&times;</b></div>
+      </div></div>
+      <figcaption><b>How much faster it adds two lists.</b> Half the size, twice the speed. The smallest numbers reached about 100 billion additions a second, on one core.</figcaption>
+    </figure>
+    <p style="margin-top:22px">It's even more than the number of lanes, because the chip can also start more than one of these in a tick. The plain loop handled one number per tick.</p>
+  </section>
+
+  <section>
+    <h2>Make a photo brighter</h2>
+    <p>A photo is a long list of numbers from 0 (black) to 255 (white). To make it brighter, add 40 to all of them. It's perfect for lanes, but there's a catch. What's 230 + 40? It doesn't fit in 8 bits, so it wraps around to 14. A bright spot turns black.</p>
+    <p>So you need an &ldquo;if&rdquo;: if it's too big, make it 255. But all lanes get the <b>same</b> instruction. One can't do something different from the others. The trick is to do both, and then pick:</p>
+    <figure>
+      <div class="plot">
+        <div class="wi-photo" id="wiPhoto"></div>
+        <div class="vlen"><label for="wiAdd">Add</label><input type="range" id="wiAdd" min="0" max="120" step="5" value="40"><b id="wiAddN"></b></div>
+        <p class="say" id="wiP"></p>
+      </div>
+      <figcaption><b>Five wide steps, whatever the numbers are.</b> No lane ever jumps anywhere. The yes or no in each lane only decides which answer is kept.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Doing both sounds wasteful. But remember <a href="../overlap/">how much a wrong guess costs</a>. On a messy list, my version with a real &ldquo;if&rdquo; ran <b>4 times slower</b> than on a tidy one. The wide version has nothing to guess, so it doesn't care.</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="C code that brightens a photo one number at a time and many at a time"><code>#include &lt;stdio.h&gt;
+#include &lt;time.h&gt;
+#define N 8000
+#define ROUNDS 100000
+
+unsigned char photo[N], out[N];
+
+void one_at_a_time(void) {
+    #pragma clang loop vectorize(disable) unroll(disable)
+    for (int i = 0; i &lt; N; i++)
+        out[i] = photo[i] &gt; 215 ? 255 : photo[i] + 40;
+}
+
+void many_at_a_time(void) {
+    for (int i = 0; i &lt; N; i++)
+        out[i] = photo[i] &gt; 215 ? 255 : photo[i] + 40;
+}
+
+double seconds(void (*brighten)(void)) {
+    clock_t t = clock();
+    for (int r = 0; r &lt; ROUNDS; r++) brighten();
+    return (double)(clock() - t) / CLOCKS_PER_SEC;
+}
+
+int main(void) {
+    for (int i = 0; i &lt; N; i++) photo[i] = i * 7;
+    double slow = seconds(one_at_a_time);
+    double fast = seconds(many_at_a_time);
+    printf(&quot;%.0f times faster\n&quot;, slow / fast);
+}</code></pre></div>
+      <figcaption><b>25 to 35 times faster on my Mac.</b> The two loops are the same. The first one just tells the compiler not to use lanes. Save it as <code>wide.c</code>, then run <code>clang -O2 wide.c &amp;&amp; ./a.out</code>.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>The slow part always wins</h2>
+    <p>Say your program takes 100 seconds, and 80 of them can use 8 lanes. How long does it take now?</p>
+    <div class="flow"><span><b>80 &divide; 8</b>10 seconds</span><i>+</i><span><b>20</b>can't use lanes</span><i>=</i><span><b>30</b>only 3.3 times faster</span></div>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Part that can use lanes</th><th>With 8 lanes</th><th>With endless lanes</th></tr>
+        <tr><td>50%</td><td>1.8&times;</td><td>2&times;</td></tr>
+        <tr><td>80%</td><td>3.3&times;</td><td>5&times;</td></tr>
+        <tr><td>95%</td><td>5.9&times;</td><td>20&times;</td></tr>
+        <tr><td>100%</td><td>8&times;</td><td>No limit</td></tr>
+      </table></div>
+      <figcaption><b>The part you didn't speed up decides the result.</b> This rule is called Amdahl's law, and it holds for cores and GPUs too.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>When lanes don't help</h2>
+    <p>Lanes work side by side, so they can't wait for each other. Adding up <b>one</b> long list is a problem: every step needs the last total. You can give each lane its own total and add those at the end. But then the numbers are added in another order.</p>
+    <p>With whole numbers, that's fine. With decimals, each step is rounded, and the order changes the rounding. I added the same 4,096 fractions both ways:</p>
+    <div class="flow"><span><b>8.89510822</b>one by one</span><i>&ne;</i><span><b>8.89510441</b>in lanes, 14&times; faster</span></div>
+    <p>Neither one is exact. But they're different, so the compiler won't do it unless you say it's fine. That's worth knowing if you ever get slightly different numbers on two computers.</p>
+  </section>
+
+  <section>
+    <h2>Why AI cares</h2>
+    <p>A language model is mostly one kind of work: multiply two numbers, add to a total, billions of times. There's no &ldquo;if&rdquo; in the middle, and the numbers can be <a href="../faster/">small</a>. It could hardly be better for lanes.</p>
+    <p>So what if you took this idea all the way? Forget most of the guessing and reordering, and fill the chip with lanes. That's a GPU, and it's the next chapter.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>Lanes come in other widths.</b> Many laptop and server chips have 256 or 512 switches. My Mac also has a separate part with 512.</li>
+      <li><b>Lanes have to be fed.</b> If the numbers come from <a href="../waiting/">main memory</a>, the trip can still be the slow part. My lists fit in the first cache.</li>
+      <li><b>Numbers must sit side by side.</b> If they're scattered around, collecting them can cost more than the sum.</li>
+      <li><b>There's a ready-made instruction for the photo.</b> Many chips can &ldquo;add, but stop at 255&rdquo; in a single step. The compiler doesn't always find it.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>On one core of an Apple M5, with Apple's clang and its usual setting for fast code. Each test went through a list of 4,096 numbers, 20,000 times. For the messy &ldquo;if&rdquo; I used 65,536 numbers, so the chip couldn&rsquo;t learn them by heart. I kept the fastest of 9 tries, and did the lane tests twice. The two rounds agreed closely, except for the smallest numbers: 21 times faster in one, 23 in the other.</p>
+    <p>My first attempt gave impossible speeds, over 9,000 billion a second. The compiler had noticed that nobody looked at the answers, and removed the work. If a measurement looks too good, check that anything was measured.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://doi.org/10.1109/TC.1972.5009071">The 1972 paper</a> that sorts computers by how many instructions and how many numbers they handle at once.</li>
+      <li><a href="https://godbolt.org/">Compiler Explorer</a>. Paste a loop and look for wide instructions in the result.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/wide.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
