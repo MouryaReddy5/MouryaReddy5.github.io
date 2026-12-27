@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What can go wrong between two machines? · Mourya Reddy</title>
+<meta name="description" content="A shop asks a bank to take $20, and hears nothing. Five different failures, one silence, and why the shop can never be sure.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/silence/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="What can go wrong between two machines? · Mourya Reddy">
+<meta property="og:description" content="A shop asks a bank to take $20, and hears nothing. Five different failures, one silence, and why the shop can never be sure.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/silence/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=31">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Distributed systems</div>
+    <h1>What can go wrong between two machines?</h1>
+    <p class="lede">You buy something for $20. The shop's computer sends a message to the bank: &ldquo;take $20.&rdquo; Then it waits. And waits. No answer comes. Did you pay, or not? This is the question behind this whole book, and the hard part is that the shop <b>can't</b> know.</p>
+    <p class="meta">December 2026 · 11 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="One payment between a shop and a bank, with different failures">
+    <div class="plot">
+      <div class="clab">What goes wrong</div>
+      <div class="qs" id="pmCase" role="group" aria-label="Choose what goes wrong"></div>
+      <div id="pmMap"></div>
+      <div class="rbar"><button type="button" class="btn" id="pmView" aria-pressed="false">Show only what the shop sees</button></div>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="pmT"></p><p id="pmS"></p></div>
+    </div>
+    <figcaption><b>Time runs from left to right.</b> Press the button, then go through the five failures again. From the shop, they all look the same.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Five stories, one silence</h2>
+    <p>Inside one computer, a job either works or fails, and you find out. Between two computers, there's a third result: <b>you don't know</b>.</p>
+    <p>It's like posting a letter with money in it, and hearing nothing. Maybe the letter got lost. Maybe your friend got it, and the thank-you card was lost. Maybe your friend is just slow. You have the same empty mailbox each time.</p>
+    <figure>
+      <div class="plot"><table class="bugs">
+        <tr><th>What happened</th><th>The shop sees</th><th>Did you pay?</th></tr>
+        <tr><td>The request got lost</td><td>Nothing</td><td>No</td></tr>
+        <tr><td>The bank crashed before paying</td><td>Nothing</td><td>No</td></tr>
+        <tr><td>The bank crashed after paying</td><td>Nothing</td><td><b>Yes</b></td></tr>
+        <tr><td>The answer got lost</td><td>Nothing</td><td><b>Yes</b></td></tr>
+        <tr><td>The bank is slow</td><td>Nothing yet</td><td><b>Soon</b></td></tr>
+      </table></div>
+      <figcaption><b>The middle column never changes.</b> That's the whole problem.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Count it by hand</h2>
+    <p>Say 1 message in 100 gets lost, and there are a million payments. Each needs two messages, one there and one back.</p>
+    <div class="flow"><span><b>10,000</b>requests lost, not paid</span><i>+</i><span><b>9,900</b>answers lost, but paid</span><i>=</i><span><b>19,900</b>silent payments</span></div>
+    <p>(The second number is 1 in 100 of the 990,000 requests that did arrive.) So when there's silence, it's almost exactly a <b>coin toss</b> whether the money moved.</p>
+    <p>And both simple rules are wrong. If the shop always tries again, about 9,900 people pay twice. If it never does, 10,000 sales are never paid.</p>
+  </section>
+
+  <section>
+    <h2>Try it on your computer</h2>
+    <p>This program is a shop and a bank, sending each other real network messages. To see something quickly, it loses 1 in 10:</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python code with a shop and a bank that lose some of their messages"><code>import random, socket, threading
+
+random.seed(7)
+LOST = 0.10                      # 1 message in 10 disappears
+bank = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+bank.bind((&quot;127.0.0.1&quot;, 0))
+shop = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+shop.settimeout(0.02)            # the shop waits 20 milliseconds
+paid = set()
+
+def send(sock, text, to):
+    if random.random() &gt; LOST:
+        sock.sendto(text, to)
+
+def run_bank():
+    while True:
+        text, sender = bank.recvfrom(100)
+        paid.add(text)           # the money moves here
+        send(bank, text, sender)
+
+threading.Thread(target=run_bank, daemon=True).start()
+
+silent = []
+for n in range(2000):
+    text = str(n).encode()
+    send(shop, text, bank.getsockname())
+    try:
+        while shop.recv(100) != text:
+            pass                 # an old answer, ignore it
+    except TimeoutError:
+        silent.append(text)
+
+taken = sum(text in paid for text in silent)
+print(len(silent), &quot;payments got no answer&quot;)
+print(taken, &quot;of them had been paid&quot;)</code></pre></div>
+      <figcaption><b>379 payments got no answer, and 178 of them had been paid.</b> Again, close to half. Look at the last lines: we only know because we can look inside the bank. The shop can't.</figcaption>
+    </figure>
+    <p style="margin-top:22px"><b>Now try this:</b> change <code>LOST</code> to 0.01. Only 43 payments go silent. But 21 of those had been paid, so the silence tells you just as little.</p>
+  </section>
+
+  <section>
+    <h2>Dead is easy. Frozen is hard.</h2>
+    <p>I ran a small server on my Mac and connected to it. Then I broke it in two ways:</p>
+    <figure>
+      <div class="plot"><table class="bugs">
+        <tr><th></th><th>I killed it</th><th>I froze it</th></tr>
+        <tr><td>Asking again</td><td>&ldquo;Closed&rdquo;, in under 0.1 ms</td><td><b>Silence</b>, until I gave up</td></tr>
+        <tr><td>Connecting again</td><td>&ldquo;Refused&rdquo;, in 0.1 to 0.2 ms</td><td><b>&ldquo;Connected!&rdquo;</b>, in 0.5 ms</td></tr>
+      </table></div>
+      <figcaption><b>The frozen server still opened the door.</b> The operating system says hello for it. Nobody ever comes to talk.</figcaption>
+    </figure>
+    <p style="margin-top:22px">When a program dies, the computer it ran on is still there to tell you. But if the program hangs, or the whole computer loses power, or a cable is cut, nobody is left to say so.</p>
+    <p>So a simple check like &ldquo;can I connect?&rdquo; can say all is well while nothing works. Engineers call this a <b>gray failure</b>: not up, and not down.</p>
+  </section>
+
+  <section>
+    <h2>How long should you wait?</h2>
+    <p>You can't tell slow from dead. All you can do is pick a time, and then give up. This is a <b>timeout</b>. It's a guess, so let's guess well. I sent 299,000 small messages to a program on the same Mac, and timed each answer. Then I did it again:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Answers slower than this</th><th>First run</th><th>Second run</th></tr>
+        <tr><td>1 in 2</td><td>13</td><td>13</td></tr>
+        <tr><td>1 in 100</td><td>32</td><td>19</td></tr>
+        <tr><td>1 in 1,000</td><td>67</td><td>24</td></tr>
+        <tr><td>1 in 10,000</td><td>117</td><td>41</td></tr>
+        <tr><td>The slowest</td><td>207</td><td>126</td></tr>
+      </table></div>
+      <figcaption><b>Times are in millionths of a second.</b> The usual answer took the same time in both runs. The slow ones didn't.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Give up after 24, and in the second run you're wrong about a healthy server once in 1,000 messages. In the first run, on the same computer, you're wrong far more often. Wait much longer, and everybody waits when the server really is dead.</p>
+    <p>There's no perfect number. A common method is to choose how often you can live with being wrong, and read the time from a table like this one. Amazon describes doing it with 1 in 1,000 as the example.</p>
+  </section>
+
+  <section>
+    <h2>Why not just confirm the answer?</h2>
+    <p>Here's a tempting idea. The bank sends its answer, and the shop sends back &ldquo;got it&rdquo;. Now the bank knows too. But what if the &ldquo;got it&rdquo; is lost? Then the bank needs a &ldquo;got your got it&rdquo;. And so on.</p>
+    <p>It never ends. Whoever sends the <b>last</b> message can't know if it arrived. And if the last message didn't matter, you could leave it out, and then the one before it would be the last. So with messages that can get lost, two machines can <b>never</b> both be completely sure.</p>
+    <p>This isn't a bug that a better network will fix. It's been proven. So good systems don't try to be sure. They're built so that <b>asking again is harmless</b>. How to do that is where this book is going.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>Messages can also arrive twice, or in the wrong order.</b> An old &ldquo;take $20&rdquo; can show up long after you gave up on it.</li>
+      <li><b>Good networks lose far less than 1 in 100.</b> But a big service sends billions of messages, so rare things happen all day.</li>
+      <li><b>Your computer already sends lost pieces again.</b> Most programs use TCP, which does this for them. It helps with lost messages. It can't tell you whether the bank did its job before it crashed.</li>
+      <li><b>I assumed nobody lies.</b> A broken or hacked machine can also send a wrong answer.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>Everything ran on one Apple M5, so no real cables were involved, and the times are much shorter than between two buildings. The lost messages in the code are thrown away on purpose. The server was a small Python program. I stopped waiting for the frozen one after 5 seconds, and I broke it twice each way, with the same result.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter">Amazon's guide</a> to timeouts, and to trying again without making things worse.</li>
+      <li><a href="https://docs.aws.amazon.com/whitepapers/latest/advanced-multi-az-resilience-patterns/gray-failures.html">What gray failures look like</a> in a big data centre.</li>
+      <li><a href="https://en.wikipedia.org/wiki/Fallacies_of_distributed_computing">Eight false beliefs</a> about networks. The first is &ldquo;the network is reliable&rdquo;.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/silence.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

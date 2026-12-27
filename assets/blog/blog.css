@@ -561,3 +561,6 @@ body.proj .paper #wiP { min-height: 3.2em; margin: 0; }
 #tbWay { flex-wrap: wrap; overflow: visible; } .tb-row { display: grid; grid-template-columns: 1fr auto 1fr auto 1.15fr; gap: 14px; align-items: center; margin: 22px 0; max-width: 640px; } .tb-row > b { font: 600 20px var(--mono); color: var(--muted); } .tb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; } .tb-grid i { display: grid; place-items: center; height: 46px; min-width: 0; border-radius: 7px; font: 600 16px var(--mono); font-style: normal; background: color-mix(in oklab, var(--fg) 7%, var(--card)); }
 .tb-grid i.tb-use { background: var(--accent); color: var(--card); } .tb-grid i.tb-grow { background: color-mix(in oklab, var(--c1) 45%, var(--card)); }
 @media (max-width: 640px) { .tb-row { gap: 5px; } .tb-row > b { font-size: 14px; } .tb-grid { gap: 3px; } .tb-grid i { height: 36px; font-size: 13px; border-radius: 5px; } }
+
+/* one payment, two machines */
+#pmCase { flex-wrap: wrap; overflow: visible; } #pmMap { margin: 18px 0 14px; } #pmMap svg { display: block; width: 100%; } #pmMap text { font: 600 14px var(--sans); fill: var(--fg); } #pmMap text.pm-soft { font-weight: 400; fill: var(--muted); }
