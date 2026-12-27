@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why does one slow machine slow everyone? · Mourya Reddy</title>
+<meta name="description" content="Ask 100 machines at once. Each is slow only 1 time in 100, but 6 customers in 10 wait. See why, and how asking one more machine fixes it.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/slowest/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Why does one slow machine slow everyone? · Mourya Reddy">
+<meta property="og:description" content="Ask 100 machines at once. Each is slow only 1 time in 100, but 6 customers in 10 wait. See why, and how asking one more machine fixes it.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/slowest/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=38">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Distributed systems</div>
+    <h1>Why does one slow machine slow everyone?</h1>
+    <p class="lede">Before the bank takes your $20, it checks a list of stolen cards. The list is <a href="../split/">split</a> across 100 machines, so it asks all of them at once. Each one is quick 99 times out of 100. That sounds great. But most customers end up waiting.</p>
+    <p class="meta">December 2026 · 12 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="One question sent to up to 100 machines, a few of them slow">
+    <div class="plot">
+      <div class="clab">When a machine is slow</div>
+      <div class="qs" id="lmHow" role="group" aria-label="Choose what to do about slow machines"></div>
+      <div class="lm-grid" id="lmGrid"></div>
+      <div class="vlen"><label for="lmN">Machines asked</label><input type="range" id="lmN" min="1" max="100" step="1" value="100"><b id="lmNN"></b></div>
+      <div class="lm-act"><button type="button" class="btn" id="lmGo">Next customer</button><div class="lm-past" id="lmPast" role="img" aria-label="The last 20 customers"></div></div>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="lmT"></p><p id="lmS"></p></div>
+    </div>
+    <figcaption><b>Each square is a machine, and orange means slow.</b> The small bars are the last 20 customers. Ask fewer machines, or ask again, and watch them change.</figcaption>
+  </figure>
+
+  <section>
+    <h2>The slowest one decides</h2>
+    <p>Think of a group walking to a restaurant. You can only order when everyone is there. It doesn't matter how fast most people walk. You wait for the <b>last</b> one.</p>
+    <p>It's the same here. The bank needs an answer from every machine, because your card could be on any part of the list. So one slow answer makes the whole question slow.</p>
+    <p>By hand: each machine is quick with a chance of 0.99. For the customer to be quick, <b>all</b> of them must be:</p>
+    <div class="flow"><span><b>0.99</b>1 machine: 1% of customers wait</span><span><b>0.99<sup>10</sup> = 0.904</b>10 machines: 9.6% wait</span><span><b>0.99<sup>100</sup> = 0.366</b>100 machines: 63.4% wait</span></div>
+    <p>A problem that hits 1 answer in 100 now hits <b>6 customers in 10</b>. And no machine got any worse.</p>
+  </section>
+
+  <section>
+    <h2>I tried it with real programs</h2>
+    <p>I ran server programs on my Mac that answer in 2 to 6 thousandths of a second (ms). 1 time in 100, they take 100 ms. Then I asked 1, 10 or 100 at once, and waited for all the answers:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Asked at once</th><th>Usual wait</th><th>Customers who wait 100 ms</th></tr>
+        <tr><td>1</td><td>4.9 ms</td><td>1.0%</td></tr>
+        <tr><td>10</td><td>6.5 ms</td><td>9.9%</td></tr>
+        <tr><td>100</td><td><b>101 ms</b></td><td><b>61.9%</b></td></tr>
+      </table></div>
+      <figcaption><b>With 100 machines, slow is the normal case.</b> The usual wait goes from 5 to 101 ms.</figcaption>
+    </figure>
+    <p style="margin-top:22px">This is also why an <b>average</b> can fool you. One machine takes 0.99 &times; 4 + 0.01 &times; 100 = <b>5 ms</b> on average. That looks healthy, and hides everything that matters here. So people who run big systems look at the slowest 1 in 100 instead. They call it the <b>99th percentile</b>, or p99.</p>
+  </section>
+
+  <section>
+    <h2>Why is a machine slow sometimes?</h2>
+    <p>Usually nothing is broken. It's just busy for a moment:</p>
+    <ul class="contrib">
+      <li>Another program on the same machine needs the processor.</li>
+      <li>Your request is behind a big one, and has to wait its turn.</li>
+      <li>The program stops for a moment to clean up its memory.</li>
+      <li>The disk is saving something else.</li>
+    </ul>
+    <p>You can make these rarer, but never remove them all. So the better question is: how do you stay quick <b>even though</b> some machine is always slow?</p>
+  </section>
+
+  <section>
+    <h2>Trick 1: ask someone else too</h2>
+    <p>Every part of the list has <a href="../copies/">copies</a>. Normal answers are here after 6 ms. So if one is still missing after 10 ms, ask a copy the same question, and take whichever answer comes first.</p>
+    <p>Now you only wait 100 ms if <b>both</b> are slow: 0.01 &times; 0.01 = 1 in 10,000. With 100 machines, that's about 1% of customers. This is what I measured:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Asked at once</th><th>Slow before</th><th>Slow with asking again</th><th>Extra messages</th></tr>
+        <tr><td>10</td><td>9.9%</td><td>0.03%</td><td>1.0%</td></tr>
+        <tr><td>100</td><td>61.9%</td><td><b>1.1%</b></td><td><b>1.1%</b></td></tr>
+      </table></div>
+      <figcaption><b>From 62% to 1%, for 1% more work.</b> It's called a <b>hedged request</b>. The waiting is what makes it cheap: asking two machines from the start would double the work.</figcaption>
+    </figure>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python simulation of asking many machines, with and without asking again"><code>import random
+
+def one_machine():                       # milliseconds until it answers
+    if random.random() &lt; 0.01:
+        return 100                       # 1 time in 100, it&#x27;s busy with something else
+    return random.uniform(2, 6)
+
+def ask_again_after(limit):
+    first = one_machine()
+    if first &lt;= limit:
+        return first
+    return min(first, limit + one_machine())     # a second machine gets the same question
+
+for n in (1, 10, 100):
+    random.seed(1)
+    plain = [max(one_machine() for _ in range(n)) for _ in range(10_000)]
+    again = [max(ask_again_after(10) for _ in range(n)) for _ in range(10_000)]
+    slow = [sum(t &gt; 50 for t in times) / 100 for times in (plain, again)]
+    print(f&quot;ask {n:3} machines: {slow[0]:5.1f}% of questions are slow,&quot;
+          f&quot; with asking again {slow[1]:4.1f}%&quot;)</code></pre></div>
+      <figcaption><b>With 100 machines, 62.8% of questions are slow, and only 0.9% with asking again.</b> <b>Now try this:</b> change the limit from 10 to 3. It asks far more often, and helps no more.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Trick 2: don't wait for everyone</h2>
+    <p>Sometimes 99 answers are good enough. If you search the web and one machine is late, nobody notices one missing page. By the same maths:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Go on after</th><th>Customers who still wait</th></tr>
+        <tr><td>100 of 100 answers</td><td>63.4%</td></tr>
+        <tr><td>99 of 100</td><td>26.4%</td></tr>
+        <tr><td>98 of 100</td><td><b>7.9%</b></td></tr>
+      </table></div>
+      <figcaption><b>Two answers fewer, and eight times fewer slow customers.</b> But a list of stolen cards needs every part. It depends on the question.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>When asking again makes it worse</h2>
+    <p>Asking again helps when <b>one</b> machine is slow. What if all of them are slow, because there's too much work? Then every extra question adds more work, and makes them slower still.</p>
+    <p>It gets much worse when programs call each other in a chain. The shop's app asks the bank, the bank asks the card service, and that asks a database. If the database fails, <b>each</b> of them tries again:</p>
+    <figure>
+      <div class="plot">
+        <div class="clab">Who tries again?</div>
+        <div class="qs" id="lmWho" role="group" aria-label="Choose who tries again"></div>
+        <div class="lm-chain" id="lmChain"></div>
+        <div class="vlen"><label for="lmL">Programs in the chain</label><input type="range" id="lmL" min="1" max="5" step="1" value="3"><b id="lmLN"></b></div>
+        <div class="vlen"><label for="lmK">Tries each</label><input type="range" id="lmK" min="1" max="4" step="1" value="3"><b id="lmKN"></b></div>
+        <p class="say" id="lmV"></p>
+      </div>
+      <figcaption><b>The number under each program is how often it asks the next one.</b> Amazon gives this example: 5 in a chain with 3 tries each send the database 243 times the work.</figcaption>
+    </figure>
+    <p style="margin-top:22px">So careful systems have rules. Only <b>one</b> program in the chain tries again. It waits a bit longer each time, and by a random amount, so that not everyone comes back at the same moment. And it has a budget: if more than a few in 100 need a second try, it stops asking again.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>Slow machines stay slow for a while.</b> I made each answer slow by pure chance. Really, the same machine is often slow many times in a row, and systems stop sending it work.</li>
+      <li><b>Slow moments come together.</b> If a whole building has a problem, the copy is slow too, and asking again doesn't help.</li>
+      <li><b>Only repeat what is safe to repeat.</b> Asking &ldquo;is this card stolen?&rdquo; twice is fine. Asking &ldquo;take $20&rdquo; twice <a href="../once/">needs a number</a>.</li>
+      <li><b>Someone should cancel the loser.</b> When the first answer is here, the other machine is still working for nobody.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>Four server programs and one program that asks ran on an Apple M5, with 100 real connections between them. The 100 connections play the 100 machines. The slow answers were added on purpose, so the test shows how slowness adds up, and not how often real machines are slow.</p>
+    <p>I ran it six times, with 2,000, 1,000 and 250 questions for 1, 10 and 100 machines. For 100 machines, the runs gave between 56% and 66%.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://doi.org/10.1145/2408776.2408794">The article from 2013</a> that made this problem famous.</li>
+      <li><a href="https://grpc.io/docs/guides/request-hedging/">How to ask again</a> with gRPC, a tool many companies use, and how to limit it.</li>
+      <li><a href="https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/">Amazon's guide</a> to trying again without making things worse.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/slowest.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
