@@ -548,3 +548,7 @@ body.proj .paper #csD { min-height: 3.2em; margin: 0; }
 .wi-photo { display: grid; grid-template-columns: 150px repeat(8, 1fr); gap: 5px; align-items: center; margin-bottom: 18px; font: 14px var(--sans); } .wi-photo i { display: grid; place-items: center; height: 38px; min-width: 0; border-radius: 6px; font: 600 14px var(--mono); font-style: normal; } .wi-photo i.wi-no { background: color-mix(in oklab, var(--fg) 6%, var(--card)); color: var(--muted); } .wi-photo i.wi-yes { background: color-mix(in oklab, var(--accent) 30%, var(--card)); } .wi-photo i.wi-pix { border: 1px solid var(--line); } .wi-photo i.wi-drop { opacity: .28; }
 body.proj .paper #wiP { min-height: 3.2em; margin: 0; }
 @media (max-width: 640px) { .wi-regs > div { grid-template-columns: 14px 1fr; gap: 5px; } .wi-regs em { font-size: 14px; } .wi-lanes { gap: 2px; } .wi-lanes i { height: 36px; font-size: 13px; border-radius: 4px; } .wi-many i { font-size: 8.5px; } .wi-photo { grid-template-columns: repeat(8, 1fr); gap: 4px; } .wi-photo span { grid-column: 1 / -1; margin-top: 5px; font-size: 13px; } .wi-photo i { height: 32px; font-size: 12px; border-radius: 4px; } body.proj .paper #wiP { min-height: 6.4em; } }
+
+/* CPU and GPU */
+#gqMix { flex-wrap: wrap; overflow: visible; } #gqMap { display: block; width: 100%; height: 170px; margin: 18px 0 14px; } .gq-key { flex-wrap: wrap; gap: 6px 18px; } body.proj .paper #gqD { min-height: 3.2em; margin: 0; }
+@media (max-width: 640px) { body.proj .paper #gqD { min-height: 6.4em; } }

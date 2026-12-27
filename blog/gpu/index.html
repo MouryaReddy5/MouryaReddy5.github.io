@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why is a GPU faster than a CPU? · Mourya Reddy</title>
+<meta name="description" content="Give a CPU and a GPU the same job, find the point where the GPU takes the lead, and see why one long job can hold up 31 others.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/gpu/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Why is a GPU faster than a CPU? · Mourya Reddy">
+<meta property="og:description" content="Give a CPU and a GPU the same job, find the point where the GPU takes the lead, and see why one long job can hold up 31 others.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/gpu/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=28">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Computer architecture</div>
+    <h1>Why is a GPU faster than a CPU?</h1>
+    <p class="lede">For one multiplication, it isn't. If you ask a GPU for 6 &times; 7, the CPU could do over 200,000 multiplications before the answer comes back. But ask for a million sums at once, and the GPU leaves the CPU far behind. Find the place where it changes.</p>
+    <p class="meta">December 2026 · 13 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="The same job on a CPU and a GPU, for different amounts of work">
+    <div class="plot">
+      <div class="nnbars" id="gqBars"></div>
+      <div class="vlen"><label for="gqMany">Numbers</label><input type="range" id="gqMany" min="0" max="6" step="1" value="2"><b id="gqManyN"></b></div>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="gqT"></p><p id="gqS"></p></div>
+    </div>
+    <figcaption><b>Shorter is better.</b> Every number goes through the same 1,000 steps of &ldquo;multiply, then add&rdquo;. These are real timings from my Mac's chip, in millionths of a second.</figcaption>
+  </figure>
+
+  <section>
+    <h2>A few experts, or a big crowd</h2>
+    <p>This book has built up a very clever processor. It <a href="../overlap/">guesses and reorders</a>, it <a href="../waiting/">keeps things close</a>, and it does <a href="../wide/">many sums per instruction</a>. All this is there to finish <b>one</b> line of work as soon as possible.</p>
+    <p>A GPU makes the opposite bet. It assumes you have thousands of jobs, and that you don't care when any <b>single</b> one is done, only when all of them are. So it leaves out most of the cleverness and spends the space on more calculating parts.</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th></th><th>CPU</th><th>GPU</th></tr>
+        <tr><td>Made for</td><td>Finishing one job soon</td><td>Finishing many jobs together</td></tr>
+        <tr><td>When a number is far away</td><td>Tries hard not to wait</td><td>Works on other jobs meanwhile</td></tr>
+        <tr><td>When it meets an &ldquo;if&rdquo;</td><td>Guesses</td><td>Waits, or does both sides</td></tr>
+        <tr><td>One step of one job</td><td><b>0.73</b></td><td>1.62</td></tr>
+        <tr><td>A million jobs of 1,000 steps</td><td>4,570,000</td><td><b>530,000</b></td></tr>
+      </table></div>
+      <figcaption><b>The last two rows are in billionths of a second.</b> On a single job, one GPU worker is about half as fast. On a million, the GPU is almost 9 times faster than four CPU cores.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>How it hides the waiting</h2>
+    <p>The trip to memory is long for a GPU too. It doesn't have big caches for each worker. Its trick is simpler. When one group of workers has to wait for a number, the GPU puts it aside and takes <b>another group</b> that's ready.</p>
+    <p>Think of a chess master playing 40 boards at once. Each opponent thinks for a long time, but the master never waits. They just step to the next board.</p>
+    <p>It only works if there are enough boards. If a trip takes 400 ticks, and each group has work for 10 ticks between trips, you need about <b>40 other groups</b> ready to go. That's why a GPU needs so much work before it gets fast.</p>
+  </section>
+
+  <section>
+    <h2>The groups march in step</h2>
+    <p>The workers aren't free to do what they like. They move in groups, and on my Mac each group has <b>32</b>. The whole group gets one instruction at a time, like the lanes in the <a href="../wide/">last chapter</a>.</p>
+    <p>So what if one worker has a longer job than the rest? The other 31 stand still until it's done:</p>
+    <figure>
+      <div class="plot">
+        <div class="qs" id="gqMix" role="group" aria-label="Choose the jobs"></div>
+        <canvas id="gqMap" role="img" aria-label="Four groups of 32 workers, with the time each one works and waits"></canvas>
+        <div class="nnkey gq-key"><span><i style="background:var(--c1)"></i>working</span><span><i style="background:color-mix(in oklab,var(--accent) 32%,var(--card))"></i>standing still</span></div>
+        <p class="say" id="gqD"></p>
+      </div>
+      <figcaption><b>Four groups of 32 workers. Each thin column is one worker.</b> The taller it is, the longer its job.</figcaption>
+    </figure>
+    <p style="margin-top:22px">By hand: 31 workers need 10 steps and one needs 1,000. The useful work is 31 &times; 10 + 1,000 = 1,310 steps. But the group pays for 32 &times; 1,000 = 32,000. So it's <b>4% busy</b>.</p>
+    <p>I tried this on the real GPU, with a million jobs where 1 in 32 was long. In random order it took 2.03 thousandths of a second. Then I <b>sorted</b> the jobs by length first, so long ones shared a group. The same work took about 0.4. That's 5 times faster, just from the order.</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python code that shows how sorting jobs keeps the groups busy"><code>import random
+random.seed(1)
+
+# 32,000 jobs. Most take 10 steps, but 1 in 32 takes 1,000.
+jobs = [1000 if random.random() &lt; 1 / 32 else 10 for _ in range(32_000)]
+
+def busy(jobs):
+    paid = 0
+    for i in range(0, len(jobs), 32):
+        paid += 32 * max(jobs[i:i + 32])   # everyone waits for the longest
+    return 100 * sum(jobs) / paid
+
+print(f&quot;in random order: {busy(jobs):.0f}% busy&quot;)
+print(f&quot;sorted first:    {busy(sorted(jobs)):.0f}% busy&quot;)</code></pre></div>
+      <figcaption><b>You don't need a GPU to see why.</b> This prints 6% and 98%. <b>Now try this:</b> change 32 to 1 in the three places inside <code>busy</code>. Then every worker is free, and the order stops mattering.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>The start costs a lot</h2>
+    <p>Before the GPU can begin, the CPU has to describe the job, hand it over, and later notice that it's finished. On my Mac, that round trip takes about <b>150 millionths of a second</b>, even if the job is a single number.</p>
+    <p>That's nothing for a big job, and terrible for a small one. In the picture at the top, the two are about even at 16,000 numbers. Below that, stay on the CPU.</p>
+  </section>
+
+  <section>
+    <h2>Be careful with &ldquo;1,000 times faster&rdquo;</h2>
+    <p>You often read that a GPU is hundreds of times faster. I can get that too, if I choose what to compare it with:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>The CPU uses</th><th>A million numbers</th><th>The GPU looks</th></tr>
+        <tr><td>One core, simple code</td><td>680 ms</td><td><b>1,280&times;</b> faster</td></tr>
+        <tr><td>One core, with lanes</td><td>17 ms</td><td><b>32&times;</b> faster</td></tr>
+        <tr><td>Four fast cores, with lanes</td><td>4.6 ms</td><td><b>8.6&times;</b> faster</td></tr>
+      </table></div>
+      <figcaption><b>The same GPU, the same job.</b> It takes 0.53 ms. The only thing that changes is how well the CPU was used.</figcaption>
+    </figure>
+    <p style="margin-top:22px">The honest answer is the last row. And this job is ideal for a GPU, because it hardly touches memory. This is a laptop chip, though, where both parts share the same power and the same memory. The big GPUs in data centres are many times larger.</p>
+  </section>
+
+  <section>
+    <h2>Why AI runs on GPUs</h2>
+    <p>Put it all together, and you can say when a GPU wins. You need a lot of work, all of the same kind, with few &ldquo;ifs&rdquo;, and jobs of equal length.</p>
+    <p>A language model fits perfectly. It multiplies huge tables of numbers, and every number gets the same treatment. Running many questions together helps as well, because it <a href="../batching/">gives the GPU more to do</a>.</p>
+    <p>What about the rest of a computer's work, like opening files, reading a web page, or deciding what to do next? It's full of &ldquo;ifs&rdquo;, and each step needs the last one. That's why your computer still has a CPU, and always starts with it.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>Most big GPUs have their own memory.</b> The numbers must be copied there first, and that can take longer than the job. On my Mac, both use the same memory.</li>
+      <li><b>GPUs do have caches.</b> They're just small for the number of workers who share them.</li>
+      <li><b>New GPUs have special parts for AI.</b> Mine has one in each of its 10 cores, for multiplying tables. I didn't use them here.</li>
+      <li><b>I didn't use the whole CPU.</b> I left out its 6 slower cores and its extra-wide part. With their help, it would do better than in my table.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>On an Apple M5. Every number goes through 1,000 steps of &ldquo;times 0.999, plus 0.5&rdquo;, and each step needs the last. The CPU version is in C, and the GPU version is in Metal, Apple's language for GPUs. I kept the fastest of 5 to 15 tries.</p>
+    <p>For a million numbers, I divided the time for 4 million on the GPU by 4, so the start doesn't count much. The single step comes from one worker doing 2 million steps in a row. Small GPU jobs varied between about 100 and 180 millionths of a second. The sorted jobs took 0.45 in one round and 0.37 in the other.</p>
+    <p>My first comparison was unfair to the GPU. Its loop spent most of its time counting, so I wrote out 20 steps per round, and it got 5 times faster.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://developer.apple.com/documentation/metal/creating-threads-and-threadgroups">Apple's guide</a> to how workers are grouped, and why different paths are slow.</li>
+      <li><a href="https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/programming-model.html">NVIDIA's guide</a> to the same ideas. Their groups also have 32.</li>
+      <li><a href="https://www.apple.com/newsroom/2025/10/apple-unleashes-m5-the-next-big-leap-in-ai-performance-for-apple-silicon">Apple's M5 announcement</a>, for the 10 GPU cores and their AI parts.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/gpu.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
