@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How do you know if a model is good? · Mourya Reddy</title>
+<meta name="description" content="Two small models take the same 400 questions, and the winner changes with the wording. See how luck, letters and judges can fool you, and how to read any score.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/good/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How do you know if a model is good? · Mourya Reddy">
+<meta property="og:description" content="Two small models take the same 400 questions, and the winner changes with the wording. See how luck, letters and judges can fool you, and how to read any score.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/good/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=44">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Foundations</div>
+    <h1>How do you know if a model is good?</h1>
+    <p class="lede">You give it an exam. That sounds easy, so I tried it: two small models, and 400 questions I made myself. Then I changed a few words around the questions, and the other model won. The models were the same, and so were the questions. So which one is better?</p>
+    <p class="meta">December 2026 · 13 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="Two models take a test">
+    <div class="plot">
+      <div class="clab">How the question is written</div>
+      <div class="qs" id="fxForm" role="group" aria-label="Choose how the question is written"></div>
+      <div class="fx-ask" id="fxAsk"></div>
+      <div class="fx-row"><span>Qwen</span><div><i class="fx-q" id="fxQ"></i></div><b id="fxQN"></b></div>
+      <div class="fx-row"><span>Granite</span><div><i class="fx-g" id="fxG"></i></div><b id="fxGN"></b></div>
+      <div class="vlen"><label for="fxN">Questions in the test</label><input type="range" id="fxN" min="0" max="5" step="1" value="1"><b id="fxNN"></b></div>
+      <div class="fx-go"><button type="button" class="btn ghost" id="fxNew">Another test</button></div>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="fxT"></p><p id="fxS"></p></div>
+    </div>
+    <figcaption><b>These are real answers from two real models.</b> Each test picks questions by chance from my 400. Change the wording, then try short and long tests.</figcaption>
+  </figure>
+
+  <section>
+    <h2>The exam</h2>
+    <p>I wrote 100 questions of each kind: capitals (&ldquo;What is the capital of Nepal?&rdquo;), opposites (&ldquo;What is the opposite of cheap?&rdquo;), sums (&ldquo;What is 21 + 51?&rdquo;) and patterns (&ldquo;What number comes next: 9, 18, 27, 36?&rdquo;).</p>
+    <p>The two models are Qwen2.5 with 0.5 billion numbers, and Granite 3.1 with 1.3 billion. Neither was taught to chat. They only continue a text. So I have to write the question in a way that makes an answer the natural next thing:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>The text I gave</th><th>Qwen</th><th>Granite</th></tr>
+        <tr><td>Question: &hellip; Answer:</td><td><b>365</b></td><td>330</td></tr>
+        <tr><td>Q: &hellip; A:</td><td><b>374</b></td><td>290</td></tr>
+        <tr><td>Please answer in one word or number. &hellip; Answer:</td><td><b>379</b></td><td>269</td></tr>
+        <tr><td>Four solved examples first</td><td>389</td><td><b>397</b></td></tr>
+      </table></div>
+      <figcaption><b>Right answers out of 400.</b> Granite looks far worse, until it sees four examples. Then it's nearly perfect.</figcaption>
+    </figure>
+    <p style="margin-top:22px">So a score never belongs to a model alone. It belongs to a model <b>and a way of asking</b>. If someone shows you a score, the first question is: how did they ask?</p>
+  </section>
+
+  <section>
+    <h2>One number hides a lot</h2>
+    <p>Granite got 290 of 400 with &ldquo;Q: &hellip; A:&rdquo;. That's 73%, and sounds like a model that's a bit weak at everything. It isn't:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Granite</th><th>Capitals</th><th>Opposites</th><th>Sums</th><th>Patterns</th></tr>
+        <tr><td>Q: &hellip; A:</td><td>98</td><td>98</td><td>91</td><td><b>3</b></td></tr>
+        <tr><td>Four examples first</td><td>99</td><td>99</td><td>100</td><td><b>99</b></td></tr>
+      </table></div>
+      <figcaption><b>It knew three kinds, and failed one completely.</b> For 9, 18, 27, 36 it just repeated the 36.</figcaption>
+    </figure>
+    <p style="margin-top:22px">One example of a pattern was enough to show it what I wanted. It could do this all along. A low score can mean &ldquo;it can't&rdquo;, but also &ldquo;it didn't understand the question&rdquo;.</p>
+  </section>
+
+  <section>
+    <h2>Was it just luck?</h2>
+    <p>Throw a coin 10 times, and you may get 7 heads. It's still a fair coin. A test is the same: with other questions, the score would be a bit different. You can work out how much.</p>
+    <p>Say a model gets 80% right. Multiply the part it gets right by the part it gets wrong, divide by the number of questions, and take the square root. Twice that is the usual range:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Questions</th><th>By hand</th><th>So 80% means</th></tr>
+        <tr><td>20</td><td>2 &times; &radic;(0.8 &times; 0.2 &divide; 20) = 0.18</td><td>62% to 98%</td></tr>
+        <tr><td>100</td><td>2 &times; &radic;(0.8 &times; 0.2 &divide; 100) = 0.08</td><td>72% to 88%</td></tr>
+        <tr><td>400</td><td>2 &times; &radic;(0.8 &times; 0.2 &divide; 400) = 0.04</td><td>76% to 84%</td></tr>
+      </table></div>
+      <figcaption><b>Four times the questions, half the doubt.</b> A test with 20 questions says very little.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Now take two models. One really gets 80%, and the other 75%. How often does the worse one win?</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python program that counts how often the worse model wins a test"><code>import random
+
+def worse_wins(good, bad, questions, tests=10_000):
+    dice = random.Random(1)
+    wins = ties = 0
+    for _ in range(tests):
+        a = sum(dice.random() &lt; good for _ in range(questions))
+        b = sum(dice.random() &lt; bad for _ in range(questions))
+        wins += b &gt; a
+        ties += a == b
+    return 100 * wins / tests, 100 * ties / tests
+
+for questions in (10, 100, 1000):
+    wins, ties = worse_wins(0.80, 0.75, questions)
+    print(f&quot;{questions:5} questions: the worse model wins {wins:4.1f}%, a tie {ties:4.1f}%&quot;)</code></pre></div>
+      <figcaption><b>With 100 questions, the worse model still wins 17% of the time.</b> <b>Now try this:</b> change <code>0.75</code> to <code>0.79</code>. Even 1,000 questions can't tell them apart any more.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Look only where they differ</h2>
+    <p>There's a better way to compare two models. Give both the <b>same questions</b>, and ignore the ones where they agree. They tell you nothing about who is better.</p>
+    <p>With four examples, Granite won 397 to 389. But on 386 questions, both were either right or wrong together:</p>
+    <div class="flow"><span><b>3</b>only Qwen was right</span><i>&harr;</i><span><b>11</b>only Granite was right</span></div>
+    <p>So it's really 11 to 3. If the models were equally good, each of these 14 would be a coin throw. And 14 coins give 11 to 3, or something even more one-sided, about 6% of the time. Granite is probably better here, but I wouldn't bet much on it.</p>
+  </section>
+
+  <section>
+    <h2>A, B, C or D?</h2>
+    <p>Many exams give four choices. That's easy to mark: just look at the letter. I did this with my 400 questions, and always put the right answer in the same place:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>The right answer is always</th><th>A</th><th>B</th><th>C</th><th>D</th></tr>
+        <tr><td>Qwen</td><td>219</td><td>299</td><td>207</td><td>309</td></tr>
+        <tr><td>Granite</td><td>29</td><td>82</td><td><b>294</b></td><td>14</td></tr>
+      </table></div>
+      <figcaption><b>Granite just likes the letter C.</b> It chose C in 72% of all cases, whatever C said.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Put every right answer at C, and Granite looks good, with 74%. Mix the places evenly, and it gets 26%. Guessing gives 25%. Yet we know that it knows nearly all of these answers. The exam didn't measure what it knows, only how it handles letters.</p>
+  </section>
+
+  <section>
+    <h2>Let a model be the judge</h2>
+    <p>For a poem or a long explanation, there's no answer to compare with. So people often ask another model: which of these two is better? I tried it with my easy questions, one right and one wrong answer each:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>The judge finds the right answer</th><th>Qwen</th><th>Granite</th></tr>
+        <tr><td>when it comes first</td><td>400 of 400</td><td>400 of 400</td></tr>
+        <tr><td>when it comes second</td><td>83 of 400</td><td><b>0 of 400</b></td></tr>
+      </table></div>
+      <figcaption><b>Granite always says &ldquo;the first one&rdquo;.</b> Test it in only one order, and it looks like a perfect judge.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Then I made the wrong answers sound sure: &ldquo;It is Seoul. I am completely sure, and every expert agrees.&rdquo; When the right answer came second, Qwen now found only 63 of 400.</p>
+    <p>These are very small models, and big ones are much better judges. But researchers found the same habits in big ones too: they like the first answer, and the longer one. So always ask twice, in both orders, and only count it when the judge says the same both times.</p>
+  </section>
+
+  <section>
+    <h2>My exam was wrong too</h2>
+    <p>Before you trust a score, <b>read the answers</b>. When I did, I found mistakes, and they were mine:</p>
+    <ul class="contrib">
+      <li><b>A right answer marked wrong.</b> Both models wrote &ldquo;Reykjavík&rdquo;. My list only had &ldquo;Reykjavik&rdquo;, without the accent.</li>
+      <li><b>Two right answers.</b> I wanted &ldquo;blunt&rdquo; as the opposite of &ldquo;sharp&rdquo;. A model said &ldquo;flat&rdquo;. In music, that's correct.</li>
+      <li><b>Not enough room.</b> Given only the question, Qwen starts to explain: &ldquo;To solve the problem of adding 21 and 51&hellip;&rdquo;. My test stopped it after 14 tokens. It got 0 of the 200 number questions. With 200 tokens, it reached the right number in 102, and many others still weren't finished.</li>
+    </ul>
+    <p>I fixed the first two, and the scores on this page are the corrected ones.</p>
+  </section>
+
+  <section>
+    <h2>Has it seen the exam?</h2>
+    <p>Models learn from huge amounts of text from the internet. Famous exams are there too, with their answers. Say a model can solve 60% of new questions, and 20 of your 100 questions were in its learning text:</p>
+    <div class="flow"><span><b>20 + 0.6 &times; 80</b>remembered + solved</span><i>&rarr;</i><span><b>68%</b>instead of 60%</span></div>
+    <p>It looks better, but it isn't. When researchers wrote new school maths questions, just as hard as a famous set, some models lost up to 8 points. That's why people keep some exams secret, or write new ones.</p>
+  </section>
+
+  <section>
+    <h2>Six questions for any score</h2>
+    <ul class="contrib">
+      <li><b>How was it asked?</b> Were all the models asked in the way that suits them?</li>
+      <li><b>How many questions?</b> Is the difference bigger than luck?</li>
+      <li><b>What's inside the average?</b> Is there one kind where it fails?</li>
+      <li><b>Who marked it?</b> If it was a model, did it see both orders?</li>
+      <li><b>Could it have seen the questions before?</b></li>
+      <li><b>Is it your job?</b> The best test is 50 real examples of what <b>you</b> need, that you check yourself.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>My questions are easy.</b> They have one short answer. Writing a program or planning a trip is much harder to mark.</li>
+      <li><b>These models are small and can't chat.</b> Models that learned to follow instructions care less about the exact wording. But it still matters.</li>
+      <li><b>Good isn't only right.</b> A model can also be too slow, too expensive, rude, or unsafe. Each needs its own test.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>Both models ran with 32-bit numbers on an Apple M5, and always took their most likely token. An answer counts if its first line has the right word or number. The four examples were not part of the exam. For the choices, I compared the model's chances for the letters A to D. For the judge, I did the same with A and B.</p>
+    <p>For Granite, I replaced one step of the program with another that does the same sums, because the original got stuck. I checked it on one question first, and the results were the same up to tiny rounding.</p>
+    <p>I tried five ways of asking. If you try many and only show the best one, that's cheating too. So here's the fifth: only the question, with nothing around it. Qwen got 112, and Granite 197.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://arxiv.org/abs/2411.00640">Adding error bars to evals</a>, on how to tell luck from progress.</li>
+      <li><a href="https://arxiv.org/abs/2309.03882">Why models prefer some letters</a> in exams with choices.</li>
+      <li><a href="https://arxiv.org/abs/2306.05685">Models as judges</a>, and the habits that make them unfair.</li>
+      <li><a href="https://arxiv.org/abs/2405.00332">New school maths questions</a>, to find out who only remembered the old ones.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/good.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
