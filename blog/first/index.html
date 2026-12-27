@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which event happened first? · Mourya Reddy</title>
+<meta name="description" content="Three machines, three wrong clocks, one payment. Order events with a counter instead of the time, and find the ones that have no order at all.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/first/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Which event happened first? · Mourya Reddy">
+<meta property="og:description" content="Three machines, three wrong clocks, one payment. Order events with a counter instead of the time, and find the ones that have no order at all.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/first/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=32">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Distributed systems</div>
+    <h1>Which event happened first?</h1>
+    <p class="lede">You pay $20, then change your mind and press cancel. Did the cancel come before the bank took your money, or after? It sounds easy: look at the times. But the times were written down by three computers, and each one has its own clock. None of them is right.</p>
+    <p class="meta">December 2026 · 12 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="Six events on three machines, sorted by clock or by counter">
+    <div class="plot">
+      <div class="clab">Sort the events by</div>
+      <div class="qs" id="evBy" role="group" aria-label="Choose how to sort the events"></div>
+      <div id="evMap"></div>
+      <div class="clab">The list you get</div>
+      <div class="ev-list" id="evList"></div>
+      <div class="vlen"><label for="evOff">Bank's clock</label><input type="range" id="evOff" min="-60" max="60" step="10" value="0"><b id="evOffN"></b></div>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="evT"></p><p id="evS"></p></div>
+    </div>
+    <figcaption><b>What really happened is on top, from left to right.</b> Move the bank's clock a little, and the list below starts to say impossible things.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Every clock is a little wrong</h2>
+    <p>A computer counts time with a tiny crystal that shakes. No two crystals shake at exactly the same speed. An error of just 0.001% adds up to almost <b>one second a day</b>.</p>
+    <p>So computers keep asking a better clock for the time. But the answer has to travel, and you don't know exactly how long it took. When I asked Apple's time server, my Mac's clock looked 2 to 4 thousandths of a second off. The same tool said it could be wrong by about <b>80</b> thousandths.</p>
+    <p>Is that a lot? I timed 200,000 messages between two programs on my Mac. Half of them arrived within 4 <b>millionths</b> of a second. Then I worked out what happens if the receiver's clock runs behind:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Receiver's clock is behind by</th><th>Messages that &ldquo;arrive before they were sent&rdquo;</th></tr>
+        <tr><td>0</td><td>0%</td></tr>
+        <tr><td>2 millionths of a second</td><td>0.1%</td></tr>
+        <tr><td>5 millionths</td><td>92%</td></tr>
+        <tr><td>10 millionths</td><td><b>99.97%</b></td></tr>
+      </table></div>
+      <figcaption><b>The clock error only has to be bigger than the trip.</b> Between cities, a trip takes thousandths of a second, so clocks have more room. But they never have endless room.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Forget the time. Ask what caused what.</h2>
+    <p>Think of a detective with three witnesses, whose watches all disagree. The detective doesn't compare watches. They look for facts like &ldquo;the letter was opened, so it must have been written first&rdquo;.</p>
+    <p>We can do the same, with two simple facts:</p>
+    <ul class="contrib">
+      <li><b>On one machine,</b> things happen one after another.</li>
+      <li><b>Between machines,</b> a message is always sent before it arrives.</li>
+    </ul>
+    <p>Follow these like a chain. Your phone paid, so the shop got the order, so the bank took the $20. That order is certain, whatever the clocks say.</p>
+  </section>
+
+  <section>
+    <h2>A counter instead of a clock</h2>
+    <p>Now give each machine a counter that starts at 0. There are only two rules:</p>
+    <ul class="contrib">
+      <li><b>Something happens:</b> add 1.</li>
+      <li><b>A message arrives:</b> it carries the sender's number. Take the bigger one of that and your own, then add 1.</li>
+    </ul>
+    <p>Do it by hand for the payment. The cancel is number 5 in the picture, and the shop hears about it last:</p>
+    <div class="flow"><span><b>1</b>phone pays</span><i>&rarr;</i><span><b>2</b>shop gets the order</span><i>&rarr;</i><span><b>3</b>bank takes $20</span><i>&rarr;</i><span><b>4</b>shop marks it paid</span></div>
+    <div class="flow"><span><b>1 + 1 = 2</b>phone cancels</span><i>&rarr;</i><span><b>the bigger of 4 and 2, plus 1 = 5</b>shop hears about the cancel</span></div>
+    <p>Whenever one event leads to another, the number goes up. Always. No clock was needed.</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python code that compares wrong clocks with a counter"><code>import random
+
+random.seed(1)
+names = [&quot;phone&quot;, &quot;shop&quot;, &quot;bank&quot;]
+wrong_by = {&quot;phone&quot;: 0.0, &quot;shop&quot;: 12.0, &quot;bank&quot;: -30.0}   # clock errors, in ms
+counter = {name: 0 for name in names}
+clock_wrong = counter_wrong = 0
+now = 0.0
+
+for _ in range(10_000):
+    sender, receiver = random.sample(names, 2)
+
+    now += random.uniform(0, 5)                    # something happens: send
+    counter[sender] += 1
+    sent_clock = now + wrong_by[sender]
+    sent_count = counter[sender]
+
+    now += random.uniform(1, 20)                   # the message travels
+    counter[receiver] = max(counter[receiver], sent_count) + 1
+    got_clock = now + wrong_by[receiver]
+    got_count = counter[receiver]
+
+    clock_wrong += got_clock &lt;= sent_clock         # arrived before it was sent?
+    counter_wrong += got_count &lt;= sent_count
+
+print(&quot;clocks: &quot;, clock_wrong, &quot;messages arrive before they were sent&quot;)
+print(&quot;counter:&quot;, counter_wrong)</code></pre></div>
+      <figcaption><b>The clocks get 4,322 of 10,000 messages wrong. The counter gets 0 wrong.</b> <b>Now try this:</b> remove the &ldquo;take the bigger one&rdquo; rule. Change that line to <code>counter[receiver] += 1</code>, and the counter gets 5,112 wrong.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Sometimes there's no answer</h2>
+    <p>Look at the numbers again. The cancel got a 2, and the bank taking the money got a 3. So the cancel came first? <b>No.</b> In the picture, it happened later.</p>
+    <p>The counter promises one thing: if A led to B, then A has the smaller number. It doesn't work backwards. A smaller number doesn't mean it came first.</p>
+    <p>To see the difference, each machine can remember <b>three</b> numbers: how many events it knows about from the phone, from the shop, and from the bank. Pick two events:</p>
+    <figure>
+      <div class="plot">
+        <div class="clab">First event</div>
+        <div class="qs" id="evA" role="group" aria-label="Choose the first event"></div>
+        <div class="clab">Second event</div>
+        <div class="qs" id="evB" role="group" aria-label="Choose the second event"></div>
+        <div class="ev-vecs" id="evVecs"></div>
+        <p class="say" id="evV"></p>
+      </div>
+      <figcaption><b>If every number on one side is at least as big, that event knew about the other.</b> If each side is ahead somewhere, neither one knew.</figcaption>
+    </figure>
+    <p style="margin-top:22px">When neither knew about the other, they are called <b>concurrent</b>. When the phone sent the cancel, it didn't know about the bank. And the bank didn't know about the cancel. No list can tell you which came first, because nothing that happened depends on it.</p>
+    <p>So &ldquo;was the cancel in time?&rdquo; isn't a question about time. It's a rule that <b>people</b> have to choose. For example: a cancel counts only if the shop hears about it before it marks the order as paid. That, the shop can decide alone.</p>
+  </section>
+
+  <section>
+    <h2>What big systems do</h2>
+    <figure>
+      <div class="plot"><table class="bugs">
+        <tr><th>Idea</th><th>Good for</th><th>The price</th></tr>
+        <tr><td>One counter</td><td>One order that everyone agrees on</td><td>Can't show what was concurrent</td></tr>
+        <tr><td>One number per machine</td><td>Finding changes that clash</td><td>Grows with the number of machines</td></tr>
+        <tr><td>Clocks with a known error</td><td>An order that matches real time</td><td>Special clocks, and waiting</td></tr>
+        <tr><td>Ask one leader</td><td>Simple, and always clear</td><td>Everyone needs the <a href="../raft/">leader</a></td></tr>
+      </table></div>
+    </figure>
+    <p style="margin-top:22px">The third idea is lovely. The clock doesn't say &ldquo;it's 12:00&rdquo;. It says &ldquo;it's <b>between</b> 11:59:59.998 and 12:00:00.002&rdquo;. If two such ranges don't touch, the order is certain. If they do, the system waits a moment, until they can't. Google's Spanner database works this way, and Amazon offers clocks like this too.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>Clocks can jump back.</b> When a computer corrects its clock, the same moment can happen twice. To time something on <b>one</b> machine, programs use a second clock that only goes forward.</li>
+      <li><b>Two events can get the same number.</b> Then you need a rule to break the tie, like the name of the machine. Any rule works, if everyone uses the same one.</li>
+      <li><b>Some links are invisible.</b> If you call a friend and say &ldquo;I've paid, now you order&rdquo;, no computer sees that call. The counters can't know about it.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>On one Apple M5, two programs sent each other 200,000 messages, each carrying the time it was sent. Both used the same clock, so I could shift one on paper and count the impossible messages. That clock moves in steps of a millionth of a second, so these times are a bit rough. I ran it twice. The 5 millionths row gave 93% and 91%, and the table shows the middle.</p>
+    <p>The code is a simulation. Its clock errors, 12 and 30 thousandths of a second, are numbers I chose.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://doi.org/10.1145/359545.359563">The 1978 paper</a> that replaced clocks with counters.</li>
+      <li><a href="https://ntp.org/ntpfaq/NTP-s-sw-clocks-quality">How bad computer clocks are</a>, from the people who keep them right.</li>
+      <li><a href="https://docs.cloud.google.com/spanner/docs/true-time-external-consistency">Google's guide</a> to clocks that know how wrong they are.</li>
+      <li><a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/compare-timestamps-with-clockbound.html">Amazon's guide</a> to comparing times safely.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/first.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

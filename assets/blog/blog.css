@@ -564,3 +564,10 @@ body.proj .paper #wiP { min-height: 3.2em; margin: 0; }
 
 /* one payment, two machines */
 #pmCase { flex-wrap: wrap; overflow: visible; } #pmMap { margin: 18px 0 14px; } #pmMap svg { display: block; width: 100%; } #pmMap text { font: 600 14px var(--sans); fill: var(--fg); } #pmMap text.pm-soft { font-weight: 400; fill: var(--muted); }
+
+/* which event came first */
+#evBy, #evA, #evB { flex-wrap: wrap; overflow: visible; } #evMap { margin: 14px 0 12px; } #evMap svg { display: block; width: 100%; } #evMap text { font: 600 14px var(--sans); fill: var(--fg); } #evMap text.ev-num { fill: var(--card); }
+.ev-list { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 8px 0 18px; } .ev-list > div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 9px; min-width: 0; font: 13px/1.35 var(--sans); min-height: 82px; } .ev-list b { display: block; font: 600 14px var(--mono); } .ev-list .ev-odd { border-color: var(--accent); background: var(--accent-soft); }
+.ev-vecs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 4px 0 16px; max-width: 520px; } .ev-vecs p { margin: 0 0 6px; font: 14px var(--sans); } .ev-vecs div div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; } .ev-vecs i { display: block; text-align: center; border-radius: 8px; padding: 8px 2px; font: 13px/1.4 var(--sans); font-style: normal; background: color-mix(in oklab, var(--fg) 7%, var(--card)); } .ev-vecs i b { display: block; font: 600 18px var(--mono); } .ev-vecs i.ev-more { background: color-mix(in oklab, var(--c1) 38%, var(--card)); }
+body.proj .paper #evV { min-height: 3.2em; margin: 0; }
+@media (max-width: 640px) { .ev-list { grid-template-columns: repeat(3, 1fr); } .ev-vecs { gap: 10px; } .ev-vecs p { min-height: 2.8em; } body.proj .paper #evV { min-height: 6.4em; } }
