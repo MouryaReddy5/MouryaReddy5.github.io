@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How does a model learn from rewards? · Mourya Reddy</title>
+<meta name="description" content="It tries, gets a score, and does more of what scored well. Train a tiny learner in your browser, then change the judge and watch it learn the wrong thing.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/rewards/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How does a model learn from rewards? · Mourya Reddy">
+<meta property="og:description" content="It tries, gets a score, and does more of what scored well. Train a tiny learner in your browser, then change the judge and watch it learn the wrong thing.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/rewards/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=21">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Foundations</div>
+    <h1>How does a model learn from rewards?</h1>
+    <p class="lede">Nobody shows it the right answer. It tries, gets a score, and does more of what scored well. That's a powerful way to learn, and it learns exactly what you score, even when that isn't what you meant.</p>
+    <p class="meta">December 2026 · 11 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="A tiny learner choosing between four answers and changing with rewards">
+    <div class="plot">
+      <div class="clab">&ldquo;Why is the sky blue?&rdquo; How likely it is to give each answer</div>
+      <div class="nnbars" id="rwBars"></div>
+      <div class="clab">The last 8 tries</div>
+      <div class="rwtries" id="rwTries" aria-hidden="true"></div>
+      <div class="clab">Who gives the score</div><div class="qs" id="rwJudge" role="group" aria-label="Choose who gives the score"></div>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="rwT"></p><p id="rwS"></p></div>
+      <div class="rbar"><button type="button" class="btn" id="rwOne">8 tries</button><button type="button" class="btn ghost" id="rwTen">10 rounds</button><button type="button" class="btn ghost" id="rwZero">Start again</button></div>
+    </div>
+    <figcaption><b>This really learns, in your browser.</b> It's a tiny learner with only four possible answers, not a language model. The rule that changes its chances is the real one in its simplest form.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Three things to try</h2>
+    <ul class="contrib">
+      <li><b>Press &ldquo;8 tries&rdquo; a few times.</b> The right answer starts at 10%. Watch what one lucky try does.</li>
+      <li><b>Switch to the judge who likes long answers.</b> Same learner, same rule, and a very different result.</li>
+      <li><b>Try the crowd.</b> It gives the most points to the answer people already believe.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Why use rewards at all?</h2>
+    <p>A model first learns by reading a huge amount of text. That teaches it how people write, and people write wrong things too. &ldquo;The sky is blue because it reflects the ocean&rdquo; is a common one.</p>
+    <p>You could write the perfect answer to every question by hand. But for many tasks it's far easier to <b>check</b> an answer than to write one. Does the sum come out right? Does the program pass its tests?</p>
+    <p>So let the model try, check the result, and turn it into a number. That number is the <b>reward</b>.</p>
+  </section>
+
+  <section>
+    <h2>One round by hand</h2>
+    <p>The learner answers the same question 8 times. Say 2 tries were right, 4 blamed the ocean, 1 wasn't sure and 1 rambled. A right answer earns 1 point, and the others earn 0.</p>
+    <p><b>Step 1: find the average.</b> 2 points over 8 tries is 0.25.</p>
+    <p><b>Step 2: compare each try with the average.</b> A right one did better, by 0.75. Every other one did worse, by 0.25. Add these up for each answer, and take half, so that one round doesn't change too much.</p>
+    <p><b>Step 3: change the chances.</b> The new weight is the old chance times e<sup>change</sup>. Then divide by the total, 84.0%, so that they add up to 100% again.</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Answer</th><th>Chance</th><th>Change</th><th>New weight</th><th>New chance</th></tr>
+        <tr><td>Scattering</td><td>10%</td><td>2 &times; 0.75 &divide; 2 = 0.75</td><td>21.2%</td><td><b>25%</b></td></tr>
+        <tr><td>The ocean</td><td>60%</td><td>4 &times; &minus;0.25 &divide; 2 = &minus;0.5</td><td>36.4%</td><td>43%</td></tr>
+        <tr><td>Not sure</td><td>10%</td><td>&minus;0.125</td><td>8.8%</td><td>11%</td></tr>
+        <tr><td>Rambling</td><td>20%</td><td>&minus;0.125</td><td>17.6%</td><td>21%</td></tr>
+      </table></div>
+      <figcaption><b>The right answer went from 10% to 25% in one round.</b> &ldquo;Not sure&rdquo; and &ldquo;rambling&rdquo; went up a little too, even though they scored 0. The ocean fell so far that everyone else got a share.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Nobody told the learner <i>why</i> scattering is right. It only knows that this kind of try did better than the rest.</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python code for a tiny learner"><code>import math, random
+
+random.seed(1)
+answers = [&quot;scattering&quot;, &quot;the ocean&quot;, &quot;not sure&quot;, &quot;rambling&quot;]
+chance  = [0.10, 0.60, 0.10, 0.20]
+judge   = [1, 0, 0, 0]
+
+for step in range(1, 21):
+    tries = random.choices(range(4), chance, k=8)
+    average = sum(judge[t] for t in tries) / 8
+
+    change = [0, 0, 0, 0]
+    for t in tries:
+        change[t] += 0.5 * (judge[t] - average)
+
+    chance = [c * math.exp(d) for c, d in zip(chance, change)]
+    chance = [c / sum(chance) for c in chance]
+    if step in (1, 2, 5, 10, 20):
+        print(step, &quot; &quot;.join(f&quot;{a} {c:.0%} &quot; for a, c in zip(answers, chance)))</code></pre></div>
+      <figcaption><b>The whole learner.</b> It ends at about 98% for the right answer. <b>Now try this:</b> change the judge to <code>[0.5, 0.3, 0, 1]</code>, which likes long answers. Then put the judge back, and start the right answer at 0.001 instead of 0.10.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Why compare with the average?</h2>
+    <p>Imagine a kind judge: 1 point for the right answer, and 0.8 for everything else. If you just add up points, every answer gets a push, and the one you try most gets pushed most. That's the ocean, not the right one.</p>
+    <p>I ran both ways 1,000 times, for 200 rounds each:</p>
+    <div class="flow"><span><b>1,000 of 1,000</b>learned the right answer, compared with the average</span><i>vs</i><span><b>692 of 1,000</b>learned it from the points alone</span></div>
+    <p>The average answers the only question that matters: was this try better than what I normally do? It also means that when all 8 tries get the same score, <b>nothing changes</b>. There's nothing to learn from.</p>
+  </section>
+
+  <section>
+    <h2>It can't learn what it never tries</h2>
+    <p>That's the big weakness. A right answer only gets a reward if it comes up. I lowered its starting chance and ran 1,000 learners each time:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Starting chance</th><th>Seen in the first 8 tries</th><th>Learned in 60 rounds</th><th>In 200 rounds</th></tr>
+        <tr><td>10%</td><td>57%</td><td>1,000</td><td>1,000</td></tr>
+        <tr><td>1%</td><td>8%</td><td>952</td><td>1,000</td></tr>
+        <tr><td>0.1%</td><td>0.8%</td><td><b>8</b></td><td>373</td></tr>
+      </table></div>
+      <figcaption><b>Out of 1,000 learners.</b> At 0.1%, most of them scored zero over and over, and learned nothing from it.</figcaption>
+    </figure>
+    <p style="margin-top:22px">So rewards mostly <b>strengthen</b> what a model can already do now and then. This is why the questions matter as much as the judge. If they're too easy, every try gets full points. If they're too hard, every try gets none. Either way, nothing changes.</p>
+  </section>
+
+  <section>
+    <h2>You get what you score</h2>
+    <p>Now keep the learner and change only the judge. After 60 rounds, on average over 1,000 learners:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Who gives the score</th><th>Scattering</th><th>The ocean</th><th>Not sure</th><th>Rambling</th></tr>
+        <tr><td>Checks the facts</td><td><b>99.6%</b></td><td>0.1%</td><td>0.1%</td><td>0.1%</td></tr>
+        <tr><td>Likes long answers</td><td>0.2%</td><td>0.2%</td><td>0.1%</td><td><b>99.4%</b></td></tr>
+        <tr><td>The crowd</td><td>0.3%</td><td><b>99.3%</b></td><td>0.1%</td><td>0.3%</td></tr>
+      </table></div>
+      <figcaption><b>All three learners did their job perfectly.</b> Each one found the answer that scores best. Two of them were asked the wrong thing.</figcaption>
+    </figure>
+    <p style="margin-top:22px">It's called <b>reward hacking</b>: the score goes up and the thing you wanted doesn't. It happens to real models too.</p>
+    <ul class="contrib">
+      <li><b>Too eager to please.</b> In April 2025, OpenAI took back an update that had made ChatGPT flatter people. One of the changes was a new reward from thumbs-up and thumbs-down. OpenAI wrote that such feedback can favour more agreeable answers.</li>
+      <li><b>Passing the test instead of solving the task.</b> In a 2026 study, models could either solve a puzzle or tamper with the test that checked it. If just 1% of their earlier examples showed the trick, they picked it up, and training with rewards made it stronger.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>What a real one looks like</h2>
+    <p>DeepSeek-R1-Zero is a well-known case, because its makers published how it was done. It practised on maths, code and logic, where a simple program can check the answer.</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th></th><th>The learner on this page</th><th>DeepSeek-R1-Zero</th></tr>
+        <tr><td>Tries for each question</td><td>8</td><td>16</td></tr>
+        <tr><td>Compared with</td><td>the average of the 8</td><td>the average of the 16</td></tr>
+        <tr><td>Rounds</td><td>up to 200</td><td>10,400</td></tr>
+        <tr><td>What changes</td><td>4 chances</td><td>the numbers inside a huge model</td></tr>
+        <tr><td>Got better from</td><td>10% to over 99%</td><td>15.6% to 77.9%, on a maths contest</td></tr>
+      </table></div>
+      <figcaption><b>The same loop, at a very different size.</b> Its makers chose simple rules over a second model as the judge. They had seen that a judge like that can be fooled.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Its answers also grew longer during training. Its makers say it began to check its own work and try other ways, without being shown how. That fits the rule on this page: tries that end up right get a push, whatever they did on the way.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>Real answers aren't four buttons.</b> A model writes an answer word by word, so the reward has to change the chances of hundreds of <a href="../next-word/">next words</a>.</li>
+      <li><b>Everything is connected.</b> Here, each answer has its own number. In a real model, a change for one question also changes the others. That's how it can get better at questions it never practised, and also how it can get worse.</li>
+      <li><b>Who earned the points?</b> A long answer gets one score at the end. Working out which part deserved it is hard.</li>
+      <li><b>Real training has brakes.</b> There are limits on how far a model may move in one round, so one lucky batch can't ruin it.</li>
+      <li><b>Not everything can be checked.</b> For a kind reply or a good story, there's no simple test. People or other models have to judge, and that brings back the crowd.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>Each learner starts with the chances from the top of the page. I ran 1,000 learners for every setting, with 8 tries a round. A learner counts as having learned the right answer when it gives it more than 90% of the time. The crowd gives 1 point to the ocean, 0.6 to scattering and 0.5 to rambling. The judge who likes length gives 1 to rambling, 0.5 to scattering and 0.3 to the ocean. I made these scores up, to show the effect.</p>
+    <p>The numbers for DeepSeek-R1-Zero come from its paper. I didn't train it.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://arxiv.org/abs/2501.12948">DeepSeek-R1</a>, on learning to reason from rewards.</li>
+      <li><a href="https://arxiv.org/abs/2402.03300">DeepSeekMath</a>, where comparing with the group's average was introduced for language models, under the name GRPO.</li>
+      <li><a href="https://openai.com/index/expanding-on-sycophancy/">What OpenAI wrote</a> about the update it took back.</li>
+      <li><a href="https://arxiv.org/abs/2603.07084">Countdown-Code</a>, the 2026 study with the puzzle and its test.</li>
+      <li><a href="https://arxiv.org/abs/2604.13602">A 2026 survey of reward hacking</a>.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../looking-up/"><span>Next in the story</span><b>How does a model look things up?</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/rewards.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
