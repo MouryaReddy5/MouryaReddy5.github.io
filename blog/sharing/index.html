@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How do many cores share one memory? · Mourya Reddy</title>
+<meta name="description" content="Let two cores add up one total, see why the answer is almost always wrong, and find out why four cores can be slower than one.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/sharing/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How do many cores share one memory? · Mourya Reddy">
+<meta property="og:description" content="Let two cores add up one total, see why the answer is almost always wrong, and find out why four cores can be slower than one.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/sharing/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=26">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Computer architecture</div>
+    <h1>How do many cores share one memory?</h1>
+    <p class="lede">6 &times; 7 is seven sixes added up. So let two cores share the work: one adds three sixes, the other adds four. It should be twice as fast. Instead, it's usually wrong. Try it.</p>
+    <p class="meta">December 2026 · 12 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="Two cores adding sixes to one shared total">
+    <div class="plot">
+      <div class="qs" id="csRule" role="group" aria-label="Choose the rule"></div>
+      <div class="cs-stage">
+        <div class="cs-core" id="csA"><b>Core A</b><span></span><em></em></div>
+        <div class="cs-total"><small>shared total</small><b id="csTotal"></b></div>
+        <div class="cs-core" id="csB"><b>Core B</b><span></span><em></em></div>
+      </div>
+      <div class="cs-log" id="csLog" aria-hidden="true"></div>
+      <div class="rtext btext" aria-live="polite"><p class="stop-title" id="csT"></p><p id="csS"></p></div>
+      <div class="rbar"><button type="button" class="btn" id="csGoA">Core A moves</button><button type="button" class="btn" id="csGoB">Core B moves</button><button type="button" class="btn ghost" id="csRand">Random order</button><button type="button" class="btn ghost" id="csZero">Start again</button></div>
+    </div>
+    <figcaption><b>You decide who moves next.</b> Adding a six takes three moves: read the total (R), add 6 (+), write it back (W). Try to get 42. Then try to lose as much as you can.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Why chips have many cores</h2>
+    <p>The last chapters showed how one core got faster: by overlapping, guessing and keeping things close. But each trick costs more and gives less. So chips now have many <b>cores</b>, and each is a complete processor like the one we built. My Mac's chip has 10.</p>
+    <p>They all use the same memory. That's handy, because they can work on the same data without sending it anywhere. It's also where the trouble starts.</p>
+  </section>
+
+  <section>
+    <h2>How a six gets lost</h2>
+    <p>Adding 6 to a total looks like one step, but the chip can't add inside the memory. It has to bring the number in, change it, and send it back. In between, the other core can do the same:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Move</th><th>A's hand</th><th>B's hand</th><th>Total</th></tr>
+        <tr><td>A reads</td><td>0</td><td></td><td>0</td></tr>
+        <tr><td>B reads</td><td>0</td><td>0</td><td>0</td></tr>
+        <tr><td>A adds 6, writes</td><td>6</td><td>0</td><td>6</td></tr>
+        <tr><td>B adds 6, writes</td><td>6</td><td>6</td><td><b>6</b></td></tr>
+      </table></div>
+      <figcaption><b>Two sixes were added, but the total is 6.</b> B never saw what A did, and wrote over it. This is called a <b>race</b>.</figcaption>
+    </figure>
+    <p style="margin-top:22px">For seven sixes, there are 293,930 possible orders of moves. I counted what each one gives:</p>
+    <figure>
+      <div class="plot"><div class="nnbars">
+        <div><span>12</span><div class="nntrack"><i class="over" style="width:.6%"></i></div><b>972</b></div>
+        <div><span>18</span><div class="nntrack"><i class="over" style="width:38.2%"></i></div><b>65,250</b></div>
+        <div><span>24</span><div class="nntrack"><i class="over" style="width:100%"></i></div><b>170,748</b></div>
+        <div><span>30</span><div class="nntrack"><i class="over" style="width:31.4%"></i></div><b>53,586</b></div>
+        <div><span>36</span><div class="nntrack"><i class="over" style="width:2%"></i></div><b>3,339</b></div>
+        <div><span>42, the right answer</span><div class="nntrack"><i style="width:.1%"></i></div><b>35</b></div>
+      </div></div>
+      <figcaption><b>Only 35 orders are right.</b> Those are the ones where no core ever starts while the other is in the middle of a six.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>See it happen for real</h2>
+    <p>This program has two workers, and each counts to a million. One counter is plain, and the other tells the chip that each step must not be interrupted:</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="C code with two threads adding to a plain and a careful counter"><code>#include &lt;pthread.h&gt;
+#include &lt;stdio.h&gt;
+#define TIMES 1000000
+
+volatile long plain = 0;
+_Atomic long careful = 0;
+
+void *work(void *unused) {
+    for (int i = 0; i &lt; TIMES; i++) {
+        plain = plain + 1;
+        careful++;
+    }
+    return 0;
+}
+
+int main(void) {
+    pthread_t a, b;
+    pthread_create(&amp;a, 0, work, 0);
+    pthread_create(&amp;b, 0, work, 0);
+    pthread_join(a, 0);
+    pthread_join(b, 0);
+    printf(&quot;should be %d\n&quot;, 2 * TIMES);
+    printf(&quot;plain:    %ld\n&quot;, plain);
+    printf(&quot;careful:  %ld\n&quot;, careful);
+}</code></pre></div>
+      <figcaption><b>Six runs of the plain counter gave me 1,897,781, then 1,488,732, 1,335,374, 1,607,057, 1,009,468 and 1,040,315.</b> The careful one gave 2,000,000 every time. Save it as <code>count.c</code>, then run <code>clang -O1 count.c &amp;&amp; ./a.out</code>.</figcaption>
+    </figure>
+    <p style="margin-top:22px">This is what makes these bugs so nasty. The answer is different each time, it looks like a normal number, and nothing crashes. A test can pass a thousand times and still be hiding one.</p>
+  </section>
+
+  <section>
+    <h2>Two ways to fix it</h2>
+    <ul class="contrib">
+      <li><b>One unbreakable step.</b> The chip has a special instruction that reads, adds and writes as a single thing. Choose &ldquo;Unbreakable steps&rdquo; in the picture, and every order gives 42.</li>
+      <li><b>A lock.</b> For bigger jobs, a core takes a key, does everything it needs, and gives the key back. Everyone else waits at the door.</li>
+    </ul>
+    <p>Both work by making the cores take turns. And that brings the next surprise.</p>
+  </section>
+
+  <section>
+    <h2>Your copy is out of date</h2>
+    <p>Each core keeps its own copies of what it uses, in its own <a href="../waiting/">cache</a>. So what if core A changes the total, while core B still has the old one?</p>
+    <p>The chips follow a strict rule. Many cores may <b>read</b> the same strip of memory. But to <b>write</b>, a core must first own the strip alone, and all the other copies are thrown away:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>What happens</th><th>A's copy</th><th>B's copy</th></tr>
+        <tr><td>A reads the total</td><td>36, shared</td><td>none</td></tr>
+        <tr><td>B reads it too</td><td>36, shared</td><td>36, shared</td></tr>
+        <tr><td>A adds 6</td><td><b>42, owned</b></td><td>thrown away</td></tr>
+        <tr><td>B reads it again</td><td>42, shared</td><td>42, fetched from A</td></tr>
+      </table></div>
+      <figcaption><b>Nobody ever reads an old copy.</b> But a strip that everyone writes to must travel from core to core, again and again.</figcaption>
+    </figure>
+    <p style="margin-top:22px">I measured that journey: about <b>58 billionths of a second</b> from one core to another. That's around 270 ticks, not much closer than main memory.</p>
+  </section>
+
+  <section>
+    <h2>Four cores, slower than one</h2>
+    <p>So what does sharing cost? I let 1 to 4 cores add to counters, with unbreakable steps, laid out in three ways:</p>
+    <figure>
+      <div class="plot">
+        <div class="qs" id="csLay" role="group" aria-label="Choose where the counters are"></div>
+        <div class="cs-mem" id="csMem" aria-hidden="true"></div>
+        <div class="nnbars" id="csBars"></div>
+        <p class="say" id="csD"></p>
+      </div>
+      <figcaption><b>Additions per second, all cores together.</b> Each outlined box is one strip of memory, and each letter is the counter of one core.</figcaption>
+    </figure>
+    <p style="margin-top:22px">The middle one is a famous trap. Every core has its <b>own</b> counter, and no two ever touch the same number. The program looks perfect. But the counters are neighbours in one strip, and the strip is what travels. It's called <b>false sharing</b>.</p>
+    <p>The cure is to move them apart, and add them up once at the end. With 4 cores, that's <b>23 times faster</b> than one shared counter.</p>
+  </section>
+
+  <section>
+    <h2>What if the chip didn't keep copies in step?</h2>
+    <p>Then core B could go on reading 36 forever, long after A wrote 42. Every program would have to say &ldquo;throw away your copies now&rdquo; at exactly the right moments. Some chips do work like that. They're simpler to build, and much harder to program.</p>
+    <p>There's a bigger lesson here. Sharing is slow because of <b>agreement</b>, not because of adding. The fastest program is the one where the cores have the least to agree about. The same is true for <a href="../many-gpus/">many GPUs</a>, and for computers on different sides of the world.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>Moves don't really take turns.</b> Two cores can act at the same moment. But for one number in memory, the result is always as if they had gone in some order.</li>
+      <li><b>Other cores can see your writes in another order.</b> If you write &ldquo;data&rdquo; and then &ldquo;ready&rdquo;, another core may see &ldquo;ready&rdquo; first. Programs need special instructions to stop that.</li>
+      <li><b>Locks can get stuck.</b> If A holds key 1 and wants key 2, and B holds key 2 and wants key 1, both wait forever.</li>
+      <li><b>The cores aren't all the same.</b> My chip has 4 fast ones and 6 that save power. I used up to 4.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>I counted the orders with a small Python program that follows every possible one. In the picture, &ldquo;Random order&rdquo; picks one of the 293,930, each with the same chance.</p>
+    <p>The timings are from an Apple M5. Each core added 4 million times, and I kept the fastest of 5 tries, then did it all again. The bars are from the second round. With several cores, the two rounds were within about 10% of each other. For the journey between cores, two of them passed one number back and forth a million times.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://doi.org/10.1145/800015.808204">The 1984 paper</a> on a cheap way to keep all the copies in step.</li>
+      <li><a href="https://doi.org/10.1109/TC.1979.1675439">The 1979 paper</a> on what &ldquo;correct&rdquo; even means when many processors run at once. It's two pages long.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/sharing.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
