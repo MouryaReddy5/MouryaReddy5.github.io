@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When can you believe a score? · Mourya Reddy</title>
+<meta name="description" content="Test one small coding helper 11,280 times to see how much of a score is luck, how many runs you need, when a judge misleads you, and what a broken test looks like.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/believe/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="When can you believe a score? · Mourya Reddy">
+<meta property="og:description" content="Test one small coding helper 11,280 times to see how much of a score is luck, how many runs you need, when a judge misleads you, and what a broken test looks like.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/believe/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=51">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Evals</div>
+    <h1>When can you believe a score?</h1>
+    <p class="lede">I tested my coding helper twice, and changed nothing in between. One time in five, the two scores were 10 or more points apart. So how do you find out if a change really helped? This chapter tests one small helper more than 11,000 times, and along the way I nearly fool myself three times.</p>
+    <p class="meta">December 2026 · 24 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="Test two versions of a helper again and again">
+    <div class="plot">
+      <div class="clab">What did I change?</div>
+      <div class="qs" id="bvWhat" role="group" aria-label="Choose the change"></div>
+      <div class="clab bv-gap">How many runs for each score?</div>
+      <div class="qs" id="bvRuns" role="group" aria-label="Choose the number of runs"></div>
+      <div class="bv-rows">
+        <span>Before</span><div class="bv-track" id="bvA"></div><b id="bvAN"></b>
+        <span>After</span><div class="bv-track" id="bvB"></div><b id="bvBN"></b>
+      </div>
+      <div class="rtext btext bv-note" aria-live="polite"><p class="stop-title" id="bvH"></p><p id="bvS"></p></div>
+      <button type="button" class="btn" id="bvGo">Test again</button>
+    </div>
+    <figcaption><b>Would you keep the change?</b> Every score comes from real runs on 47 bugs. The pale dots are your earlier tests.</figcaption>
+  </figure>
+
+  <section>
+    <h2>The same exam, twice</h2>
+    <p>In <a href="../good/">an earlier chapter</a>, we gave models an exam and worked out how much luck is in a score. There, the model always chose its most likely word, so the same exam gave the same score. A helper that does real work usually picks its words with some chance. Ask it twice, and you get two different programs.</p>
+    <p>So here's my helper: the small model from chapter 1, and our 47 bugs. It gets one try for each. I ran that whole test 96 times. The average was 48%, but single runs went from <b>36% to 60%</b>.</p>
+    <p>Now imagine you improve something. You had 40% before, and 53% after. It looks great, and it may be nothing. In real pairs of runs with <b>no change at all</b>, the two scores were:</p>
+    <figure>
+      <div class="plot bv-wide"><table class="bugs num">
+        <tr><th>Apart by</th><th>How often</th></tr>
+        <tr><td>2 points or more</td><td>89%</td></tr>
+        <tr><td>5 points or more</td><td>48%</td></tr>
+        <tr><td>10 points or more</td><td>20%</td></tr>
+      </table></div>
+      <figcaption><b>All pairs of 96 runs of the same helper.</b> The two furthest apart differ by 23 points.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Is that only because my model is tiny? Two days before I wrote this, a company published <a href="https://arxiv.org/abs/2612.45641">the same check for a large helper</a> that answers customers. They compared it with an unchanged copy of itself. With a limit of 2 points, a single test before and after called <b>52 to 73%</b> of these non-changes a gain or a loss. So it does hold for big ones, only less strongly.</p>
+  </section>
+
+  <section>
+    <h2>Two changes</h2>
+    <p>I made two versions of my helper. Only the text around the bug is different:</p>
+    <figure>
+      <div class="plot bv-wide"><table class="bugs num">
+        <tr><th>Version</th><th>What it says</th><th>Bugs fixed</th></tr>
+        <tr><td>Before</td><td>Here is a function with a bug … Here it is again, with the bug fixed:</td><td>47.8%</td></tr>
+        <tr><td>New wording</td><td>This function has a bug … This is the corrected function:</td><td>52.9%</td></tr>
+        <tr><td>Longer advice</td><td>… The bug is easy to miss. Read the name of the function first, then look at every line. …</td><td><b>25.3%</b></td></tr>
+      </table></div>
+      <figcaption><b>The first two rows are 96 runs each, the last one 48.</b> My careful advice cut the score in half.</figcaption>
+    </figure>
+    <p style="margin-top:22px">You don't need any maths for the last row. I compared every run of one with every run of the other, 4,608 pairs. The version with advice never won, and only 3 pairs were level. A big change shows itself at once. The trouble starts with the middle row. The new wording is about 5 points better, but if you test each version once, it <b>looks</b> better only 67% of the time. Guessing gives you 50%.</p>
+  </section>
+
+  <section>
+    <h2>How many runs do you need?</h2>
+    <p>One run of my test jumps by about 6.2 points. That's the usual distance from the average. If you average many runs, the jumps get smaller, and there's a handy rule for how many you need. It finds a real gap 8 times out of 10:</p>
+    <div class="bv-rule"><p>runs for each version &asymp; 16 × (<b>jump</b> ÷ <b>gap</b>)<sup>2</sup></p></div>
+    <p>Now put in the numbers by hand:</p>
+    <figure>
+      <div class="plot bv-wide"><table class="bugs num">
+        <tr><th>The real gap</th><th>By hand</th><th>Runs for each version</th></tr>
+        <tr><td>23 points</td><td>16 × (6.2 ÷ 23)<sup>2</sup></td><td>about 1</td></tr>
+        <tr><td>10 points</td><td>16 × (6.2 ÷ 10)<sup>2</sup></td><td>6</td></tr>
+        <tr><td>5 points</td><td>16 × (6.2 ÷ 5)<sup>2</sup></td><td>25</td></tr>
+        <tr><td>1 point</td><td>16 × (6.2 ÷ 1)<sup>2</sup></td><td><b>615</b></td></tr>
+      </table></div>
+      <figcaption><b>Half the gap, four times the runs.</b> That's why small improvements are so expensive to prove.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Here's the whole experiment, with my real counts for each bug:</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python program: how often does one test mislead you?"><code>import random
+
+# How many of 96 runs fixed each of the 47 bugs, for two versions of one helper
+BEFORE = [82, 60, 24, 83, 81, 57, 11, 60, 45, 77, 43, 30, 9, 9, 77, 6, 69, 65, 42, 10, 33, 38, 54, 4,
+          3, 38, 36, 35, 45, 77, 71, 24, 42, 80, 83, 68, 78, 39, 30, 24, 47, 78, 36, 3, 10, 60, 81]
+AFTER = [88, 71, 43, 85, 68, 69, 22, 63, 69, 78, 19, 34, 22, 5, 80, 36, 78, 69, 21, 24, 45, 45, 59,
+         21, 10, 48, 69, 57, 55, 63, 84, 34, 38, 75, 77, 67, 69, 33, 28, 33, 38, 78, 55, 10, 30, 46,
+         74]
+
+def score(helper, runs):                         # one test: every bug, tried this many times
+    right = sum(random.random() &lt; n / 96 for n in helper for _ in range(runs))
+    return 100 * right / len(helper) / runs
+
+def often(test, times=2000):                     # how often does something happen?
+    return f&quot;{sum(test() for _ in range(times)) / times:.0%}&quot;
+
+def all_of(helper, k):                           # every one of k runs is right
+    return sum((n / 96) ** k for n in helper) / len(helper)
+
+def one_of(helper, k):                           # at least one of k runs is right
+    return sum(1 - (1 - n / 96) ** k for n in helper) / len(helper)
+
+random.seed(0)
+for name, helper in (&quot;before&quot;, BEFORE), (&quot;after&quot;, AFTER):
+    print(f&quot;{name:7} real score {sum(helper) / 96 / len(helper):.1%}, five tests: &quot;
+          + &quot; &quot;.join(f&quot;{score(helper, 1):.0f}&quot; for _ in range(5)))
+
+print(&quot;\nruns  nothing changed, but 5+ points apart  picks the better version&quot;)
+for runs in 1, 3, 10:
+    same = often(lambda: abs(score(BEFORE, runs) - score(BEFORE, runs)) &gt;= 5)
+    pick = often(lambda: score(AFTER, runs) &gt; score(BEFORE, runs))
+    print(f&quot;{runs:4}  {same:&gt;38}  {pick:&gt;24}&quot;)
+
+print(f&quot;\nright at least once in 5: {one_of(BEFORE, 5):.0%}, right all 5 times: {all_of(BEFORE, 5):.0%}&quot;)</code></pre></div>
+      <figcaption><b>Save it as <code>twice.py</code>.</b> It needs only Python. <b>Now try this:</b> put in your own counts. If you have 20 tasks and ran each 10 times, change the 96 to 10.</figcaption>
+    </figure>
+    <p style="margin-top:22px">This is what it prints:</p>
+    <pre class="bv-plain" tabindex="0">before  real score 47.8%, five tests: 40 38 49 53 51
+after   real score 52.9%, five tests: 62 51 57 55 47
+
+runs  nothing changed, but 5+ points apart  picks the better version
+   1                                     55%                       64%
+   3                                     28%                       82%
+  10                                      7%                       95%
+
+right at least once in 5: 83%, right all 5 times: 12%</pre>
+    <p>The rule counts one more thing: <b>stop when you planned to stop</b>. It's tempting to look after every run, and to stop as soon as the result looks clear. I played this through 1,500 times with two copies of the same helper. With one look at the end, a difference that isn't there showed up in 3 to 5% of cases. With a look after every run, up to 20 runs, it was <b>22%</b>.</p>
+  </section>
+
+  <section>
+    <h2>I nearly told you something wrong</h2>
+    <p>Averages hide things, so I looked at each bug. After my first 48 runs of both versions, I saw a pattern. The new wording helped most bugs, but those in functions <b>with a loop</b> got worse, by 7 points. Luck alone would do that only about 1 time in 90. I even had an explanation ready.</p>
+    <p>Then I ran both versions 48 more times:</p>
+    <figure>
+      <div class="plot">
+        <div class="qs" id="bvWhen" role="group" aria-label="Choose the runs"></div>
+        <div class="bv-bars" id="bvBars" role="img" aria-label=""></div>
+        <div class="bv-keys"><span><i class="bv-l"></i>with a loop</span><span><i></i>without a loop</span></div>
+        <div class="rtext btext bv-note2" aria-live="polite"><p class="stop-title" id="bvBH"></p><p id="bvBS"></p></div>
+      </div>
+      <figcaption><b>One column is one bug.</b> Up means that the new wording helped. The order stays the same, so you can see which columns were luck.</figcaption>
+    </figure>
+    <p style="margin-top:22px">The loss was gone. Bugs with a loop may still gain less than the others, but 48 runs can't settle that. What went wrong? I hadn't asked “are loops worse?” before I looked. I looked at 47 bugs, found something that stood out, and <b>then</b> asked. With enough places to look, something always stands out. The 1 in 90 is only true for a question you had before.</p>
+    <p>Look at the ten worst bugs, too. They lost 17 points at first, and only 6 in the fresh runs. If you pick the worst, you also pick the unluckiest.</p>
+    <div class="bv-rule"><p>Use the first runs to <b>find</b> an idea. Use fresh runs to <b>test</b> it.</p></div>
+    <p>The overall gain did come back: 3 points in the first runs, and 7 in the fresh ones. That's why I write “about 5”.</p>
+  </section>
+
+  <section>
+    <h2>Once, or every time?</h2>
+    <p>“It fixes 48% of the bugs” can mean two very different helpers. One always fixes the same half. The other is a coin toss, every time. Mine is mostly the second kind. So it depends on what you need:</p>
+    <figure>
+      <div class="plot">
+        <label class="bv-knob"><span>Tries for each bug</span><input type="range" id="bvK" min="1" max="10" step="1" value="1" aria-label="Number of tries for each bug"><b id="bvKN"></b></label>
+        <div class="bv-two"><span>Right at least once</span><div><i id="bvK1"></i></div><b id="bvK1N"></b><span>Right every time</span><div><i id="bvK2"></i></div><b id="bvK2N"></b></div>
+        <div class="rtext btext bv-say" aria-live="polite"><p id="bvKS"></p></div>
+      </div>
+      <figcaption><b>The same helper, and the same runs.</b> Only the question is different.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Say it fixes a bug with chance <i>p</i>. Then it's right every time in 5 tries with chance p<sup>5</sup>, and right at least once with chance 1 &minus; (1 &minus; p)<sup>5</sup>. For a bug with <i>p</i> = 0.5, that's 3% and 97%. If a test can pick the good try, you care about the first number. If a customer sees every answer, you care about the second.</p>
+  </section>
+
+  <section>
+    <h2>You're testing two things</h2>
+    <p>A helper is a model plus everything around it: the text it sees, the tools, and how often it may try. So I added the simplest thing I know. It runs one test, and if the test fails, it tries again:</p>
+    <figure>
+      <div class="plot bv-wide"><table class="bugs num">
+        <tr><th>Tries allowed</th><th>Before</th><th>With the bad advice</th></tr>
+        <tr><td>1</td><td>48%</td><td>25%</td></tr>
+        <tr><td>2</td><td>66%</td><td>40%</td></tr>
+        <tr><td>4</td><td>77%</td><td>56%</td></tr>
+        <tr><td>8</td><td><b>84%</b></td><td><b>73%</b></td></tr>
+      </table></div>
+      <figcaption><b>The model is the same in all eight fields.</b> With 8 tries allowed, it used 2.6 on average before, and 3.9 with the bad advice.</figcaption>
+    </figure>
+    <p style="margin-top:22px">The bad version with 8 tries beats the good version with one. If I only showed you “73% against 48%”, you'd think that it has the better model. So a score for a helper should always say what was around the model, and what it cost.</p>
+    <p>A group took this apart for <a href="https://arxiv.org/abs/2610.00651">22 public tests of helpers</a>. For whole systems, model and surroundings together, the order in the table was very reliable, above 0.93 on a scale to 1. For the question “which <b>model</b> is better?”, it was between 0.15 and 0.84. And more tasks hardly helped, because the doubt comes from the surroundings.</p>
+  </section>
+
+  <section>
+    <h2>More runs, or more bugs?</h2>
+    <p>There are two kinds of luck. One is in the runs. The other is in <b>which bugs I picked</b>. If you ask how good my helper is at bugs like these, and not only at these 47, both count:</p>
+    <figure>
+      <div class="plot bv-wide"><table class="bugs num">
+        <tr><th>Test</th><th>For these bugs</th><th>For new bugs like these</th></tr>
+        <tr><td>47 bugs, 1 run</td><td>±12</td><td>±15</td></tr>
+        <tr><td>47 bugs, 10 runs</td><td>±4</td><td>±9</td></tr>
+        <tr><td>47 bugs, 1,000 runs</td><td>±0.4</td><td><b>±8</b></td></tr>
+        <tr><td>470 bugs, 1 run</td><td>±4</td><td><b>±5</b></td></tr>
+      </table></div>
+      <figcaption><b>The usual range, in points.</b> 470 tries on new bugs tell you more than 47,000 on the old ones.</figcaption>
+    </figure>
+    <p style="margin-top:22px">So to compare two versions on the same bugs, add runs. To say how good a helper is, add bugs.</p>
+  </section>
+
+  <section>
+    <h2>When the test is broken</h2>
+    <p>I also gave the 47 bugs to a model 16 times larger, Qwen3 with 8 billion numbers. Its score was <b>0 of 47</b>.</p>
+    <p>That's hard to believe, so I read its answers. The first one was perfect. My grader was broken: from this program, the rooms of <a href="../gym/">the last chapter</a> couldn't start Python. Every answer came back empty, so every answer was wrong. The real score is <b>46 of 47</b>. And the last one? My test wanted a space at the end of a text, and the model had tidied it away.</p>
+    <p>It gets worse. In the same situation, the small program from the last chapter did the opposite, and gave <b>everyone a point</b>. The right answer came back empty too, so it matched. I've fixed it, and added one line that every grader should have: if even the right answer fails, stop and shout.</p>
+    <div class="bv-rule"><p>Before you trust a grader, give it one answer that <b>must win</b> and one that <b>must lose</b>.</p></div>
+    <p>46 of 47 has a second message: this test is finished for the big model. If I improved it, the score could hardly go up. In December, a group looked at 127 public tests. Among the ten best models, <a href="https://arxiv.org/abs/2612.12308">only 44% of the tests</a> could still rank them reliably.</p>
+  </section>
+
+  <section>
+    <h2>Let a model be the judge</h2>
+    <p>My bugs have a right answer. For most work, there's none to compare with, so people let a model judge. I tried it where I can check it. The big model read 1,504 programs by the small one, and answered one question: is this function correct?</p>
+    <div class="flow"><span><b>95%</b>of right programs get a yes</span><i>·</i><span><b>12%</b>of wrong programs get a yes too</span></div>
+    <p>Those are the numbers for “before”. The judge gave it 52.5%, and the truth was 48.8%. If you know both mistakes, you can undo them:</p>
+    <div class="flow"><span><b>52.5 &minus; 11.9</b>what it said, minus false yeses</span><i>÷</i><span><b>0.951 &minus; 0.119</b>how well it tells them apart</span><i>=</i><span><b>48.8</b>the truth</span></div>
+    <p>It works perfectly here, because I took both mistakes from the same programs. Now the trap. I used the <b>same correction</b> for the version with the bad advice:</p>
+    <figure>
+      <div class="plot bv-wide"><table class="bugs num">
+        <tr><th>The version with advice</th><th>Score</th></tr>
+        <tr><td>What the judge said</td><td>29.5%</td></tr>
+        <tr><td>After the correction</td><td>21.1%</td></tr>
+        <tr><td>The truth</td><td><b>26.1%</b></td></tr>
+      </table></div>
+      <figcaption><b>The correction made it worse.</b> It was off by 3.4 points before, and by 5 after.</figcaption>
+    </figure>
+    <p style="margin-top:22px">The other version writes different programs, and the judge makes different mistakes on them. In November, <a href="https://arxiv.org/abs/2611.30742">a paper proved how large this error can get</a>. What helps is a small random sample that a person checks, <b>for each version</b>.</p>
+    <p>And read what the judge gets wrong. About a quarter of all false yeses came from just one bug: a function that changes Celsius to Fahrenheit.</p>
+  </section>
+
+  <section>
+    <h2>A checklist you can use</h2>
+    <ul class="contrib">
+      <li><b>Test the grader first.</b> One answer that must win, and one that must lose.</li>
+      <li><b>Test the same version twice.</b> Now you know how far apart two scores are by luck.</li>
+      <li><b>Say before you start</b> how many runs you'll do, and what you're looking for.</li>
+      <li><b>Look at each kind of task</b>, not only at the average. Then check what you find with fresh runs.</li>
+      <li><b>Write down everything around the model:</b> the text, the tools, the tries and the cost.</li>
+      <li><b>Read 20 answers.</b> Both of my broken numbers were easy to see in the answers.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>What nobody knows yet</h2>
+    <ul class="contrib">
+      <li><b>How do you find small losses?</b> In the study from the beginning, a change could break one kind of task, and the total didn't show it. In their simulation, a test on totals noticed it <a href="https://arxiv.org/abs/2612.45641">about 5% of the time</a>, and that's how often it cries wolf anyway.</li>
+      <li><b>Does a safe model stay safe in other surroundings?</b> With other tools and instructions around the same model, <a href="https://arxiv.org/abs/2612.09954">how often it behaved badly changed by up to 46 points</a>.</li>
+      <li><b>Are five judges better than one?</b> Not always. In one test, <a href="https://arxiv.org/abs/2612.11523">the vote of five did worse</a> than a single judge that had been chosen with checked examples.</li>
+      <li><b>How do you test work that takes days?</b> You can't run it 25 times, and there may be only one such task.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>My helper is weak, and right about half the time.</b> That's where luck is largest. A helper that's right 95% of the time jumps less.</li>
+      <li><b>The bugs are tiny.</b> Each is one wrong word or sign in a short function, and I made them all myself. “New bugs like these” means more of that kind.</li>
+      <li><b>Trying again used a good test.</b> It's one that I know fails for the bug. Real helpers often have to write that test first.</li>
+      <li><b>One judge, one question.</b> Another wording would give other mistakes.</li>
+      <li><b>The rule for the runs is a rough one.</b> It takes the jumps as equal for both versions. Mine were 5.2 and 6.7.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>The helper is Qwen2.5 with 0.5 billion numbers, on an Apple M5. It chose its words by chance, at the usual setting. “Before” and “new wording” ran 48 times, and later another 48 with a new seed. The version with advice ran 48 times. That's 240 runs of 47 bugs, or 11,280 programs. Nothing was trained.</p>
+    <p>A program counts as right if it agrees with the original function on all inputs I have for it, between 2 and 39. The picture at the top draws from these runs. For 5 and 20 runs, it takes the average of that many, and never uses a run twice in one test. If nothing changed, both scores come from “before”.</p>
+    <p>The table with the tries, and the judge, use the first 48 runs. The judge saw the first 16 programs for each bug in two versions. It's Qwen3 with 8 billion numbers, mostly stored in 4 bits, and I compared its chances for “Yes” and “No”. The table with new bugs is worked out, not measured: I don't have 470 bugs.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://arxiv.org/abs/2612.45641">Did my change break the helper?</a>, with 28,500 conversations.</li>
+      <li><a href="https://arxiv.org/abs/2610.00651">Why more tasks don't always help</a>, on models and what's around them.</li>
+      <li><a href="https://arxiv.org/abs/2611.19614">Right once, or right every time?</a>, with the maths for both.</li>
+      <li><a href="https://arxiv.org/abs/2612.12308">Tests as measuring tools</a>, and how to save runs.</li>
+      <li><a href="https://arxiv.org/abs/2612.25066">From judge scores to evidence</a>, on correcting and reporting a judge.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/believe.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
