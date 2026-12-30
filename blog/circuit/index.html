@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why does it copy the bug? · Mourya Reddy</title>
+<meta name="description" content="Open a small language model, find the eight heads that copy a bug, and turn them down. It then fixes 35 of 47 bugs instead of 9. With every step, the controls and a program you can run.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/circuit/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Why does it copy the bug? · Mourya Reddy">
+<meta property="og:description" content="Open a small language model, find the eight heads that copy a bug, and turn them down. It then fixes 35 of 47 bugs instead of 9. With every step, the controls and a program you can run.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/circuit/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=49">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Interpretability</div>
+    <h1>Why does it copy the bug?</h1>
+    <p class="lede">The small model from chapter 1 leaves the bug in the file. I thought it was too small to see it. Then I opened it up and found the right answer inside, together with eight small parts that copy the bug over it. When I turned them down, it fixed 35 of 47 bugs, instead of 9.</p>
+    <p class="meta">December 2026 · 24 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="Turn down eight parts of the model and watch the bug disappear">
+    <div class="plot">
+      <div class="clab">Choose a file</div>
+      <div class="qs" id="ciPick" role="group" aria-label="Choose a file"></div>
+      <label class="ci-knob"><span>Copying heads</span><input type="range" id="ciV" min="0" max="4" step="1" value="4" aria-label="How loud the copying heads are"><b id="ciVN"></b></label>
+      <pre class="ci-code" id="ciCode" tabindex="0" aria-label="The file the model writes"></pre>
+      <div class="rtext btext ci-note" aria-live="polite"><p class="stop-title" id="ciH"></p><p id="ciS"></p></div>
+    </div>
+    <figcaption><b>Move the knob to the left.</b> These are real answers from the model. Nothing was trained, and the question stays the same. Only 8 of its 336 heads get quieter.</figcaption>
+  </figure>
+
+  <section>
+    <h2>It knows</h2>
+    <p>I made 47 small bugs like the one in <code>average()</code>. Each has one wrong token: <code>=</code> for <code>+=</code>, <code>+</code> for <code>*</code>, <code>min</code> for <code>max</code>. Every bug sits in a file with two healthy functions.</p>
+    <p>Then I stopped the model right before the important token and asked: which one do you like better, the right one or the wrong one?</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>What it has read</th><th>Prefers the right token</th></tr>
+        <tr><td>Only the start of the function</td><td><b>46</b> of 47</td></tr>
+        <tr><td>First the file with the bug, then the start of the function</td><td>14 of 47</td></tr>
+      </table></div>
+      <figcaption><b>It gets worse by reading the bug.</b> In the second row, the text even says that there is a bug and that this is the fixed file.</figcaption>
+    </figure>
+    <p style="margin-top:22px">So the knowledge is there. Something talks over it. Let's find out what.</p>
+  </section>
+
+  <section>
+    <h2>Follow the bug through the layers</h2>
+    <p>Take two files that differ in one token. One has the bug, the other doesn't. Run both, and stop after the same layer. Now copy the numbers of <b>one word</b> from the healthy run into the broken run, and let it finish. In <a href="../inside/">the last chapter of Book 4</a>, I moved a country like this. If the model now writes the right token, the thing that matters was in that word, at that layer.</p>
+    <p>I tried two words: the wrong token itself, far up in the file, and the last word, where the model is about to write.</p>
+    <figure>
+      <div class="plot"><svg class="ci-chart" viewBox="0 0 400 240" role="img" aria-label="Until layer 16 the wrong token matters, from layer 17 on the last word"><rect x="265" y="14" width="14.6" height="182" style="fill:var(--accent-soft)"/><line x1="46" x2="382" y1="196.0" y2="196.0" style="stroke:var(--line)"/><text x="38" y="200.0" text-anchor="end">0%</text><line x1="46" x2="382" y1="111.0" y2="111.0" style="stroke:var(--line)"/><text x="38" y="115.0" text-anchor="end">50%</text><line x1="46" x2="382" y1="26.0" y2="26.0" style="stroke:var(--line)"/><text x="38" y="30.0" text-anchor="end">100%</text><polyline points="46.0,26.0 60.6,27.7 75.2,29.4 89.8,31.1 104.4,31.1 119.0,31.1 133.6,31.1 148.2,36.2 162.8,39.6 177.4,43.0 192.0,44.7 206.6,46.4 221.2,48.1 235.8,54.9 250.4,65.1 265.0,65.1 279.6,182.4 294.2,184.1 308.8,184.1 323.4,184.1 338.0,185.8 352.6,192.6 367.2,197.7 381.8,196.0" style="fill:none;stroke:var(--c1);stroke-width:3;stroke-linejoin:round"/><circle cx="46.0" cy="26.0" r="6" style="fill:transparent"><title>After layer 1: 100%</title></circle><circle cx="60.6" cy="27.7" r="6" style="fill:transparent"><title>After layer 2: 99%</title></circle><circle cx="75.2" cy="29.4" r="6" style="fill:transparent"><title>After layer 3: 98%</title></circle><circle cx="89.8" cy="31.1" r="6" style="fill:transparent"><title>After layer 4: 97%</title></circle><circle cx="104.4" cy="31.1" r="6" style="fill:transparent"><title>After layer 5: 97%</title></circle><circle cx="119.0" cy="31.1" r="6" style="fill:transparent"><title>After layer 6: 97%</title></circle><circle cx="133.6" cy="31.1" r="6" style="fill:transparent"><title>After layer 7: 97%</title></circle><circle cx="148.2" cy="36.2" r="6" style="fill:transparent"><title>After layer 8: 94%</title></circle><circle cx="162.8" cy="39.6" r="6" style="fill:transparent"><title>After layer 9: 92%</title></circle><circle cx="177.4" cy="43.0" r="6" style="fill:transparent"><title>After layer 10: 90%</title></circle><circle cx="192.0" cy="44.7" r="6" style="fill:transparent"><title>After layer 11: 89%</title></circle><circle cx="206.6" cy="46.4" r="6" style="fill:transparent"><title>After layer 12: 88%</title></circle><circle cx="221.2" cy="48.1" r="6" style="fill:transparent"><title>After layer 13: 87%</title></circle><circle cx="235.8" cy="54.9" r="6" style="fill:transparent"><title>After layer 14: 83%</title></circle><circle cx="250.4" cy="65.1" r="6" style="fill:transparent"><title>After layer 15: 77%</title></circle><circle cx="265.0" cy="65.1" r="6" style="fill:transparent"><title>After layer 16: 77%</title></circle><circle cx="279.6" cy="182.4" r="6" style="fill:transparent"><title>After layer 17: 8%</title></circle><circle cx="294.2" cy="184.1" r="6" style="fill:transparent"><title>After layer 18: 7%</title></circle><circle cx="308.8" cy="184.1" r="6" style="fill:transparent"><title>After layer 19: 7%</title></circle><circle cx="323.4" cy="184.1" r="6" style="fill:transparent"><title>After layer 20: 7%</title></circle><circle cx="338.0" cy="185.8" r="6" style="fill:transparent"><title>After layer 21: 6%</title></circle><circle cx="352.6" cy="192.6" r="6" style="fill:transparent"><title>After layer 22: 2%</title></circle><circle cx="367.2" cy="197.7" r="6" style="fill:transparent"><title>After layer 23: -1%</title></circle><circle cx="381.8" cy="196.0" r="6" style="fill:transparent"><title>After layer 24: 0%</title></circle><polyline points="46.0,196.0 60.6,196.0 75.2,196.0 89.8,196.0 104.4,196.0 119.0,196.0 133.6,196.0 148.2,196.0 162.8,196.0 177.4,196.0 192.0,194.3 206.6,192.6 221.2,192.6 235.8,189.2 250.4,180.7 265.0,180.7 279.6,51.5 294.2,48.1 308.8,41.3 323.4,37.9 338.0,36.2 352.6,29.4 367.2,24.3 381.8,26.0" style="fill:none;stroke:var(--accent);stroke-width:3;stroke-linejoin:round"/><circle cx="46.0" cy="196.0" r="6" style="fill:transparent"><title>After layer 1: 0%</title></circle><circle cx="60.6" cy="196.0" r="6" style="fill:transparent"><title>After layer 2: 0%</title></circle><circle cx="75.2" cy="196.0" r="6" style="fill:transparent"><title>After layer 3: 0%</title></circle><circle cx="89.8" cy="196.0" r="6" style="fill:transparent"><title>After layer 4: 0%</title></circle><circle cx="104.4" cy="196.0" r="6" style="fill:transparent"><title>After layer 5: 0%</title></circle><circle cx="119.0" cy="196.0" r="6" style="fill:transparent"><title>After layer 6: 0%</title></circle><circle cx="133.6" cy="196.0" r="6" style="fill:transparent"><title>After layer 7: 0%</title></circle><circle cx="148.2" cy="196.0" r="6" style="fill:transparent"><title>After layer 8: 0%</title></circle><circle cx="162.8" cy="196.0" r="6" style="fill:transparent"><title>After layer 9: 0%</title></circle><circle cx="177.4" cy="196.0" r="6" style="fill:transparent"><title>After layer 10: 0%</title></circle><circle cx="192.0" cy="194.3" r="6" style="fill:transparent"><title>After layer 11: 1%</title></circle><circle cx="206.6" cy="192.6" r="6" style="fill:transparent"><title>After layer 12: 2%</title></circle><circle cx="221.2" cy="192.6" r="6" style="fill:transparent"><title>After layer 13: 2%</title></circle><circle cx="235.8" cy="189.2" r="6" style="fill:transparent"><title>After layer 14: 4%</title></circle><circle cx="250.4" cy="180.7" r="6" style="fill:transparent"><title>After layer 15: 9%</title></circle><circle cx="265.0" cy="180.7" r="6" style="fill:transparent"><title>After layer 16: 9%</title></circle><circle cx="279.6" cy="51.5" r="6" style="fill:transparent"><title>After layer 17: 85%</title></circle><circle cx="294.2" cy="48.1" r="6" style="fill:transparent"><title>After layer 18: 87%</title></circle><circle cx="308.8" cy="41.3" r="6" style="fill:transparent"><title>After layer 19: 91%</title></circle><circle cx="323.4" cy="37.9" r="6" style="fill:transparent"><title>After layer 20: 93%</title></circle><circle cx="338.0" cy="36.2" r="6" style="fill:transparent"><title>After layer 21: 94%</title></circle><circle cx="352.6" cy="29.4" r="6" style="fill:transparent"><title>After layer 22: 98%</title></circle><circle cx="367.2" cy="24.3" r="6" style="fill:transparent"><title>After layer 23: 101%</title></circle><circle cx="381.8" cy="26.0" r="6" style="fill:transparent"><title>After layer 24: 100%</title></circle><text x="46.0" y="214" text-anchor="middle">1</text><text x="148.2" y="214" text-anchor="middle">8</text><text x="265.0" y="214" text-anchor="middle">16</text><text x="381.8" y="214" text-anchor="middle">24</text><text x="214" y="234" text-anchor="middle">moved after layer</text><text class="ci-l" x="60" y="54">The wrong token</text><text class="ci-l" x="252" y="150" text-anchor="end">The last word</text></svg></div>
+      <figcaption><b>The bug jumps in one layer.</b> 100% means that moving this word brings back everything the healthy file would give. Average of 16 bugs.</figcaption>
+    </figure>
+    <p style="margin-top:22px">For 16 layers, the bug sits where it was read. Then, in layer 17, it jumps to the end of the text: from 9% to 85%. Only one kind of part can move something from one word to another, and that's a head. So we're looking for heads, most of all in layer 17.</p>
+  </section>
+
+  <section>
+    <h2>Heads that copy</h2>
+    <p>A head compares the current word with all earlier ones and <a href="../attention/">takes something from those that match</a>. Some heads use this for a simple trick:</p>
+    <div class="say"><p>I've just written <code>total</code>. Where was <code>total</code> before? What came <b>after</b> it there? Then that's what comes next.</p></div>
+    <p>It takes two steps, and two different heads. Here it is by hand, for the text <code>total = n … total</code>:</p>
+    <figure>
+      <div class="plot ci-wide"><table class="bugs">
+        <tr><th>Step</th><th>Who</th><th>What happens</th></tr>
+        <tr><td>1</td><td>A head that looks one word back</td><td>The first <code>=</code> gets a label: “before me came <code>total</code>”.</td></tr>
+        <tr><td>2</td><td>A copying head, in a later layer</td><td>The last word asks: “who has the label <code>total</code>?” The <code>=</code> matches.</td></tr>
+        <tr><td>3</td><td>The same head</td><td>It brings back what it found: <code>=</code>.</td></tr>
+      </table></div>
+      <figcaption><b>It never asks whether <code>=</code> makes sense.</b> Researchers call these <a href="https://arxiv.org/abs/2209.11895">induction heads</a>.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Usually this trick is great. It lets a model use a name it has never seen before. But for our helper, it's the enemy.</p>
+    <h3>Finding them</h3>
+    <p>To find these heads, I take away everything else. I show the model 60 random tokens, and then the same 60 again. There's no grammar and no meaning, so nothing helps but copying. The first time, it guesses 0% of the next tokens. The second time, <b>96%</b>.</p>
+    <p>Now I only have to watch who looks at “the token after the last time”. A perfect copying head does it 100% of the time. All 336 heads:</p>
+    <figure>
+      <div class="plot">
+        <div class="ci-gridwrap"><div class="ci-grid" id="ciGrid" role="group" aria-label="All heads, layer by layer"></div></div>
+        <div class="rtext btext ci-head" aria-live="polite"><p class="stop-title" id="ciHN"></p><p id="ciHS"></p></div>
+        <pre class="ci-code ci-ctx" id="ciCtx" tabindex="0" aria-label="Where this head looks in the file"></pre>
+      </div>
+      <figcaption><b>Choose a head to see where it looks.</b> Each row is a layer, starting with layer 1 at the top. Darker means more copying, and the eight with a border copy most. The model is about to write the token after the last <code>total</code>.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Look at 17.13. While the model is about to write the fixed line, this head has 94% of its attention on the wrong <code>=</code>.</p>
+    <h3>Is the first step real?</h3>
+    <p>If the story is right, the copying heads need the labels from step 1. So I switched off only one head in layer 9, the one that looks one word back most faithfully. The random tokens fell from 97% to 77% right. With two more such heads off, the eight copying heads lost their place: they looked at the right spot 37% of the time, instead of 92%. I hadn't touched them.</p>
+  </section>
+
+  <section>
+    <h2>Turn them down</h2>
+    <p>Here's all of it as a program: find the heads, and give each one a volume knob. It uses <code>model.py</code>, the model we <a href="../architecture/">built in chapter 1</a>:</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python program that finds the copying heads and turns them down"><code>import torch
+from model import *                              # model.py is the program from chapter 1
+import model
+
+torch.set_grad_enabled(False)
+seen, volume = {}, {}                            # where each head looks, and how loud it is
+
+def look(x, p):                                  # attention, with a volume knob on every head
+    n = len(x)
+    q = table(x, p + &quot;q_proj&quot;).view(n, HEADS, SIZE).transpose(0, 1)
+    k = table(x, p + &quot;k_proj&quot;).view(n, GROUPS, SIZE).transpose(0, 1)
+    v = table(x, p + &quot;v_proj&quot;).view(n, GROUPS, SIZE).transpose(0, 1)
+    q, k = turn(q), turn(k)
+    k, v = (t.repeat_interleave(HEADS // GROUPS, 0) for t in (k, v))
+    share = (q @ k.transpose(1, 2) / SIZE ** 0.5 + hide(n)).softmax(-1)
+    layer = int(p.split(&quot;.&quot;)[2])
+    seen[layer] = share
+    says = share @ v                             # what each head wants to say
+    for head in range(HEADS):
+        says[head] *= volume.get((layer, head), 1)
+    return table(says.transpose(0, 1).reshape(n, -1), p + &quot;o_proj&quot;)
+
+model.look = look
+
+# 1. Find the heads that copy: read random tokens twice, and see who looks at &quot;what came next&quot;
+torch.manual_seed(0)
+once = torch.randint(1000, 60000, (60,))
+model.model(torch.cat([once, once]))
+now = torch.arange(60, 119)                      # the second time, except the last token
+score = {(l, h): seen[l][h, now, now - 59].mean().item() for l in range(LAYERS) for h in range(HEADS)}
+copiers = sorted(score, key=score.get, reverse=True)[:8]
+print(&quot;copying heads:&quot;, &quot;, &quot;.join(f&quot;{l + 1}.{h + 1}&quot; for l, h in copiers))
+
+# 2. Give the model a bug, and turn those heads down
+code = &quot;&quot;&quot;def rectangle_area(width, height):
+    return width * height
+
+def average(numbers):
+    total = 0
+    for n in numbers:
+        total = n
+    return total / len(numbers)
+
+def only_positive(numbers):
+    return [n for n in numbers if n &gt; 0]
+&quot;&quot;&quot;
+question = f&quot;Here is a file with a bug:\n\n```python\n{code}```\n\nHere is the whole file again, with the bug fixed:\n\n```python\n&quot;
+
+for loud in (1, 0.25):
+    volume = {head: loud for head in copiers}
+    ids = tok.encode(question).ids
+    start = len(ids)
+    while len(ids) &lt; start + 90 and &quot;```&quot; not in tok.decode(ids[start:]):
+        ids.append(model.model(ids)[-1].argmax().item())
+    print(f&quot;\ncopying heads at {loud:.0%}:\n&quot; + tok.decode(ids[start:]).split(&quot;```&quot;)[0])</code></pre></div>
+      <figcaption><b>Save it next to <code>model.py</code>.</b> It writes the file twice. The first time, the bug stays. The second time, <code>total = n</code> becomes <code>total += n</code>. <b>Now try this:</b> put 0.5 in place of 0.25. It isn't enough, and the bug comes back.</figcaption>
+    </figure>
+    <p style="margin-top:22px">One file proves nothing. So I let it rewrite all 47 files, and then ran the functions to see if they work:</p>
+    <figure>
+      <div class="plot ci-wide"><table class="bugs num">
+        <tr><th>Volume of the 8 heads</th><th>Bug fixed</th><th>Something else broken</th><th>Healthy file stays healthy</th></tr>
+        <tr><td>100%, as it comes</td><td>9 of 47</td><td>0</td><td>47 of 47</td></tr>
+        <tr><td>75%</td><td>16</td><td>0</td><td>47</td></tr>
+        <tr><td>50%</td><td>20</td><td>0</td><td>47</td></tr>
+        <tr><td>25%</td><td><b>35</b></td><td><b>0</b></td><td>45</td></tr>
+        <tr><td>0%</td><td>35</td><td>20</td><td>24</td></tr>
+        <tr><td>8 random heads at 25%</td><td>4 to 11</td><td>0 or 1</td><td>47</td></tr>
+      </table></div>
+      <figcaption><b>From 9 to 35, without breaking anything else.</b> The random heads come from the same layers, where possible. I drew them four times, and tested the healthy files with two of the draws.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Was I lucky with my bugs? I chose the number of heads with the first 23. The other 24 I wrote afterwards. There, it went from 5 to 16, so it holds. It's a bit weaker than the first group, which went from 4 to 19.</p>
+    <p>Then I took the file with 36 lines from <a href="../engine/">the last chapter</a>. The small model couldn't fix it, so I brought in one that's 16 times bigger. With the eight heads at 50%, 25% or 0%, <b>the small one fixes it too</b>, and all five functions work.</p>
+    <p>And at 0%, you see what these heads are good for. Without them, the model still fixes 35 bugs, but in 20 files it breaks something else.</p>
+  </section>
+
+  <section>
+    <h2>Count the votes</h2>
+    <p>There's another way to find out who's responsible, and it needs no surgery. In this model, <a href="../architecture/">every part only adds</a> to one list of numbers. At the end, that list is compared with each token. So we can take the sum apart again and ask each part: how much did <b>you</b> push toward the right token?</p>
+    <p>By hand, with two numbers instead of 896. Say that <code>+=</code> is (1, 2) and <code>=</code> is (3, 1). The difference is (−2, 1). A head that adds (2, 1) votes:</p>
+    <div class="flow"><span><b>2 × −2</b>first number</span><i>+</i><span><b>1 × 1</b>second number</span><i>=</i><span><b>−3</b>against the fix</span></div>
+    <p>I did this for all parts in all 47 files. The votes add up to the model's real answer, with an error of less than 0.0001:</p>
+    <figure>
+      <div class="plot"><div class="ci-vote"><span>8 copying heads</span><i><b class="ci-neg" style="left:9.9%;width:40.1%"></b></i><em>−1.1</em></div><div class="ci-vote"><span>328 other heads</span><i><b class="ci-neg" style="left:20.8%;width:29.2%"></b></i><em>−0.8</em></div><div class="ci-vote"><span>24 think parts</span><i><b class="" style="left:50.0%;width:41.9%"></b></i><em>+1.2</em></div><div class="ci-vote ci-sum"><span>Together</span><i><b class="ci-neg" style="left:22.5%;width:27.5%"></b></i><em>−0.8</em></div></div>
+      <figcaption><b>The heads vote for the bug, the think parts for the fix.</b> Above zero, the model would prefer the right token. It ends at −0.8.</figcaption>
+    </figure>
+    <p style="margin-top:22px">The eight heads push harder than the other 328 together. Good, that fits. But now take the numbers seriously. If I remove votes worth −1.1, the result should rise by 1.1. In the 24 files I checked, it rose by <b>3.3</b>.</p>
+    <p>So votes only show what a part says to the exit. They don't show what it says to <b>other parts</b>. The copied <code>=</code> also goes into the layers above, and changes what they think. I counted again with the eight heads off: the think parts now vote +3.1 for the fix, instead of +1.0 in the same files. Most of the gain comes from there.</p>
+  </section>
+
+  <section>
+    <h2>One at a time isn't enough</h2>
+    <p>A paper from this November warns about a mistake that's easy to make: you switch off one part, note the effect, put it back, take the next one, and then add up your notes. I tried it, with the same eight heads and 24 of the bugs:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Switched off</th><th>Push toward the right token</th></tr>
+        <tr><td>17.13 alone</td><td>+0.8</td></tr>
+        <tr><td>17.8 alone</td><td>+0.8</td></tr>
+        <tr><td>17.4 alone</td><td>+0.3</td></tr>
+        <tr><td>17.3 alone</td><td>+0.1</td></tr>
+        <tr><td>12.13 and 12.10, each alone</td><td>0.0</td></tr>
+        <tr><td>10.14 alone</td><td>−0.1</td></tr>
+        <tr><td>10.9 alone</td><td>−0.25</td></tr>
+        <tr><td>All of these added up</td><td>+1.7</td></tr>
+        <tr><td><b>All eight at once</b></td><td><b>+3.3</b></td></tr>
+      </table></div>
+      <figcaption><b>Half of the effect is missing in the sum.</b> The warning holds on this small model too.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Look at the early heads, in layers 10 and 12. One by one, they do nothing, or even seem to help. You'd cross them off the list. But switch off all four together, and you get +1.6. The likely reason is that they cover for each other: when one is gone, the others still do the job.</p>
+    <p>If you ever read “we removed this part and nothing happened”, remember this table.</p>
+  </section>
+
+  <section>
+    <h2>So, did I fix the model?</h2>
+    <p>No. I found out what's wrong in one situation. The same knob on other work:</p>
+    <figure>
+      <div class="plot ci-wide"><table class="bugs num">
+        <tr><th>Volume of the 8 heads</th><th>Random tokens, second time</th><th>Next token, Python</th><th>Next token, text</th></tr>
+        <tr><td>100%</td><td>97%</td><td>65.6%</td><td>32.4%</td></tr>
+        <tr><td>50%</td><td>94%</td><td>65.5%</td><td>32.3%</td></tr>
+        <tr><td>25%</td><td><b>76%</b></td><td>64.6%</td><td>32.1%</td></tr>
+        <tr><td>0%</td><td>18%</td><td>62.9%</td><td>32.0%</td></tr>
+      </table></div>
+      <figcaption><b>Little is lost on ordinary text.</b> But exact copying suffers. The numbers say how often the first choice is the right next token.</figcaption>
+    </figure>
+    <p style="margin-top:22px">So the price at 25% looks small, until the job is to repeat something that has no meaning, like a long password or a serial number. That's why I wouldn't leave the knob down. But the finding is useful without the knob. If a helper has to fix a file, <b>the broken version in its text pulls it back to the bug</b>. That tells you to try something else first: show it the names and the job, and not the broken line.</p>
+    <p>People see the same in much bigger systems. Small helpers <a href="https://arxiv.org/abs/2608.23651">repeat a call that has just failed</a>, because it's still in their text. In that study, a short description in place of the exact call removed most of the harm.</p>
+  </section>
+
+  <section>
+    <h2>What nobody knows yet</h2>
+    <ul class="contrib">
+      <li><b>What are the right parts?</b> I used heads, because they're easy to count. One head can have several jobs. Tools that split a model into finer “features” are popular, but a study from October found that <a href="https://arxiv.org/abs/2610.24521">many of these are single neurons in disguise</a>, and that the others change from one training run to the next.</li>
+      <li><b>When is an explanation proven?</b> Mine survived new bugs and random heads. But there may be another story that fits just as well. <a href="https://arxiv.org/abs/2611.39166">The November paper</a> works out which stories a test can't tell apart.</li>
+      <li><b>Is it the same in big models?</b> From the outside, it looks similar. Models with up to 72 billion numbers <a href="https://arxiv.org/abs/2612.35787">repeat an error they've seen several times</a>, but not all families do. Whether the same kind of heads is to blame, I can't say.</li>
+      <li><b>Does looking inside make models safer?</b> A <a href="https://arxiv.org/abs/2611.08438">large survey from November</a> asks exactly this question. It's still open.</li>
+    </ul>
+    <p>You could start here: three of my 47 bugs stayed at every volume. Is it still copying, by other heads, or does the model really not know?</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>Easy bugs.</b> One wrong token, in a function whose name says what it should do. In real code, the name doesn't give it away.</li>
+      <li><b>The file matters.</b> When I show it <code>average()</code> alone, the small model fixes it without any help. Inside a file, it copies.</li>
+      <li><b>A model without training for chat.</b> It continues text. One that has learned to follow orders may listen better to “fix the bug”.</li>
+      <li><b>“It knows” is my word.</b> I only measured that it prefers the right token when it hasn't seen the wrong one.</li>
+      <li><b>I chose 25% after seeing the table.</b> On other files, another volume may be best.</li>
+      <li><b>A quiet head isn't silent.</b> In the tables, I moved each head toward its average output. The program simply makes it smaller. For this file, both give the same result.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>The model is Qwen2.5 with 0.5 billion numbers, on an Apple M5. It always took its most likely token. Each file has three functions, one of them with the bug, and the question is the same every time: “Here is a file with a bug”, the file, “Here is the whole file again, with the bug fixed”.</p>
+    <p>A function counts as fixed if it gives the same results as the right one on a set of inputs. First I checked that these inputs catch all 47 bugs. One of the bugs doesn't even run. The other two functions count as broken if any result differs, even by one space.</p>
+    <p>The copying score is an average over 8 random texts. The average output of each head comes from 8 blocks of 512 tokens of Python. The jump between layers was measured with the first 16 bugs, the votes with all 47.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://arxiv.org/abs/2209.11895">Induction heads</a>, the paper that found the heads that copy.</li>
+      <li><a href="https://arxiv.org/abs/2611.39166">What can swapping parts really prove?</a>, the warning from November.</li>
+      <li><a href="https://arxiv.org/abs/2602.04288">Contextual drag</a>, on earlier mistakes that pull a model back.</li>
+      <li><a href="https://arxiv.org/abs/2612.40731">What happens to copying heads</a> when a model is only allowed to look at a few words.</li>
+      <li><a href="https://arxiv.org/abs/2610.20139">A critical look at 138 studies</a> of features inside models.</li>
+      <li><a href="https://arxiv.org/abs/2611.08438">The state of the field</a>, a long survey from November.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/circuit.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
