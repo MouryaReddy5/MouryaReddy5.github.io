@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="../../assets/site.css">
 <link rel="stylesheet" href="../../assets/paper.css?v=18">
-<link rel="stylesheet" href="../../assets/blog/blog.css?v=52">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=53">
 <script src="../../assets/theme.js?v=2"></script>
 </head>
 <body class="proj post">
@@ -226,21 +226,21 @@ right at least once in 5: 83%, right all 5 times: 12%</pre>
   <section>
     <h2>Let a model be the judge</h2>
     <p>My bugs have a right answer. For most work, there's none to compare with, so people let a model judge. I tried it where I can check it. The big model read 1,504 programs by the small one, and answered one question: is this function correct?</p>
-    <div class="flow"><span><b>95%</b>of right programs get a yes</span><i>·</i><span><b>12%</b>of wrong programs get a yes too</span></div>
-    <p>Those are the numbers for “before”. The judge gave it 52.5%, and the truth was 48.8%. If you know both mistakes, you can undo them:</p>
-    <div class="flow"><span><b>52.5 &minus; 11.9</b>what it said, minus false yeses</span><i>÷</i><span><b>0.951 &minus; 0.119</b>how well it tells them apart</span><i>=</i><span><b>48.8</b>the truth</span></div>
+    <div class="flow"><span><b>92%</b>of right programs get a yes</span><i>·</i><span><b>10%</b>of wrong programs get a yes too</span></div>
+    <p>Those are the numbers for “before”. The judge gave it 50.1%, and the truth was 48.8%. If you know both mistakes, you can undo them:</p>
+    <div class="flow"><span><b>50.13 &minus; 9.87</b>what it said, minus false yeses</span><i>÷</i><span><b>0.924 &minus; 0.099</b>how well it tells them apart</span><i>=</i><span><b>48.8</b>the truth</span></div>
     <p>It works perfectly here, because I took both mistakes from the same programs. Now the trap. I used the <b>same correction</b> for the version with the bad advice:</p>
     <figure>
       <div class="plot bv-wide"><table class="bugs num">
         <tr><th>The version with advice</th><th>Score</th></tr>
-        <tr><td>What the judge said</td><td>29.5%</td></tr>
-        <tr><td>After the correction</td><td>21.1%</td></tr>
+        <tr><td>What the judge said</td><td>28.2%</td></tr>
+        <tr><td>After the correction</td><td>22.2%</td></tr>
         <tr><td>The truth</td><td><b>26.1%</b></td></tr>
       </table></div>
-      <figcaption><b>The correction made it worse.</b> It was off by 3.4 points before, and by 5 after.</figcaption>
+      <figcaption><b>The correction made it worse.</b> It was off by 2.1 points before, and by 3.9 after.</figcaption>
     </figure>
     <p style="margin-top:22px">The other version writes different programs, and the judge makes different mistakes on them. In November, <a href="https://arxiv.org/abs/2611.30742">a paper proved how large this error can get</a>. What helps is a small random sample that a person checks, <b>for each version</b>.</p>
-    <p>And read what the judge gets wrong. About a quarter of all false yeses came from just one bug: a function that changes Celsius to Fahrenheit.</p>
+    <p>And read what the judge gets wrong. About a fifth of all false yeses came from just one bug: a function that changes Celsius to Fahrenheit.</p>
   </section>
 
   <section>
@@ -281,6 +281,7 @@ right at least once in 5: 83%, right all 5 times: 12%</pre>
     <p>The helper is Qwen2.5 with 0.5 billion numbers, on an Apple M5. It chose its words by chance, at the usual setting. “Before” and “new wording” ran 48 times, and later another 48 with a new seed. The version with advice ran 48 times. That's 240 runs of 47 bugs, or 11,280 programs. Nothing was trained.</p>
     <p>A program counts as right if it agrees with the original function on all inputs I have for it, between 2 and 39. The picture at the top draws from these runs. For 5 and 20 runs, it takes the average of that many, and never uses a run twice in one test. If nothing changed, both scores come from “before”.</p>
     <p>The table with the tries, and the judge, use the first 48 runs. The judge saw the first 16 programs for each bug in two versions. It's Qwen3 with 8 billion numbers, mostly stored in 4 bits, and I compared its chances for “Yes” and “No”. The table with new bugs is worked out, not measured: I don't have 470 bugs.</p>
+    <p><b>Corrected on 30 December 2026.</b> In my first version, I sent one of the big model's special marks as plain text. I repeated its part with the right mark. It still solves 46 of 47. The judge got a little better, with 92% and 10% instead of 95% and 12%, and what follows from it is the same. The runs of the small model aren't affected.</p>
   </section>
 
   <section>

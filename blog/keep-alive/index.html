@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can a helper keep code alive? · Mourya Reddy</title>
+<meta name="description" content="One small program, ten requests, one after another. What breaks, how to notice it, and what is really measured about the future of coding agents.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/keep-alive/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Can a helper keep code alive? · Mourya Reddy">
+<meta property="og:description" content="One small program, ten requests, one after another. What breaks, how to notice it, and what is really measured about the future of coding agents.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/keep-alive/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=53">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Coding agents</div>
+    <h1>Can a helper keep code alive?</h1>
+    <p class="lede">Writing a program is one day. Changing it is all the days after. I let a model write one small function, and then asked for nine changes, one after another. In the end, only 26% of the rules still worked. Then I gave it three examples for every old request, and it was 66%. This chapter shows what breaks, how to notice, and what we really know about the future of coding agents.</p>
+    <p class="meta">December 2026 · 24 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="Replay of one program growing through ten requests, in four ways">
+    <div class="plot">
+      <div class="clab">Choose a way of working</div>
+      <div class="qs" id="kcPick" role="group" aria-label="Choose a way of working"></div>
+      <div class="kc-bar"><button type="button" class="btn" id="kcPlay">Play</button><input type="range" id="kcAt" min="0" max="9" value="0" step="1" aria-label="Request"><span id="kcN"></span></div>
+      <p class="kc-req" id="kcQ"></p>
+      <div class="kc-rules" id="kcRules"></div>
+      <p class="stop-title kc-head" id="kcH" aria-live="polite"></p>
+      <pre class="kc-code" id="kcCode" tabindex="0" aria-label="The program after this request"></pre>
+    </div>
+    <figcaption><b>One shop, one model, four ways.</b> Each box is one rule, checked with orders the model never saw. This is one of my 16 shops, and one where the difference is easy to see. The average comes below.</figcaption>
+  </figure>
+
+  <section>
+    <h2>The job after the job</h2>
+    <p>In <a href="../long-job/">the last chapter</a>, an agent repaired a finished project. But most software is never finished. Somebody wants a discount. Then shipping. Then no discount for books. Every change is easy, and every change can break something that worked yesterday.</p>
+    <p>So I made 16 small shops. Each has its own prices, names and order of requests, but the work is the same: write <code>total(cart)</code>, and then change it nine times. After each change, a program checks <b>every rule so far</b>, not only the new one.</p>
+    <p>The model is Qwen3 with 8 billion numbers. It always sees the current program and the new request. What else it gets is the experiment:</p>
+    <ul class="contrib">
+      <li><b>Just ask.</b> Nothing else.</li>
+      <li><b>Keep the tests.</b> For every request, three examples with the right price are kept. If some fail, the model sees up to four of them, and may try again twice.</li>
+      <li><b>Keep the notes.</b> The model sees the list of all requests so far, but no tests.</li>
+      <li><b>Keep both.</b></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>What should happen</h2>
+    <p>Say an old rule survives one change with chance <i>q</i>. A rule that is five changes old has survived with chance q<sup>5</sup>. After <i>n</i> requests, the rules have different ages: 0, 1, 2, and so on. So the share that still works is the average of 1, q, q<sup>2</sup>, up to q<sup>n&minus;1</sup>.</p>
+    <p>And the chance that <b>everything</b> works? Every old rule must survive every change. With 10 requests, that's 0 + 1 + 2 + … + 9 = 45 survivals in a row, so q<sup>45</sup>:</p>
+    <figure>
+      <div class="plot">
+        <label class="kc-knob"><span>A rule survives one change</span><input type="range" id="kcP" min="70" max="100" step="1" value="95" aria-label="Chance that an old rule survives one change, in percent"><b id="kcPN"></b></label>
+        <label class="kc-knob"><span>Number of requests</span><input type="range" id="kcM" min="1" max="60" step="1" value="10" aria-label="Number of requests"><b id="kcMN"></b></label>
+        <div class="kc-two"><span>Rules that still work</span><div><i id="kcA"></i></div><b id="kcAN"></b><span>Everything still works</span><div><i id="kcB"></i></div><b id="kcBN"></b></div>
+      </div>
+      <figcaption><b>Only the sum, not a measurement.</b> It's kind: here, the new rule always works, and rules break independently. Try 99% and 60 requests.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Look at the two bars with 95%. Eight of ten rules work, which feels fine. But the chance that nothing is broken is only 10%. A program can feel healthy and be broken at the same time.</p>
+  </section>
+
+  <section>
+    <h2>What really happened</h2>
+    <figure>
+      <div class="plot">
+        <label class="kc-knob"><span>Requests so far</span><input type="range" id="kcK" min="1" max="10" step="1" value="10" aria-label="Requests so far"><b id="kcKN"></b></label>
+        <div class="kc-rows" id="kcRows"></div>
+      </div>
+      <figcaption><b>The share of rules that work,</b> over all 16 shops. “All at once” is a program written in one go from the full list; more on that below. Move the slider back to see where it falls.</figcaption>
+    </figure>
+    <div class="kc-wide" style="margin-top:22px"><table class="bugs num">
+      <tr><th></th><th>Rules that work at the end</th><th>Old rule survives a change</th><th>New rule works</th><th>A broken rule comes back</th></tr>
+      <tr><td>Just ask</td><td>26%</td><td>86%</td><td>71 of 144</td><td>3 of 369</td></tr>
+      <tr><td>Keep the notes</td><td>49%</td><td>94%</td><td>88 of 144</td><td>7 of 224</td></tr>
+      <tr><td>Keep the tests</td><td><b>66%</b></td><td>94%</td><td>108 of 144</td><td>17 of 165</td></tr>
+      <tr><td>Keep both</td><td>63%</td><td>96%</td><td>105 of 144</td><td>8 of 146</td></tr>
+    </table></div>
+    <p style="margin-top:22px">Three things to see:</p>
+    <ul class="contrib">
+      <li><b>The sum was about right.</b> For “just ask”, take 86% survival, and new rules that work only half of the time. Then the sum gives 29% at the end. I measured 26%.</li>
+      <li><b>What's broken stays broken.</b> Without tests, a broken rule was repaired by chance in 3 of 369 cases. Nobody told the model, so nobody fixed it.</li>
+      <li><b>Tests did most of the work.</b> They added 40 points to “just ask”. With 16 shops, the true number could be anywhere from 24 to 57. Notes added 24 points, with a range from 2 to 44. Both together were no better than tests alone. 63 and 66 are the same, within luck.</li>
+    </ul>
+    <p>Still, not one way was good. At the end, everything worked in 2 of 64 programs.</p>
+  </section>
+
+  <section>
+    <h2>Two ways to break</h2>
+    <h3>The loud one</h3>
+    <p>Request 4 in the shop at the top: “Add a parameter member=False.” The model wrote this:</p>
+    <pre class="kc-plain" tabindex="0">def total(cart, code=""):
+    ...
+    if member:
+        discount += total_amount * 0.20</pre>
+    <p>It uses <code>member</code>, but forgot to add it to the first line. Now every order crashes, and all four rules are gone at once. That looks terrible, but it's the good kind: you notice at the first try. With “just ask”, half of the breaks were like this.</p>
+    <h3>The quiet one</h3>
+    <p>In another shop, small orders pay 3 for shipping. Then came: “For US, shipping is always 20 euros.”</p>
+    <pre class="kc-plain" tabindex="0">before:  final_total = subtotal + (3 if subtotal &lt; 50 else 0)
+after:   shipping = 20 if country == "US" else 0
+         final_total = subtotal + shipping</pre>
+    <p>The new line is short, clean, and right for the US. And everybody else now gets free shipping. If you read only the new code, you'll like it. What's wrong is what's <b>no longer there</b>.</p>
+    <p>I counted 71 steps where at least one old rule broke. In 21 of them, the new request itself worked. If you had tried only the new thing, you'd have said “done”.</p>
+    <div class="bv-rule"><p>A review looks at what was <b>added</b>. The bug is often in what was <b>lost</b>.</p></div>
+  </section>
+
+  <section>
+    <h2>A check without right answers</h2>
+    <p>Tests need somebody who knows the right price. Often, nobody does. But there's a question you can always ask: <b>which orders is this request not about?</b> For those, the old and the new program must agree. No right answers needed.</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python program: compare the old and the new version on 1,000 random orders"><code>import random
+
+def old(cart):                                      # after request 2
+    subtotal = sum(price * count for name, price, count in cart)
+    final_total = subtotal + (3 if subtotal &lt; 50 else 0)
+    return round(final_total, 2)
+
+# Request 3: Add a parameter country=&quot;DE&quot;. For &quot;US&quot;, shipping is always 20 euros.
+def new(cart, country=&quot;DE&quot;):                        # what the model wrote
+    subtotal = sum(price * count for name, price, count in cart)
+    shipping = 20 if country == &quot;US&quot; else 0
+    final_total = subtotal + shipping
+    return round(final_total, 2)
+
+print(&quot;the new request:&quot;, new([(&quot;pen&quot;, 2, 3)], &quot;US&quot;), &quot;(should be 26)&quot;)
+
+# The request only talks about &quot;US&quot;. So without a country, NOTHING may change.
+random.seed(0)
+def order():
+    names = random.sample([&quot;pen&quot;, &quot;book&quot;, &quot;cup&quot;, &quot;lamp&quot;], random.randint(1, 3))
+    return [(name, random.choice([2, 5, 8, 12]), random.randint(1, 5)) for name in names]
+
+orders = [order() for _ in range(1000)]
+changed = [cart for cart in orders if old(cart) != new(cart)]
+print(len(changed), &quot;of 1000 normal orders have a new price&quot;)
+if changed:
+    cart = min(changed, key=lambda c: len(repr(c)))
+    print(&quot;the shortest:&quot;, cart, &quot;was&quot;, old(cart), &quot;and is now&quot;, new(cart))</code></pre></div>
+      <figcaption><b>Save it as <code>keep.py</code>.</b> It needs only Python. Both functions are real answers from my runs. <b>Now try this:</b> repair <code>new</code>, so that normal orders keep their old price.</figcaption>
+    </figure>
+    <p style="margin-top:22px">This is what it prints:</p>
+    <pre class="kc-plain" tabindex="0">the new request: 26 (should be 26)
+688 of 1000 normal orders have a new price
+the shortest: [(&#x27;pen&#x27;, 8, 5)] was 43 and is now 40</pre>
+    <p>Would that have helped in my runs? I tried it on all 576 changes afterwards. It raised an alarm in <b>59 of the 71</b> steps that broke an old rule. When everything had worked before and nothing broke, it raised a false alarm once in 268 steps.</p>
+    <p>It has a weak side. If the old program was already wrong and the new one repairs it, the prices also differ. So a difference isn't always a bug. It's a question for a person.</p>
+  </section>
+
+  <section>
+    <h2>Why not start again?</h2>
+    <p>There's another way. Forget the old program, put all the rules into one request, and let the model write it new:</p>
+    <figure>
+      <div class="plot kc-wide"><table class="bugs num">
+        <tr><th></th><th>Rules that work</th><th>Everything works</th></tr>
+        <tr><td>Ten requests, one by one, just ask</td><td>26%</td><td>0 of 16</td></tr>
+        <tr><td>Ten requests, one by one, with tests</td><td>66%</td><td>2 of 16</td></tr>
+        <tr><td><b>All rules at once, no tests</b></td><td><b>81%</b></td><td>0 of 16</td></tr>
+      </table></div>
+      <figcaption><b>The same model, the same rules.</b> The code that ended is left out of the list, because a person would leave it out.</figcaption>
+    </figure>
+    <p style="margin-top:22px">So the model could write most of this program all along. What went wrong was the way there. Each step starts from the step before, with all its mistakes, and builds on them.</p>
+    <p>Does that mean: throw code away more often? For 20 lines, yes. For a real project, nobody has the full list of rules. Many of them exist only in the code, and nobody remembers why. That's why old code is so hard to replace.</p>
+    <p>And “everything works” is still 0. One rule nearly always failed: “An empty cart costs 0.” Written at once, 1 of 16 programs had it right. Grown with tests, 12 of 16. A list tells the model what you want. A test tells it that it <b>didn't do it</b>.</p>
+  </section>
+
+  <section>
+    <h2>Is it like this in real projects?</h2>
+    <p>My functions have about 20 lines. Here's what others found this year, in real or much larger code:</p>
+    <ul class="contrib">
+      <li><b>Code by agents needs more follow-up.</b> A group looked at 322,000 accepted changes. Files touched by agents <a href="https://arxiv.org/abs/2612.42292">got more changes afterwards</a> than files touched by people. But most measures of code quality hardly differed.</li>
+      <li><b>The next one pays.</b> In one test, agents built projects, and other agents had to extend them. That worked for <a href="https://arxiv.org/abs/2612.25624">50 to 75% of the tasks, and for 93% on clean code</a>.</li>
+      <li><b>Few changes are discussed.</b> Of 325,000 changes proposed by agents, <a href="https://arxiv.org/abs/2612.33959">73% got no visible comment at all</a>. That can mean “all good”, or “nobody looked”.</li>
+      <li><b>Adding is easier than removing.</b> Asked to clean up a project, agents <a href="https://arxiv.org/abs/2612.39207">removed everything they should in 57% of first tries</a>, and often removed too much as well.</li>
+      <li><b>Hints on the way help.</b> When agents heard right away that a function was getting too complicated, <a href="https://arxiv.org/abs/2611.23817">their code stayed simpler, and worked just as well</a>. Cleaning up once at the end <a href="https://arxiv.org/abs/2612.01914">hardly helped</a>.</li>
+    </ul>
+    <p>Be careful with all of these, also with mine. One group asked whether code by agents lives as long as code by people. They tried 88 fair ways to count, and for one agent, <a href="https://arxiv.org/abs/2611.21784">the way of counting decided the answer</a>.</p>
+  </section>
+
+  <section>
+    <h2>The future, as of 30 December 2026</h2>
+    <p>This part will get old quickly. So I separate what's measured from what I only expect.</p>
+    <h3>Measured</h3>
+    <ul class="contrib">
+      <li><b>The tasks get longer, fast.</b> One group measures how long a task may be, in hours of human work, so that an agent still solves half of them. In November, that length <a href="https://metr.org/blog/2026-11-20-q4-2026-capability-update/">doubled about every 3.6 months</a>. The best public models reached up to 27 hours, on tasks that a program can check.</li>
+      <li><b>But judgment is behind.</b> The same report says: where there's no clear feedback, agents seem to judge worse than human experts. That's the same border as in my small shop.</li>
+      <li><b>Nobody knows how much faster people are.</b> In early 2025, experienced developers took 19% longer with AI. A new round points to a gain, but the same group calls it <a href="https://metr.org/blog/2026-02-24-uplift-update">very weak evidence</a>. Many developers no longer wanted to work without AI, so a fair comparison got hard.</li>
+      <li><b>Understanding has a price.</b> 54 students built a website. Those with an agent were quicker, but <a href="https://arxiv.org/abs/2607.26375">understood their own code less</a>, and were not prepared to extend it alone.</li>
+      <li><b>Careful readers still click “yes”.</b> Of developers who carefully check most of the code, <a href="https://arxiv.org/abs/2611.10058">61% often let an agent act</a> without looking closely.</li>
+    </ul>
+    <h3>What I expect (a guess)</h3>
+    <ul class="contrib">
+      <li><b>The examples become more valuable than the code.</b> If code can be written again in a minute, the thing to keep is the list of what it must do, with proof.</li>
+      <li><b>Checking becomes the main work.</b> Not reading every line, but deciding what must never change, and building an alarm for it.</li>
+      <li><b>Easy to check goes first.</b> Agents will take over the work with clear feedback long before the work without it. “How long is the task?” matters less than “who notices if it's wrong?”</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>What I'd do in a real project</h2>
+    <ul class="contrib">
+      <li><b>Keep an example for every request,</b> on the day it's made. Three were enough to change the result here.</li>
+      <li><b>Run all of them after every change,</b> not only the new ones.</li>
+      <li><b>Compare old and new</b> on everything the request isn't about.</li>
+      <li><b>Look at the deleted lines first.</b></li>
+      <li><b>Stop when it's broken.</b> Don't add request 6 while request 4 is failing. In my runs, the next step always came, and the mistakes stayed.</li>
+      <li><b>Write small parts new</b> when you still have the full list of rules.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>What nobody knows yet</h2>
+    <ul class="contrib">
+      <li><b>Who keeps the examples right?</b> If the agent writes the code <b>and</b> the tests, it can be wrong in both places in the same way.</li>
+      <li><b>What does a project look like after five years?</b> Coding agents are too young. The studies I found cover months, not years.</li>
+      <li><b>Can an agent say no?</b> Sometimes the right answer to a request is “this breaks something you wanted last month”. Mine never said that.</li>
+      <li><b>How do people learn it?</b> To check code, you must understand code. If fewer people write it, where does that come from?</li>
+      <li><b>Do larger models have the same curve?</b> They break less with each change. But they also get longer jobs. With 99% survival and 60 requests, the sum still says that something is broken almost surely.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>One small function.</b> Real projects have thousands, but a change usually touches only a few of them.</li>
+      <li><b>One small model, without long thinking.</b> Larger ones would do much better. Look at the order of the four ways, not at the numbers.</li>
+      <li><b>My tests are always right.</b> They come from a program that knows the answer. Real tests have mistakes and holes.</li>
+      <li><b>Nobody stopped.</b> A person would have repaired a crash before going on. That makes “just ask” look worse than in real life.</li>
+      <li><b>16 shops.</b> Enough for 66% against 26%, but not for 66% against 63%.</li>
+      <li><b>The rules of a shop are related.</b> When one program breaks, many rules can fall together.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>Qwen3 with 8 billion numbers, mostly stored in 4 bits, on an Apple M5. Nothing was trained. The answers have some chance in them (temperature 0.7), and the four ways used the same 16 shops. A rule counts as working if up to 12 orders that need it all get the right price. I chose the simplest such orders, so that one broken rule doesn't make all the others look broken. The model never saw them, except in a few cases where a rule has very few possible orders, like the empty cart.</p>
+    <p>I tested the checker first. It accepts a correct program at every step, and it notices when any single rule is left out.</p>
+    <p>This took me several tries, and one mistake is worth telling. At first, the model kept losing digits: a limit of 40 became 4. I nearly wrote a section about careless models. But the same model file gave the right digit in another program. The mistake was mine: I had sent a special marker as plain text. All numbers here come from after the repair. <b>If a model looks strangely stupid, check your own program first.</b></p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://arxiv.org/abs/2612.42292">Merged, but maintained?</a> Changes by agents, and what happened to them later.</li>
+      <li><a href="https://arxiv.org/abs/2612.25624">Solving tasks or building spaghetti?</a> Who can extend the code of an agent.</li>
+      <li><a href="https://arxiv.org/abs/2612.39207">Agents can write code. Can they delete it?</a></li>
+      <li><a href="https://arxiv.org/abs/2611.21784">How the way of counting decides the answer</a>, for code by agents.</li>
+      <li><a href="https://metr.org/blog/2026-11-20-q4-2026-capability-update/">How long a task agents can do</a>, the report from November 2026.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/keep-alive.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

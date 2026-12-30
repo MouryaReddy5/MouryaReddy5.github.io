@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Can a helper finish a long job? · Mourya Reddy</title>
-<meta name="description" content="Build a coding agent, give it jobs with one to eight bugs, and take it apart: what a clear test changes, how agents get lost, and why forgetting can help.">
+<meta name="description" content="Build a coding agent, give it jobs with one to eight bugs, and take it apart: what a clear test changes, how agents get lost, and what they may forget.">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://mouryareddy5.github.io/blog/long-job/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Can a helper finish a long job? · Mourya Reddy">
-<meta property="og:description" content="Build a coding agent, give it jobs with one to eight bugs, and take it apart: what a clear test changes, how agents get lost, and why forgetting can help.">
+<meta property="og:description" content="Build a coding agent, give it jobs with one to eight bugs, and take it apart: what a clear test changes, how agents get lost, and what they may forget.">
 <meta property="og:url" content="https://mouryareddy5.github.io/blog/long-job/">
 <meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="../../assets/site.css">
 <link rel="stylesheet" href="../../assets/paper.css?v=18">
-<link rel="stylesheet" href="../../assets/blog/blog.css?v=52">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=53">
 <script src="../../assets/theme.js?v=2"></script>
 </head>
 <body class="proj post">
@@ -30,7 +30,7 @@
   <header class="phead">
     <div class="rtag">Agents</div>
     <h1>Can a helper finish a long job?</h1>
-    <p class="lede">A helper that gets one step right 7 times out of 10 should almost never get eight in a row. Mine fixed eight bugs in 10 of 12 projects. The model was the same. What changed was one line of text: what the test says when something is wrong. This chapter builds an agent, takes it apart, and watches it get lost.</p>
+    <p class="lede">The same model, the same 48 broken projects. One agent repairs 15 of them, the other 35. The only difference is one line of text: what the test says when something is wrong. But even the better one gets lost more often when the job gets longer. This chapter builds an agent, takes it apart, and watches how that happens.</p>
     <p class="meta">December 2026 · 24 minute read</p>
   </header>
 
@@ -68,7 +68,7 @@
     <p>Say a helper gets a step right with chance <i>p</i>, and it has to get <i>n</i> steps right in a row. Then its chance is p<sup>n</sup>, and that falls fast. But if something tells it that a step went wrong, it can try again. With three tries for each step, one step works with chance 1 &minus; (1 &minus; p)<sup>3</sup>:</p>
     <figure>
       <div class="plot">
-        <label class="lj-knob"><span>One step is right</span><input type="range" id="ljP" min="50" max="99" step="1" value="71" aria-label="Chance that one step is right, in percent"><b id="ljPN"></b></label>
+        <label class="lj-knob"><span>One step is right</span><input type="range" id="ljP" min="50" max="99" step="1" value="69" aria-label="Chance that one step is right, in percent"><b id="ljPN"></b></label>
         <label class="lj-knob"><span>Steps in the job</span><input type="range" id="ljM" min="1" max="50" step="1" value="8" aria-label="Number of steps"><b id="ljMN"></b></label>
         <div class="lj-two"><span>One try each</span><div><i id="ljA"></i></div><b id="ljAN"></b><span>Three tries each</span><div><i id="ljB"></i></div><b id="ljBN"></b></div>
       </div>
@@ -79,7 +79,7 @@
 
   <section>
     <h2>What really happened</h2>
-    <p>First without an agent. I showed the model all eight files at once, and asked for eight right lines. It repaired 127 of 180 bugs, which is 71%. By the rule, it should fix eight in a row 6% of the time. It did it in 2 of 12 projects.</p>
+    <p>First without an agent. I showed the model all eight files at once, and asked for eight right lines. It repaired 125 of 180 bugs, which is 69%. By the rule, it should fix eight in a row 5% of the time. It did it in 2 of 12 projects.</p>
     <p>Then the agent, in five versions. Each did the same 48 projects. Two of the versions are repairs, and I'll come to them later:</p>
     <figure>
       <div class="plot">
@@ -89,7 +89,7 @@
       </div>
       <figcaption><b>One box is one project with every bug fixed and nothing broken.</b> 12 projects are few. A difference of 2 or 3 boxes can be luck, as we saw in <a href="../believe/">the last chapter</a>.</figcaption>
     </figure>
-    <p style="margin-top:22px">Look at the clear test. It gets 12, 10, 10 and 10. The job gets eight times longer, and the result hardly moves. One single edit of a wrong file worked only 63% of the time, so by the rule for eight in a row it should almost never finish. But the rule is for helpers who never find out.</p>
+    <p style="margin-top:22px">Look at the clear test. It gets 12, 11, 7 and 5. So a longer job is harder, although every step is just as easy. But compare it with the rule. One single edit of a wrong file worked only 43% of the time, and eight of those in a row would be about 1 in 1,000. It finished 5 of 12. The rule is for helpers who never find out, and this one does.</p>
   </section>
 
   <section>
@@ -101,13 +101,13 @@ clear:  1 of 8 steps fail. First: packing(1) gives 8.0, expected 9.0</pre>
     <figure>
       <div class="plot lj-wide"><table class="bugs num">
         <tr><th></th><th>Everything fixed</th><th>Right files broken</th><th>Said “done” too early</th></tr>
-        <tr><td>Clear test</td><td><b>42 of 48</b></td><td>0</td><td>0</td></tr>
-        <tr><td>Vague test</td><td>21 of 48</td><td>51</td><td>16</td></tr>
-        <tr><td>No test at all</td><td>23 of 48</td><td>24</td><td>25</td></tr>
+        <tr><td>Clear test</td><td><b>35 of 48</b></td><td>0</td><td>1</td></tr>
+        <tr><td>Vague test</td><td>15 of 48</td><td>16</td><td>11</td></tr>
+        <tr><td>No test at all</td><td>6 of 48</td><td>1</td><td>38</td></tr>
       </table></div>
-      <figcaption><b>The vague test didn't help.</b> 21 and 23 are the same, within luck.</figcaption>
+      <figcaption><b>Each step up helps.</b> A vague test is better than none, and a clear one is much better than a vague one.</figcaption>
     </figure>
-    <p style="margin-top:22px">With the vague test, the agent did something very human. It read a file that was fine. It knew that something was wrong somewhere, so it “repaired” it. The price was still wrong, so it repaired the next one. Of its 183 edits to files that were right, 64 broke them. When I asked the same model without a loop, it didn't break a single right file.</p>
+    <p style="margin-top:22px">With the vague test, the agent did something very human. It read a file that was fine. It knew that something was wrong somewhere, so it “repaired” it. The price was still wrong, so it repaired the next one. It made 101 edits to files that were right, and 24 of them broke the file. With the clear test, it never touched a file that was right. When I asked the same model without a loop, it didn't break a single right file.</p>
     <div class="bv-rule"><p>A vague alarm makes a helper suspicious of <b>everything</b>. A clear one makes it look in <b>one place</b>.</p></div>
   </section>
 
@@ -177,34 +177,42 @@ for skill in 0.95, 0.8, 0.6:
            80%   which file is wrong          100%     3.8
            60%   only the final price          36%    16.3
            60%   which file is wrong          100%     5.0</pre>
-    <p>The clear test beats a better model. With 60% right and a clear test, it finishes more often than with 95% right and a vague one, and in half the steps. The pretend model is too kind in one way: when it guesses a file that is fine, it mostly leaves it alone. The real one didn't.</p>
+    <p>The clear test beats a better model. With 60% right and a clear test, it finishes more often than with 95% right and a vague one, and in half the steps. The pretend model is too kind in one way: when it guesses a file that is fine, it mostly leaves it alone. The real one changed good files 101 times, and broke 24.</p>
   </section>
 
   <section>
-    <h2>Three ways to get lost</h2>
-    <h3>1. The first mistake comes early</h3>
-    <p>With the vague test, the agent broke a working file in 20 of 48 runs. Usually, the first break came after about a fifth of the run, and everything after that was built on it. In November, a group read 95 failed runs of much larger agents, step by step. There, too, <a href="https://arxiv.org/abs/2611.13254">the mistake entered early</a>: usually after 18% of the run.</p>
+    <h2>Four ways to get lost</h2>
+    <h3>1. It breaks something, and builds on it</h3>
+    <p>With the vague test, the agent broke a working file in 18 of 48 runs. Usually, the first break came after about 40% of the run, and everything after that was built on it. In November, a group read 95 failed runs of much larger agents, step by step. There, <a href="https://arxiv.org/abs/2611.13254">the mistake entered even earlier</a>: usually after 18% of the run.</p>
     <h3>2. It sees the proof, and goes on</h3>
-    <p>Of the 16 times it said “done” too early with the vague test, the last test it had seen was a <b>failed</b> one in 11:</p>
-    <pre class="lj-plain" tabindex="0">EDIT member.py: x * 0.75
-Saved member.py.
+    <p>Of the 11 times it said “done” too early with the vague test, the last test it had seen was a <b>failed</b> one in 9:</p>
+    <pre class="lj-plain" tabindex="0">EDIT tax.py: x * 1.1 + 1.1 + 1.1 + 1.1 - 1.6 + 1.1 + 1.1
+Saved tax.py.
 TEST
-price(1) gives 1.16, expected 48.12.
+price(1) gives 28.0, expected 26.24.
 DONE</pre>
-    <p>In the other 5, the vague test itself said that all was well. It only sees the final price, and one bug can hide another. In the 95 failed runs, the proof was already in the text in 72% of cases, and <a href="https://arxiv.org/abs/2611.13254">nearly always nobody acted on it</a>.</p>
+    <p>In the other 2, the vague test itself said that all was well. It only sees the final price, and one bug can hide another. In the 95 failed runs, the proof was already in the text in 72% of cases, and <a href="https://arxiv.org/abs/2611.13254">nearly always nobody acted on it</a>.</p>
     <h3>3. It walks in circles</h3>
-    <p>All 6 failures with the clear test look alike: the agent makes the same move at least five times. Mostly it knows the right place, writes a wrong line, hears that it's wrong, and writes <b>the same line again</b>:</p>
-    <pre class="lj-plain" tabindex="0">EDIT limit.py: x + x * 100 / 100 + 100        (16 times)</pre>
+    <p>In 10 of the 13 failures with the clear test, the agent makes the same move at least five times. It knows the right place, writes a wrong line, hears that it's wrong, and writes <b>the same line again</b>. This file says “The customer buys 3 of the same thing”:</p>
+    <pre class="lj-plain" tabindex="0">EDIT boxes.py: x + 3        (16 times)</pre>
     <p>A model continues a text. If the text shows the same move five times, the most likely next move is that one again. It's <a href="../circuit/">the copying from chapter 3</a>, now with moves.</p>
+    <h3>4. It repairs the example, not the rule</h3>
+    <p>The clear test shows one example. That's enough to be fooled by it:</p>
+    <pre class="lj-plain" tabindex="0">shipping(1) gives 1.0, expected 10.0       EDIT shipping.py: x * 10
+shipping(7) gives 70.0, expected 16.0      EDIT shipping.py: x + 10 - 1
+shipping(75) gives 84.0, expected 75.0     EDIT shipping.py: x + 10 - 10
+shipping(1) gives 1.0, expected 10.0       EDIT shipping.py: x * 10</pre>
+    <p>Each edit fits the last example and breaks another one. The rule stood in the file the whole time: “Shipping costs 9. It is free from 50 up.” But in this run, the agent <b>never opened that file</b>. The test had told it the name, so it started to write.</p>
+    <p>That's a pattern. In all 48 runs with the clear test, 141 of 286 edits were right when it had read the file before. When it hadn't, <b>1 of 43</b> was. A clear message says where the mistake is. It doesn't say what the file is for.</p>
   </section>
 
   <section>
     <h2>Two repairs that sound good</h2>
     <h3>Don't let it say “done”</h3>
-    <p>If it stops too early, the program can refuse: when it says “done”, run the vague test, and only accept if that passes. The false claims went down from 16 to 5. But it still fixed <b>21 of 48</b>, exactly as many as before. It's more honest now, not better. And the last 5 got through because the vague test itself was wrong.</p>
+    <p>If it stops too early, the program can refuse: when it says “done”, run the vague test, and only accept if that passes. The false claims went down from 11 to 2. But it fixed <b>16 of 48</b>, instead of 15. It's more honest now, not better. And the last 2 got through because the vague test itself was wrong.</p>
     <h3>Forget the old moves</h3>
-    <p>Every move reads the whole text again. For eight bugs, that's about 23,600 tokens of reading to change eight short lines. So I let the version with the clear test see only its task and its last six moves. I expected it to get worse. It got <b>45 of 48</b>, with 12,000 tokens instead of 23,600.</p>
-    <p>45 against 42 can be luck. But look at which ones: of the 6 projects where it had walked in circles, 4 now worked. When the old mistakes are out of sight, there's less to copy. That's not a law. Here, every test says all that the agent needs to know. If it had to remember something from move 2, forgetting would hurt.</p>
+    <p>Every move reads the whole text again. For eight bugs, that's about 23,700 tokens of reading to change eight short lines. So I let the version with the clear test see only its task and its last six moves. I expected it to get worse. It got <b>34 of 48</b> instead of 35, with 12,400 tokens instead of 23,700.</p>
+    <p>So forgetting cost nothing, and halved the reading. But they aren't the same projects: 8 worked only with the long memory, and 7 only with the short one. Forgetting gets it out of some circles, and into others. And that's not a law. Here, every test says all that the agent needs to know. If it had to remember something from move 2, forgetting would hurt.</p>
   </section>
 
   <section>
@@ -213,8 +221,8 @@ DONE</pre>
     <figure>
       <div class="plot lj-wide"><table class="bugs num">
         <tr><th></th><th>Bugs fixed</th><th>Whole projects</th></tr>
-        <tr><td>One helper sees all eight files</td><td><b>127 of 180</b></td><td>16 of 48</td></tr>
-        <tr><td>Eight helpers, one file each</td><td>92 of 180</td><td>11 of 48</td></tr>
+        <tr><td>One helper sees all eight files</td><td><b>125 of 180</b></td><td>15 of 48</td></tr>
+        <tr><td>Eight helpers, one file each</td><td>96 of 180</td><td>12 of 48</td></tr>
       </table></div>
       <figcaption><b>Splitting made it worse, even here,</b> where no file needs another one.</figcaption>
     </figure>
@@ -226,10 +234,11 @@ DONE</pre>
     <h2>What I'd build first</h2>
     <ul class="contrib">
       <li><b>Better answers from the world.</b> Say what's wrong, where, and what was expected. Here, that did more than anything else.</li>
+      <li><b>Read first, then write.</b> A program can enforce that: no edit of a file the agent hasn't opened.</li>
       <li><b>Small steps that can be checked.</b> One edit, one test. Then a mistake lives for one move, not for thirty.</li>
       <li><b>A program that decides when it's over.</b> Not the model.</li>
       <li><b>A limit, and a way out of circles.</b> If the same move comes three times, stop and start fresh, or ask a person.</li>
-      <li><b>Try it without an agent first.</b> With one or two bugs, one single question did about as well as the agent with the vague test, and it reads the project only once.</li>
+      <li><b>Try it without an agent first.</b> One single question fixed 15 of 48 projects, exactly as many as the agent with the vague test, and it reads the project only once.</li>
     </ul>
   </section>
 
@@ -241,7 +250,7 @@ DONE</pre>
       <li><b>What may it forget?</b> A December paper replaces old results with <a href="https://arxiv.org/abs/2612.12493">bookmarks it can open again</a>, so nothing is lost for good.</li>
       <li><b>Can it learn from its own failures?</b> In one test, notes about failures helped with <a href="https://arxiv.org/abs/2610.22984">the same task again, but rarely with new ones</a>.</li>
       <li><b>Does it do what it knows?</b> Small agents in a grid world often <a href="https://arxiv.org/abs/2610.17444">held the right information inside, and still moved wrongly</a>.</li>
-      <li><b>How long is long?</b> Nobody agrees. Papers about long jobs report <a href="https://arxiv.org/abs/2612.43913">30 steps in the middle, but from 4.5 to 701</a>. My longest is about 30.</li>
+      <li><b>How long is long?</b> Nobody agrees. Papers about long jobs report <a href="https://arxiv.org/abs/2612.43913">30 steps in the middle, but from 4.5 to 701</a>. Mine stop at 40.</li>
     </ul>
   </section>
 
@@ -252,7 +261,7 @@ DONE</pre>
       <li><b>The steps don't depend on each other.</b> In a real project, a fix in one file can break another.</li>
       <li><b>One model, in one mode.</b> I switched its long thinking off. With it, or with a larger model, all numbers would be higher, and the gaps may be smaller.</li>
       <li><b>One set of instructions.</b> My first version didn't explain what <code>x</code> is, and the agent did even worse. I fixed that before measuring. Other words would change the numbers again.</li>
-      <li><b>12 projects of each size.</b> Enough for 42 against 21, but not for 21 against 23.</li>
+      <li><b>12 projects of each size.</b> Enough for 35 against 15, but not for 35 against 34.</li>
     </ul>
   </section>
 
@@ -260,6 +269,7 @@ DONE</pre>
     <h2>How I measured it</h2>
     <p>The model is Qwen3 with 8 billion numbers, mostly stored in 4 bits, on an Apple M5. It always took its most likely token, so every run can be repeated. Nothing was trained. The projects are the same for all versions, and a file counts as right if it gives the right price for eight different inputs.</p>
     <p>“Fixed” means that all eight files are right when the agent stops, whether it said “done” or ran out of moves. For the edits, I replayed every run and checked each file before and after. The tokens it reads are counted without <a href="../kv-cache/">notes that are kept between moves</a>. With them, the machine does far less work.</p>
+    <p><b>Corrected on 30 December 2026.</b> My first version had a mistake: I sent one of the model's special marks as plain text. I repeated all runs with the right mark. Most numbers changed. The clear test had 42 of 48, and I wrote that a longer job hardly matters and that forgetting helps a little. Neither held up. That the clear test is far better than the vague one did.</p>
   </section>
 
   <section>
@@ -273,12 +283,12 @@ DONE</pre>
     </ul>
   </section>
 
-  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+  <a class="nextpost" href="../keep-alive/"><span>Next chapter</span><b>Can a helper keep code alive?</b></a>
 
 </article>
   <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
 </div>
-<script src="../../assets/blog/long-job.js?v=1" defer></script>
+<script src="../../assets/blog/long-job.js?v=2" defer></script>
 <script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>

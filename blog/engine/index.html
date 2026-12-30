@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="../../assets/site.css">
 <link rel="stylesheet" href="../../assets/paper.css?v=18">
-<link rel="stylesheet" href="../../assets/blog/blog.css?v=52">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=53">
 <script src="../../assets/theme.js?v=2"></script>
 </head>
 <body class="proj post">
@@ -406,6 +406,7 @@ for name, v in (&quot;plain&quot;, plain), (&quot;corrected&quot;, fixed):
   <section>
     <h2>How I measured it</h2>
     <p>Everything ran on an Apple M5 with 24 GB, with MLX. The big model is Qwen3-8B, mostly with 4 bits, and the small one is Qwen2.5 with 0.5 billion numbers. For the big one I used the layers that come with MLX, and wrote the notes, the copying and the checking myself. The answers have up to 200 tokens. Runs with 16 and 32 guesses are the middle one of three, the others ran once.</p>
+    <p><b>Added on 30 December 2026.</b> In these runs, I sent one of the big model's special marks as plain text. I repeated the five jobs with the right mark, and the picture is the same: with 32 guesses, the bug fix is 8.0 times faster instead of 7.5, and renaming 3.6 instead of 4.1. I left the first numbers in the text, because they are real timings of what I ran.</p>
     <p>The 77 seconds are added up, not timed in one go. I timed one trip at seven text lengths, three times each, and filled in the lengths between.</p>
     <p>For the rounding, I used groups of 64 numbers and 48 blocks of 512 tokens to watch, fewer for the blog alone because it isn't long enough. The tests used 12 other blocks of blog text and 12 of Python's own library. The word list kept its 16 bits.</p>
   </section>
