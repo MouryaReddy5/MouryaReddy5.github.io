@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="../../assets/site.css">
 <link rel="stylesheet" href="../../assets/paper.css?v=18">
-<link rel="stylesheet" href="../../assets/blog/blog.css?v=53">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=54">
 <script src="../../assets/theme.js?v=2"></script>
 </head>
 <body class="proj post">
@@ -28,7 +28,7 @@
 <div class="wrap">
 <article class="paper">
   <header class="phead">
-    <div class="rtag">Computer architecture</div>
+    <a class="where" href="../#book-2">Book 2: Inside the machine · Chapter 6 of 9</a>
     <h1>What if one instruction did eight sums?</h1>
     <p class="lede">So far, one instruction did one sum, like 6 &times; 7. But a lot of work is the same sum on thousands of numbers. So chips have a second kind of instruction. You ask once, and it works out 6 &times; 1, 6 &times; 2, all the way to 6 &times; 8, at the same time.</p>
     <p class="meta">December 2026 · 11 minute read</p>
@@ -172,7 +172,11 @@ int main(void) {
     </ul>
   </section>
 
-  <a class="nextpost" href="../gpu/"><span>Next in this book</span><b>Why is a GPU faster than a CPU?</b></a>
+  <nav class="turn" aria-label="Chapters">
+    <a href="../sharing/"><span>Previous: chapter 5</span><b>How do many cores share one memory?</b></a>
+    <a class="on" href="../gpu/"><span>Next: chapter 7</span><b>Why is a GPU faster than a CPU?</b></a>
+    <a class="all" href="../#book-2">All chapters</a>
+  </nav>
 
 </article>
   <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>

@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="../../assets/site.css">
 <link rel="stylesheet" href="../../assets/paper.css?v=18">
-<link rel="stylesheet" href="../../assets/blog/blog.css?v=53">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=54">
 <script src="../../assets/theme.js?v=2"></script>
 </head>
 <body class="proj post">
@@ -28,7 +28,7 @@
 <div class="wrap">
 <article class="paper">
   <header class="phead">
-    <div class="rtag">Distributed systems</div>
+    <a class="where" href="../#book-3">Book 3: Many machines · Chapter 6 of 9</a>
     <h1>How do you change two machines together?</h1>
     <p class="lede">You pay a shop $20. Your account is on one machine, and the shop's is on another. So the bank takes $20 here, and adds $20 there. That's two changes, and a program can crash between them. Then $20 has left your account and arrived nowhere.</p>
     <p class="meta">December 2026 · 12 minute read</p>
@@ -177,7 +177,11 @@ for crash_after in range(6):
     </ul>
   </section>
 
-  <a class="nextpost" href="../once/"><span>Next in this book</span><b>How does someone pay only once?</b></a>
+  <nav class="turn" aria-label="Chapters">
+    <a href="../split/"><span>Previous: chapter 5</span><b>How do you split data that won't fit?</b></a>
+    <a class="on" href="../once/"><span>Next: chapter 7</span><b>How does someone pay only once?</b></a>
+    <a class="all" href="../#book-3">All chapters</a>
+  </nav>
 
 </article>
   <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
