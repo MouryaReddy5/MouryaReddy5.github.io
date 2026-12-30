@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What is a language model made of? · Mourya Reddy</title>
+<meta name="description" content="Rebuild a real language model from an empty file, then take it apart: skip layers, narrow its view, squeeze its notes and let it write its steps. See what breaks and why.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/architecture/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="What is a language model made of? · Mourya Reddy">
+<meta property="og:description" content="Rebuild a real language model from an empty file, then take it apart: skip layers, narrow its view, squeeze its notes and let it write its steps. See what breaks and why.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/architecture/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=47">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">Foundations</div>
+    <h1>What is a language model made of?</h1>
+    <p class="lede">I started with an empty file and rebuilt a real language model in about 50 lines. It gives the same answers as the original. Then I took it apart: I pulled out layers, ran some twice, covered its eyes, and let it think on paper. This chapter is what broke, what didn't, and what that says about this year's new models.</p>
+    <p class="meta">December 2026 · 26 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="Skip or repeat one layer of a real model">
+    <div class="plot">
+      <div class="clab">Do this to one layer</div>
+      <div class="qs" id="arDo" role="group" aria-label="Choose what to do"></div>
+      <div class="ar-bars" id="arBars" role="img" aria-label="How well the model works for each choice of layer"></div>
+      <div class="vlen"><label for="arL">Layer</label><input type="range" id="arL" min="0" max="23" step="1" value="0"><b id="arLN"></b></div>
+      <div class="clab">Asked to fix a small bug, it writes</div>
+      <pre class="ar-code" id="arCode" aria-live="polite"></pre>
+      <div class="rtext btext ar-note" aria-live="polite"><p class="stop-title" id="arT"></p><p id="arS"></p></div>
+    </div>
+    <figcaption><b>Each bar is a real test.</b> It shows how often the next token is right when one of the 24 layers is skipped or runs twice. The line is the untouched model.</figcaption>
+  </figure>
+
+  <section>
+    <h2>The job for this book</h2>
+    <p>In this book, we follow one small helper that has one job: <b>fix a bug</b>. This is the bug. The function should add up all the numbers, but it only keeps the last one:</p>
+    <pre class="ar-code ar-plain">def average(numbers):
+    total = 0
+    for n in numbers:
+        total = n
+    return total / len(numbers)</pre>
+    <p>The model in this chapter can fix it. It writes <code>return sum(numbers) / len(numbers)</code>. Before we give it tools, tests and rewards, we need to know exactly what it is.</p>
+    <p>If you're new here, read <a href="../attention/">attention</a> and <a href="../between-looks/">what happens between looks</a> first. This chapter uses both, and goes on from there.</p>
+  </section>
+
+  <section>
+    <h2>The whole model</h2>
+    <p>Here it is. It loads the learned numbers of a real model, Qwen2.5 with 494 million of them, and does everything else itself:</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python program that rebuilds a language model"><code>import json, torch
+from huggingface_hub import hf_hub_download
+from safetensors.torch import load_file
+from tokenizers import Tokenizer
+
+get = lambda f: hf_hub_download(&quot;Qwen/Qwen2.5-0.5B&quot;, f)
+W = {k: v.float() for k, v in load_file(get(&quot;model.safetensors&quot;)).items()}
+tok = Tokenizer.from_file(get(&quot;tokenizer.json&quot;))
+LAYERS, HEADS, GROUPS, SIZE = 24, 14, 2, 64      # 14 questions share 2 sets of notes
+
+def norm(x, name):                               # keep the direction, fix the size
+    return x / (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt() * W[name + &quot;.weight&quot;]
+
+def table(x, name):                              # multiply by a learned table
+    y = x @ W[name + &quot;.weight&quot;].T
+    return y + W[name + &quot;.bias&quot;] if name + &quot;.bias&quot; in W else y
+
+def turn(x):                                     # position: rotate pairs of numbers
+    angle = torch.arange(x.shape[1])[:, None] / 1e6 ** (torch.arange(0, SIZE, 2) / SIZE)
+    a, b = x.chunk(2, dim=-1)
+    return torch.cat([a * angle.cos() - b * angle.sin(), b * angle.cos() + a * angle.sin()], -1)
+
+def hide(n):                                     # which words are hidden: all later ones
+    return torch.full((n, n), float(&quot;-inf&quot;)).triu(1)
+
+def look(x, p):                                  # attention
+    n = len(x)
+    q = table(x, p + &quot;q_proj&quot;).view(n, HEADS, SIZE).transpose(0, 1)
+    k = table(x, p + &quot;k_proj&quot;).view(n, GROUPS, SIZE).transpose(0, 1)
+    v = table(x, p + &quot;v_proj&quot;).view(n, GROUPS, SIZE).transpose(0, 1)
+    q, k = turn(q), turn(k)
+    k, v = (t.repeat_interleave(HEADS // GROUPS, 0) for t in (k, v))
+    score = q @ k.transpose(1, 2) / SIZE ** 0.5
+    score += hide(n)
+    return table((score.softmax(-1) @ v).transpose(0, 1).reshape(n, -1), p + &quot;o_proj&quot;)
+
+def think(x, p):                                 # the other half of a layer
+    return table(torch.nn.functional.silu(table(x, p + &quot;gate_proj&quot;)) * table(x, p + &quot;up_proj&quot;), p + &quot;down_proj&quot;)
+
+def model(ids):
+    x = W[&quot;model.embed_tokens.weight&quot;][ids]
+    for i in range(LAYERS):
+        p = f&quot;model.layers.{i}.&quot;
+        x = x + look(norm(x, p + &quot;input_layernorm&quot;), p + &quot;self_attn.&quot;)
+        x = x + think(norm(x, p + &quot;post_attention_layernorm&quot;), p + &quot;mlp.&quot;)
+    return norm(x, &quot;model.norm&quot;) @ W[&quot;model.embed_tokens.weight&quot;].T
+
+if __name__ == &quot;__main__&quot;:
+    ids = tok.encode(&quot;The sky is blue because&quot;).ids
+    for _ in range(12):
+        ids.append(model(ids)[-1].argmax().item())
+    print(tok.decode(ids))</code></pre></div>
+      <figcaption><b>Save it as <code>model.py</code>.</b> It needs <code>torch</code>, <code>safetensors</code>, <code>tokenizers</code> and <code>huggingface_hub</code>, and downloads about 1 GB the first time.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Is it really the same model? I gave both versions 400 tokens of text and compared all 60,774,400 scores. The biggest difference was <b>0.0003</b>, which is only rounding, and the best next token was the same 400 out of 400 times.</p>
+    <p>So there's no secret part. This is all of it:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Part</th><th>What it does</th></tr>
+        <tr><td><code>embed_tokens</code></td><td>turns each token into 896 numbers, and at the end turns numbers back into tokens</td></tr>
+        <tr><td><code>look</code></td><td>lets each word collect from earlier words</td></tr>
+        <tr><td><code>think</code></td><td>works on each word alone</td></tr>
+        <tr><td><code>turn</code></td><td>tells <code>look</code> how far apart two words are</td></tr>
+        <tr><td><code>norm</code></td><td>keeps the numbers at a sensible size</td></tr>
+        <tr><td>the <code>+</code> in <code>x = x + &hellip;</code></td><td>adds to a word's list and never replaces it</td></tr>
+      </table></div>
+      <figcaption><b>Four functions and a plus sign, 24 times.</b> The last three rows look like details. Watch what happens without them.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Take out one part at a time</h2>
+    <p>I removed each part from all 24 layers, and counted how often the next token was right in 2,805 tries. I also let each version finish &ldquo;The sky is blue because&rdquo;:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Without</th><th>Right</th><th>It writes</th></tr>
+        <tr><td>nothing</td><td><b>28.9%</b></td><td>of water. The sky is &hellip;</td></tr>
+        <tr><td>dividing by 8 in <code>look</code></td><td>16.4%</td><td>I am blue. The first part &hellip;</td></tr>
+        <tr><td><code>turn</code> (word order)</td><td>11.7%</td><td>of the sun is blue.____ &hellip;</td></tr>
+        <tr><td><code>think</code></td><td>0.6%</td><td>noise</td></tr>
+        <tr><td><code>look</code></td><td>0.0%</td><td>noise</td></tr>
+        <tr><td><code>norm</code></td><td>0.0%</td><td>)NSString)NSString &hellip;</td></tr>
+        <tr><td>the plus sign after <code>look</code></td><td>0.0%</td><td>,Th,Th,Th,Th &hellip;</td></tr>
+      </table></div>
+      <figcaption><b>The dull parts matter as much as the famous ones.</b> Removing a plus sign does the same damage as removing attention.</figcaption>
+    </figure>
+    <p style="margin-top:22px">One warning about tests like this. The model learned with all its parts, so taking one away is a shock. The result shows what <b>this</b> model relies on. It doesn't prove that no model could be built without that part.</p>
+  </section>
+
+  <section>
+    <h2>The maths of the dull parts</h2>
+    <h3>Norm: keep the direction, fix the size</h3>
+    <p>Say a word's list is just (3, 4). Square the numbers, take the average, then the root:</p>
+    <div class="flow"><span><b>(9 + 16) &divide; 2</b>= 12.5</span><i>&rarr;</i><span><b>&radic;12.5</b>= 3.54</span><i>&rarr;</i><span><b>(0.85, 1.13)</b>each number &divide; 3.54</span></div>
+    <p>Now try (30, 40). The root is 35.4, and the result is <b>the same</b> (0.85, 1.13). However big the list gets after many additions, the next step always sees numbers of the same size. Then each number is multiplied by a learned one, so the model can still make some of them louder.</p>
+
+    <h3>Dividing by 8: keep the choice soft</h3>
+    <p>A score in <code>look</code> is a sum of 64 products. If the products are like coin flips, big and small by chance, a sum of 64 of them typically has a size of &radic;64 = 8. Dividing by 8 brings it back to about 1. Without that, one word gets nearly all the attention. Take two scores that are 8 and 0:</p>
+    <div class="flow"><span><b>8 and 0</b>99.97% and 0.03%</span><i>&rarr;</i><span><b>1 and 0</b>73% and 27%</span></div>
+
+    <h3>Turn: how far apart are two words?</h3>
+    <p>Attention multiplies two lists, and that says nothing about order. So the model takes the numbers in pairs and treats each pair as an <b>arrow</b>. It turns the arrow a bit further for every place in the text. Say 30 degrees per place, for two arrows that are the same at first:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Two words at places</th><th>Turned by</th><th>Angle between</th><th>Product</th></tr>
+        <tr><td>3 and 5</td><td>90&deg; and 150&deg;</td><td>60&deg;</td><td>cos 60&deg; = <b>0.5</b></td></tr>
+        <tr><td>103 and 105</td><td>3,090&deg; and 3,150&deg;</td><td>60&deg;</td><td><b>0.5</b></td></tr>
+        <tr><td>3 and 6</td><td>90&deg; and 180&deg;</td><td>90&deg;</td><td>cos 90&deg; = <b>0</b></td></tr>
+      </table></div>
+      <figcaption><b>Only the distance counts.</b> Two places apart gives 0.5 anywhere in the text.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Why does it always work? Turning one arrow by <i>a</i> and the other by <i>b</i> changes the angle between them by <i>b</i> &minus; <i>a</i>, and the product of two arrows depends only on their lengths and that angle. The places themselves cancel out.</p>
+    <p>With one speed, 30&deg;, place 12 would look like place 0 again. So each of the 32 pairs turns at its own speed. The fastest turns 57&deg; per place, and the slowest needs millions of places for one round. It's like the hands of a clock: seconds, minutes and hours together tell you the time.</p>
+
+    <h3>The plus sign: a road through the model</h3>
+    <p>Look at the last lines of the program again. Nothing ever replaces <code>x</code>. Each half of a layer reads the list, and adds a note to it:</p>
+    <p class="say">final list = the word's own list + 24 notes from <b>look</b> + 24 notes from <b>think</b></p>
+    <p>So a layer isn't a step on a conveyor belt. It's more like one of 48 people writing on the same page. That gives us something to test. If it's true, one missing person shouldn't be a disaster.</p>
+  </section>
+
+  <section>
+    <h2>Pull out a whole layer</h2>
+    <p>That's the picture at the top. Here are the numbers behind it, and a few worse ideas:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>What I did</th><th>Next token right</th></tr>
+        <tr><td>Nothing</td><td><b>28.9%</b></td></tr>
+        <tr><td>Skipped one layer, between 4 and 23</td><td>25.8% to 28.3%</td></tr>
+        <tr><td>Skipped layer 1</td><td><b>0.7%</b></td></tr>
+        <tr><td>Skipped four layers in the middle</td><td>26.2%</td></tr>
+        <tr><td>Skipped eight layers in the middle</td><td>20.0%</td></tr>
+        <tr><td>Swapped two neighbours, between 4 and 23</td><td>26.6% to 29.0%</td></tr>
+        <tr><td>Swapped layers 1 and 2</td><td><b>0.0%</b></td></tr>
+        <tr><td>Shuffled layers 5 to 20</td><td>9.7%</td></tr>
+        <tr><td>Reversed layers 5 to 20</td><td>6.3%</td></tr>
+        <tr><td>Ran layers 5 to 20 twice</td><td>25.9%</td></tr>
+      </table></div>
+      <figcaption><b>The middle is a team, the ends are not.</b> Any one member of the middle can go missing. The first layer can't.</figcaption>
+    </figure>
+    <p style="margin-top:22px">This repeats a <a href="https://arxiv.org/abs/2406.19384">published finding</a> on other models: the first layers and the last ones have special jobs, and those in between forgive a lot. The plus sign explains why. If a layer in the middle is gone, its note is missing, but the page is still there.</p>
+    <p>The order does matter a bit, though. Swapping neighbours is nearly free, but shuffling everything costs two thirds of the right answers. Notes that are read too early or too late don't help.</p>
+    <p>Could a repeated layer make it <b>better</b>? In the picture, two layers score slightly higher when they run twice: 29.0% and 29.7%. I tried 24 layers, and the best of 24 tries often looks good <a href="../good/">by luck</a>. So I don't believe it. But models that are <b>trained</b> to repeat their layers are being tested now, and we come back to them at the end.</p>
+  </section>
+
+  <section>
+    <h2>Cover its eyes</h2>
+    <p>Looking back at everything is what makes long texts expensive. So let's make it cheaper: each word may only see the newest 128 tokens. For this test, every judged token has at least 512 tokens before it:</p>
+    <figure>
+      <div class="plot">
+        <div class="clab">Each word sees the newest &hellip; tokens</div>
+        <div class="qs" id="arW" role="group" aria-label="Choose how many tokens"></div>
+        <div class="ar-row"><span>everything</span><i><b id="arA"></b></i><em id="arAn"></em></div>
+        <div class="ar-row"><span>only those</span><i><b id="arB"></b></i><em id="arBn"></em></div>
+        <div class="ar-row"><span>those, and the first token</span><i><b id="arC" class="ar-hot"></b></i><em id="arCn"></em></div>
+      </div>
+      <figcaption><b>One extra token brings back most of what was lost.</b> The bars show how often the next token is right. Even 16 tokens and the first one beat the newest 256.</figcaption>
+    </figure>
+    <p style="margin-top:22px">What's so special about the first token? <b>Nothing.</b> I cut my text into blocks, so it's just the token where a cut happened to be. The reason is in the maths. The shares in attention must add up to 100%. So what does a head do when there's nothing worth looking at? It can't look at nothing. It learned to look at the first token, which is always there, and to take almost nothing from it.</p>
+    <p>I measured how much of the looking goes there, for words that are at least 512 tokens away. In layers 4 to 22, it's between <b>17% and 51%</b>, all for one token. Hide it, and those shares have to go somewhere else. Every head then pours in things it wanted to ignore.</p>
+    <p>This is called an <b>attention sink</b>, and it was <a href="https://arxiv.org/abs/2309.17453">found in bigger models</a> first. You can repeat it with the program above:</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python program that narrows what the model can see"><code>import statistics, torch, model            # model.py is the program above
+
+ids = model.tok.encode(open(statistics.__file__).read()).ids[:1024]
+
+def right():                               # how often is the next token its best guess?
+    guess = model.model(ids)[512:-1].argmax(-1)
+    return f&quot;{(guess == torch.tensor(ids[513:])).float().mean():.0%}&quot;
+
+def narrow(width, keep_first):
+    def hide(n):
+        place = torch.arange(n)
+        far = place[:, None] - place[None, :] &gt;= width
+        if keep_first:
+            far[:, 0] = False
+        return torch.zeros(n, n).masked_fill(far, float(&quot;-inf&quot;)) + full(n)
+    return hide
+
+full = model.hide
+print(&quot;sees everything:      &quot;, right())
+model.hide = narrow(128, keep_first=False)
+print(&quot;the newest 128:       &quot;, right())
+model.hide = narrow(128, keep_first=True)
+print(&quot;and the very first:   &quot;, right())</code></pre></div>
+      <figcaption><b>I got 70%, 47% and 64%.</b> The text is a file that comes with Python, so another version can give slightly different numbers. <b>Now try this:</b> change both <code>128</code>s to <code>16</code>.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>What did it lose?</h2>
+    <p>With the first token back, it scores 32.2% instead of 35.4%. That sounds like a good deal. But an average can hide a disaster. So I gave it a job that needs a long memory:</p>
+    <pre class="ar-code ar-plain">LIMIT = 47
+
+&hellip; nine other functions, about 290 tokens &hellip;
+
+# The value of LIMIT is</pre>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Which layers see everything?</th><th>Next token right</th><th>Finds LIMIT</th></tr>
+        <tr><td>All 24</td><td>35.4%</td><td><b>40 of 40</b></td></tr>
+        <tr><td>None (newest 128, and the first)</td><td>32.2%</td><td><b>0 of 40</b></td></tr>
+        <tr><td>Every 4th</td><td>32.5% to 32.9%</td><td><b>0 of 40</b></td></tr>
+        <tr><td>Layers 7 to 18</td><td></td><td>39 of 40</td></tr>
+        <tr><td>Only 10, 12, 15, 16, 17 and 18</td><td>33.6%</td><td><b>38 of 40</b></td></tr>
+      </table></div>
+      <figcaption><b>Three points on an average, and total failure at one job.</b> For our helper, that job is reading code.</figcaption>
+    </figure>
+    <p style="margin-top:22px">The last row is my favourite result in this chapter. <b>Six of 24 layers are enough</b>, if they're the right six. I found them by covering one layer after the other and keeping what still worked. That could be luck, so I checked them on 40 new questions: 38 right again. Eight random sets of six got between 0 and 5.</p>
+    <p>And a quarter of the layers is what several new models chose. In Qwen4 and Kimi K3, about one layer in four keeps the full notes, and the others use something cheaper. In my test, every 4th layer failed, because this model learned to do the job somewhere else. A model that is <b>trained</b> with the pattern can move the job to where the notes are. That's why you can't just switch an old model over.</p>
+  </section>
+
+  <section>
+    <h2>Look at fewer words, but choose them</h2>
+    <p>Here's the other way to save. Every word may look anywhere, but only at the <b>best few</b>. For each head, I kept the first token and the ones with the highest scores, and hid the rest:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Words each head may see</th><th>4</th><th>8</th><th>16</th><th>32</th><th>all</th></tr>
+        <tr><td>Next token right</td><td>26.5%</td><td>31.6%</td><td>33.5%</td><td>34.5%</td><td>35.4%</td></tr>
+        <tr><td>Finds LIMIT</td><td></td><td>38 of 40</td><td></td><td>40 of 40</td><td>40 of 40</td></tr>
+      </table></div>
+      <figcaption><b>Eight chosen words beat 128 neighbours at finding things.</b> Most of what attention could read, it doesn't need.</figcaption>
+    </figure>
+    <p style="margin-top:22px">But I cheated. To find the best 8, I first calculated <b>all</b> the scores, so nothing was saved. The real trick is to guess the best ones cheaply. That's what this year's models learned to do. A small index scores blocks of tokens, and attention reads only the winners. DeepSeek-V4, Qwen4 and MiniMax-M3 all work like this, each with its own block size.</p>
+  </section>
+
+  <section>
+    <h2>Make the notes smaller</h2>
+    <p>For every word and layer, <code>look</code> keeps 256 numbers: a key and a value of 64 numbers, for each of 2 groups. Are they all needed? I searched for the directions in which the notes really vary, using one part of my text, and kept only the strongest ones for another part:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Numbers kept of 256</th><th>192</th><th>128</th><th>96</th><th>64</th></tr>
+        <tr><td>Next token right</td><td>34.8%</td><td>26.4%</td><td>21.6%</td><td>13.8%</td></tr>
+      </table></div>
+      <figcaption><b>A quarter can go. Half can't.</b> At least not afterwards, with this simple method.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Models that are trained with <a href="https://arxiv.org/abs/2405.04434">squeezed notes</a> do much better than that. It's the same lesson as before: cutting a finished model hurts, and growing up with less doesn't have to.</p>
+    <p>This model already uses one such trick. Its 14 heads ask 14 different questions, but they share just 2 sets of notes. That's the <code>GROUPS = 2</code> in the program, and it makes the notes 7 times smaller.</p>
+  </section>
+
+  <section>
+    <h2>Swap the thinking part</h2>
+    <p>The other half of a layer can be replaced too. In the program, <code>think</code> is one function that every word goes through. A <b>mixture of experts</b> has many of them, and a tiny table that picks a few for each word. The rest of the program stays the same. That's why experts could spread so quickly: they fit into the same hole.</p>
+    <p>I opened such a model in <a href="../experts/">Book 4</a>, so here's only the size of the idea. Kimi K3 has 896 experts in a layer and uses 16 for each word. It has about 2,800 billion numbers, and 104 billion of them work on one word. That's <b>3.7%</b>.</p>
+  </section>
+
+  <section>
+    <h2>So what's a reasoning model?</h2>
+    <p>It sounds like a new kind of machine. It isn't. A reasoning model has the same parts as in the program above. The difference is what it <b>writes</b> before it answers, and what it was rewarded for.</p>
+    <p>Why should writing help? Count the steps. For each token it writes, a model goes through its layers <b>once</b>. A sum of 8 numbers needs 7 additions, one after the other. With only 24 layers, there isn't room for many. But everything it writes becomes something it can read, so each written step gets a fresh trip through all layers.</p>
+    <p>I tested that with 100 sums for each length, all with numbers from 1 to 9:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Numbers to add</th><th>3</th><th>4</th><th>6</th><th>8</th></tr>
+        <tr><td>Answer at once</td><td>99</td><td>84</td><td>26</td><td><b>9</b></td></tr>
+        <tr><td>Write the steps first</td><td>99</td><td>93</td><td>89</td><td><b>64</b></td></tr>
+        <tr><td>Write dots first</td><td>99</td><td>81</td><td>22</td><td><b>9</b></td></tr>
+      </table></div>
+      <figcaption><b>Same model, same numbers inside.</b> Right answers out of 100. It saw four solved examples each time.</figcaption>
+    </figure>
+    <p style="margin-top:22px">The dots are the important row. They give the model extra time, but nothing to read. They didn't help at all. So it's not the waiting that helps, but <b>what's on the paper</b>.</p>
+    <p>Here's one of the sums with 8 numbers, 9 + 6 + 2 + 8 + 9 + 4 + 8 + 9:</p>
+    <p class="say">At once: <b>51</b>, which is wrong.<br>In steps: 9 + 6 = 15, 15 + 2 = 17, 17 + 8 = 25, 25 + 9 = 34, 34 + 4 = 38, 38 + 8 = 46, 46 + 9 = <b>55</b>, which is right.</p>
+    <p>Does it really use the steps, or are they just for show? I wrote the first step for it, <b>10 too high</b>, and let it go on. With 4 numbers, 95 of 100 answers were exactly 10 too high, and none were right. With 8 numbers, 65 were 10 too high, and 2 were right. So it does use them. That's good, because the steps matter. It's also bad, because one slip at the start ruins the end. It never looks back and says &ldquo;wait&rdquo;.</p>
+    <p>That&rsquo;s the part reasoning models learn. They're <a href="../rewards/">rewarded</a> for right answers after long writing, and checking your own steps pays off. The price is <a href="../cost/">more tokens</a>. The steps for 8 numbers took about 75 tokens, instead of 2 or 3 for the answer. And as we saw in <a href="../inside/">the last book</a>, written reasons aren't always the real ones. Here they were, because the sum couldn't be done without them.</p>
+  </section>
+
+  <section>
+    <h2>Now read this year's models</h2>
+    <p>You know all the parts. So here are six models as changes to our program. The numbers come from the settings their makers published:</p>
+    <figure>
+      <div class="plot ar-wide" tabindex="0" role="region" aria-label="Table of models, scrolls sideways"><table class="bugs num">
+        <tr><th>Model</th><th>Layers</th><th>How it looks back</th><th>Who thinks</th></tr>
+        <tr><td>Our program</td><td>24</td><td>at everything, 14 heads share 2 sets of notes</td><td>one big part</td></tr>
+        <tr><td>Gemma 4 31B</td><td>60</td><td>50 layers see the newest 1,024 tokens, 10 see everything</td><td>one big part</td></tr>
+        <tr><td>Qwen4 35B</td><td>40</td><td>30 layers use a notepad of fixed size, 10 pick up to 512 blocks of 4 tokens</td><td>8 of 256 experts</td></tr>
+        <tr><td>Kimi K3</td><td>93</td><td>69 layers use a notepad of fixed size, 24 see everything</td><td>16 of 896 experts</td></tr>
+        <tr><td>MiniMax-M3</td><td>60</td><td>57 layers pick 16 blocks of 128 tokens</td><td>4 of 128 experts</td></tr>
+        <tr><td>DeepSeek-V4 Flash</td><td>43</td><td>most layers merge 4 or 128 tokens into one note</td><td>6 of 256 experts</td></tr>
+      </table></div>
+      <figcaption><b>Almost everything new is in <code>look</code> and <code>think</code>.</b> All four models with experts also have one or two that always work. I explained the notepad and the merged notes in <a href="../new-in-2026/">Book 1</a>.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Notice how our experiments show up here. Gemma 4 narrows the view, and keeps some layers that see everything. MiniMax-M3 picks a few places to read. The others mix both ideas. They all pay for the same thing: reading long texts, like all the files of a program, without looking at every word every time.</p>
+  </section>
+
+  <section>
+    <h2>What nobody knows yet</h2>
+    <ul class="contrib">
+      <li><b>How much fits on a notepad?</b> It has a fixed size, and a text can be as long as you like. Something must be lost. New models work around it with a few layers that keep everything. I found no rule that says in advance how many are enough for a given job.</li>
+      <li><b>Can thinking happen inside?</b> Writing steps is slow. A model could run its layers several times for a hard word instead, and that's <a href="https://arxiv.org/abs/2609.35751">being tried</a>. How to decide when to stop, word by word, is open.</li>
+      <li><b>Is the plus sign the best road?</b> It's the oldest part of the program. <a href="https://arxiv.org/abs/2603.15031">New work</a> lets each layer choose which earlier notes to read, and doesn't just add them all up.</li>
+      <li><b>Which savings fit together?</b> Narrow views, picked blocks, squeezed notes and shared notes each work alone. A <a href="https://www.alphaxiv.org/abs/2611.next-generation-llm-architectures-survey">big survey from November</a> calls the right combination an open question.</li>
+    </ul>
+    <p>You could start on the first one with the programs on this page. Find the six layers for another job, such as remembering who said what, and see if they're the same six.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>It's a small model.</b> Bigger ones have more layers, and more spare ones. The published tests show the same shape, but not the same numbers.</li>
+      <li><b>I only cut, and never trained.</b> A model that grows up with a narrow view learns to live with it. My tests show what a finished model depends on.</li>
+      <li><b>My program is slow.</b> It keeps no notes, so it reads everything again for each new token. That's what the next chapter fixes.</li>
+      <li><b>Next token right</b> is a rough measure. LIMIT showed how much it can hide.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>The model is Qwen2.5 with 0.5 billion numbers, before it was taught to chat, with 32-bit numbers on an Apple M5. The text comes from twelve chapters of this blog, without code. Taking out parts and layers used 11 blocks of 256 tokens. The other tests used 12 blocks of 1,024 tokens, and only counted the second half of each, 6,132 tokens. The two can't be compared with each other, because more text before a word makes it easier to guess.</p>
+    <p>For each layer, I also asked for the bug fix, and ran the answer on two lists of numbers. &ldquo;Finds LIMIT&rdquo; counts only when every token of the right number is its best guess, except for the row with the best few words, where I let it write the number. For the smaller notes, I kept the directions with the most variation (this is called PCA), without looking at the test text.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://arxiv.org/abs/2104.09864">Turning arrows to mark places</a>, the paper behind <code>turn</code>.</li>
+      <li><a href="https://arxiv.org/abs/2305.13245">Many heads, few notes</a>, the paper behind <code>GROUPS</code>.</li>
+      <li><a href="https://arxiv.org/abs/2406.19384">What survives when you skip and swap layers</a>, on several model families.</li>
+      <li><a href="https://arxiv.org/abs/2309.17453">Attention sinks</a>, and how to use them for endless text.</li>
+      <li><a href="https://arxiv.org/abs/2402.12875">Why writing steps makes a model stronger</a>, with a proof.</li>
+      <li><a href="https://arxiv.org/abs/2606.13392">MiniMax Sparse Attention</a>, on picking blocks, from this year.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/architecture.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
