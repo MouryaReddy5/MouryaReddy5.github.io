@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How do you build a fast engine? · Mourya Reddy</title>
+<meta name="description" content="Build a small inference engine from an empty file: keep notes, guess by copying, shrink the numbers and repair the damage. A bug fix goes from 77 seconds to 1.6 with the same answer.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/engine/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How do you build a fast engine? · Mourya Reddy">
+<meta property="og:description" content="Build a small inference engine from an empty file: keep notes, guess by copying, shrink the numbers and repair the damage. A bug fix goes from 77 seconds to 1.6 with the same answer.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/engine/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=48">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">AI inference</div>
+    <h1>How do you build a fast engine?</h1>
+    <p class="lede">The last chapter ended with a model that reads everything again for every token. Here we build the machine around it. In one file, a bug fix that would take 77 seconds comes down to 1.6, and the answer stays the same. Then we shrink the numbers, repair the damage, and plant four mistakes that never crash.</p>
+    <p class="meta">December 2026 · 24 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="Watch three engines write the same bug fix">
+    <div class="plot">
+      <div class="clab">Choose an engine</div>
+      <div class="qs" id="enPick" role="group" aria-label="Choose an engine"></div>
+      <pre class="en-code" id="enCode" tabindex="0" aria-label="The file the model writes"></pre>
+      <div class="en-stats"><span>Time<b id="enT"></b></span><span>Trips<b id="enN"></b></span><span>Tokens<b id="enK"></b></span></div>
+      <div class="rtext btext en-note" aria-live="polite"><p class="stop-title" id="enH"></p><p id="enS"></p></div>
+      <button type="button" class="btn" id="enGo">Play</button>
+    </div>
+    <figcaption><b>Same model, same answer, three engines.</b> It plays at the speed I measured on my laptop. Marked text was copied from the file, and checked by the model.</figcaption>
+  </figure>
+
+  <section>
+    <h2>The job</h2>
+    <p>Our helper still has to fix <code>average()</code>. But now the function sits in a file of 36 lines, and it has to give back the whole file.</p>
+    <p>The small model from the last chapter can't do that. It copies the file and leaves the bug in. So I gave the job to one with 8 billion numbers, Qwen3-8B, already shrunk to about 4 bits per number. It gets it right:</p>
+    <pre class="en-code en-plain">        result += n  # Fixed: accumulate sum instead of overwriting</pre>
+    <p>One line changed, and one comment nobody asked for. Remember that comment. It costs more than all the other lines.</p>
+    <p>A helper does this all day: it reads a file, changes a line, writes it back. So how fast can it go?</p>
+  </section>
+
+  <section>
+    <h2>First, find the wall</h2>
+    <p>To write one token, every number of the model has to come out of memory once. The model file has 5.2 GB, and my laptop moves at most 153 GB per second:</p>
+    <div class="flow"><span><b>5.2 GB</b>the whole model</span><i>&divide;</i><span><b>153 GB/s</b>memory speed</span><i>=</i><span><b>34 ms</b>at the very least</span></div>
+    <p>I measured 50 ms. So even a perfect program could only save a third. With the usual 16-bit numbers, this model has 16.4 GB. Then the wall is at 107 ms, and there's hardly any memory left for anything else.</p>
+    <p>That tells us where to work. Speeding up the arithmetic won't help much. There are only two good moves: <b>make fewer trips</b>, or <b>carry less on each trip</b>. We do both, in that order.</p>
+  </section>
+
+  <section>
+    <h2>The engine</h2>
+    <p>Here's the whole thing. <code>look</code>, <code>think</code> and <code>model</code> are the same as before, only written for the graphics chip. What's new is that <code>look</code> keeps <a href="../kv-cache/">notes</a>, and the two functions at the end:</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python program: a small inference engine"><code>import time
+import mlx.core as mx
+from huggingface_hub import hf_hub_download
+from tokenizers import Tokenizer
+
+get = lambda f: hf_hub_download(&quot;Qwen/Qwen2.5-0.5B&quot;, f)
+tok = Tokenizer.from_file(get(&quot;tokenizer.json&quot;))
+W = {k: v.astype(mx.float16) for k, v in mx.load(get(&quot;model.safetensors&quot;)).items()}
+LAYERS, SIZE = 24, 64
+
+def table(x, name):
+    if name + &quot;.scales&quot; in W:                    # 4-bit numbers, multiplied as they are
+        y = mx.quantized_matmul(x, W[name + &quot;.weight&quot;], W[name + &quot;.scales&quot;], W[name + &quot;.biases&quot;], group_size=64, bits=4)
+    else:
+        y = x @ W[name + &quot;.weight&quot;].T
+    return y + W[name + &quot;.bias&quot;] if name + &quot;.bias&quot; in W else y
+
+def look(x, p, notes, i):
+    n = x.shape[1]
+    q, k, v = (table(x, p + t + &quot;_proj&quot;).reshape(1, n, -1, SIZE).swapaxes(1, 2) for t in &quot;qkv&quot;)
+    old = notes[i][0].shape[2] if i in notes else 0          # how many tokens were read before
+    q, k = (mx.fast.rope(t, SIZE, traditional=False, base=1e6, scale=1.0, offset=old) for t in (q, k))
+    if old:
+        k, v = (mx.concatenate(pair, axis=2) for pair in zip(notes[i], (k, v)))
+    notes[i] = k, v                                          # write down what&#x27;s new
+    y = mx.fast.scaled_dot_product_attention(q, k, v, scale=SIZE ** -0.5, mask=&quot;causal&quot; if n &gt; 1 else None)
+    return table(y.swapaxes(1, 2).reshape(1, n, -1), p + &quot;o_proj&quot;)
+
+def think(x, p):
+    gate = table(x, p + &quot;gate_proj&quot;)
+    return table(gate * mx.sigmoid(gate) * table(x, p + &quot;up_proj&quot;), p + &quot;down_proj&quot;)
+
+def model(ids, notes):                           # the best next token after each token in ids
+    norm = lambda x, name: mx.fast.rms_norm(x, W[name + &quot;.weight&quot;], 1e-6)
+    x = W[&quot;model.embed_tokens.weight&quot;][mx.array(ids)][None]
+    for i in range(LAYERS):
+        p = f&quot;model.layers.{i}.&quot;
+        x = x + look(norm(x, p + &quot;input_layernorm&quot;), p + &quot;self_attn.&quot;, notes, i)
+        x = x + think(norm(x, p + &quot;post_attention_layernorm&quot;), p + &quot;mlp.&quot;)
+    return table(norm(x, &quot;model.norm&quot;), &quot;model.embed_tokens&quot;)[0].argmax(-1).tolist()
+
+def copy(ids, most, tail=3):                     # guess: what came next, last time we saw this?
+    for t in range(tail, 0, -1):
+        for i in range(len(ids) - t - 1, -1, -1):
+            if ids[i:i + t] == ids[-t:]:
+                return ids[i + t:i + t + most]
+    return []
+
+def write(ids, count, most=0, keep=True):
+    ids, notes, start, trips = list(ids), {}, len(ids), 0
+    new = ids
+    while len(ids) &lt; start + count:
+        if not keep:                             # no notes: read everything again
+            notes, new = {}, ids
+        guess = copy(ids, most) if most and trips else []
+        best = model(new + guess, notes)[-len(guess) - 1:]
+        right = 0
+        while right &lt; len(guess) and guess[right] == best[right]:
+            right += 1
+        if right &lt; len(guess):                   # tear out the notes of the wrong guesses
+            notes = {i: tuple(t[:, :, :right - len(guess)] for t in kv) for i, kv in notes.items()}
+        ids += best[:right + 1]
+        new, trips = ids[-1:], trips + 1
+    return ids[start:start + count], trips
+
+if __name__ == &quot;__main__&quot;:
+    code = open(__file__).read().split(&quot;def look&quot;)[1].split(&quot;def model&quot;)[0]
+    job = tok.encode(&quot;Here is a file:\n\n&quot; + code + &quot;\n\nHere is the same file again:\n\n&quot;).ids
+    def run(name, **how):
+        write(job, 5, **how)                     # warm up
+        t = time.time()
+        out, trips = write(job, 200, **how)
+        print(f&quot;{name:22}{200 / (time.time() - t):6.0f} tokens per second, {trips:3} trips&quot;)
+        return out
+    a = run(&quot;read everything again&quot;, keep=False)
+    b = run(&quot;keep notes&quot;)
+    c = run(&quot;and copy guesses&quot;, most=32)
+    print(&quot;same text:&quot;, a == b == c)
+    for name in [k[:-7] for k, v in W.items() if v.ndim == 2 and &quot;embed&quot; not in k]:
+        W[name + &quot;.weight&quot;], W[name + &quot;.scales&quot;], W[name + &quot;.biases&quot;] = mx.quantize(W[name + &quot;.weight&quot;], group_size=64, bits=4)
+    d = run(&quot;and 4-bit numbers&quot;, most=32)
+    print(&quot;same text:&quot;, d == a)</code></pre></div>
+      <figcaption><b>Save it as <code>engine.py</code>.</b> It needs a Mac with an Apple chip, and <code>mlx</code>, <code>tokenizers</code> and <code>huggingface_hub</code>. It uses the small model, and the job is to copy a piece of its own code. <b>Now try this:</b> replace <code>job</code> with a question of your own, and watch the last two numbers fall.</figcaption>
+    </figure>
+    <p style="margin-top:22px">This is what it printed for me:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Engine</th><th>Tokens per second</th><th>Trips for 200 tokens</th></tr>
+        <tr><td>read everything again</td><td>17</td><td>200</td></tr>
+        <tr><td>keep notes</td><td>105</td><td>200</td></tr>
+        <tr><td>and copy guesses</td><td>1,799</td><td><b>8</b></td></tr>
+        <tr><td>and 4-bit numbers</td><td><b>2,260</b></td><td>8</td></tr>
+      </table></div>
+      <figcaption><b>The same 200 tokens every time.</b> Copying a text exactly is the best case. Real jobs come below.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Why did 4-bit numbers bring so little? A trip with <b>one</b> token fell from 9.1 to 5.2 ms, because less has to be carried. But a trip with 33 tokens only fell from 10.4 to 7.9. It spends more of its time calculating, and carrying less doesn't help there. The two moves overlap, so their gains don't multiply.</p>
+  </section>
+
+  <section>
+    <h2>Guess by copying</h2>
+    <p>I showed guessing with a <a href="../faster/">second, smaller model</a> before. One trip can check many tokens, so someone quick guesses ahead, and the model keeps what it would have written itself. For our job, we don't need a second model. <b>The answer is mostly in the question.</b></p>
+    <p>So <code>copy</code> does something almost silly. It takes the last three tokens, looks for the place where they appeared before, and guesses that the text goes on the same way. If there's no such place, it tries two tokens, then one.</p>
+    <p>These are real trips from the bug fix:</p>
+    <figure>
+      <div class="plot en-wide" tabindex="0" role="region" aria-label="Table of trips, scrolls sideways"><table class="bugs num">
+        <tr><th>Trip</th><th>It just wrote</th><th>Guess from the file</th><th>Right</th><th>The model adds</th></tr>
+        <tr><td>1</td><td><code>def</code></td><td><code>total(numbers): &hellip;</code></td><td><b>32 of 32</b></td><td><code>0</code></td></tr>
+        <tr><td>2</td><td><code>result = 0</code></td><td><code>for n in numbers: result += n &hellip;</code></td><td>11 of 25</td><td>a space</td></tr>
+        <tr><td>3</td><td><code>result += n</code></td><td><code>0 for &hellip;</code></td><td>0 of 13</td><td><code>#</code></td></tr>
+        <tr><td>4</td><td><code>#</code></td><td>nothing found</td><td></td><td><code>Fixed</code></td></tr>
+        <tr><td>15</td><td><code>return result /</code></td><td><code>len(numbers) def largest &hellip;</code></td><td><b>32 of 32</b></td><td><code>return</code></td></tr>
+      </table></div>
+      <figcaption><b>Trip 2 is where the bug gets fixed.</b> The guess came from <code>total()</code>, which was already right. The model agreed with <code>+=</code>, and then wanted a comment.</figcaption>
+    </figure>
+    <p style="margin-top:22px">The first token comes from reading the question. The other 198 took 22 trips. Five of them carried 165 tokens. And <b>10 of the 22 trips</b> went into that one comment, a token at a time, because it wasn't written anywhere before. Copying is cheap. New thoughts cost the full price.</p>
+    <p>Does it matter how much of the past must match?</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Tokens that must match, at most</th><th>1</th><th>2</th><th>3</th><th>5</th><th>8</th></tr>
+        <tr><td>Trips</td><td>36</td><td>24</td><td>22</td><td>21</td><td>22</td></tr>
+        <tr><td>Seconds</td><td>2.3</td><td>1.5</td><td>1.3</td><td>1.3</td><td>1.4</td></tr>
+      </table></div>
+      <figcaption><b>One token is too little.</b> <code>numbers</code> is all over the file. Three in a row usually point to one place.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>How far should it guess?</h2>
+    <p>Each trip keeps the right guesses up to the first wrong one, plus one token from the model. Say every guess is right with the same chance <i>p</i>. The first one counts with chance <i>p</i>, the second only if both are right, <i>p</i>&sup2;, and so on. With <i>k</i> guesses, a trip brings on average:</p>
+    <p class="say">1 + <i>p</i> + <i>p</i>&sup2; + &hellip; + <i>p</i><sup><i>k</i></sup> tokens</p>
+    <p>By hand, for <i>p</i> = 90% and 4 guesses: 1 + 0.9 + 0.81 + 0.73 + 0.66 = <b>4.1 tokens</b>. A trip with 4 guesses takes 54.9 ms instead of 50.0. So we get 4.1 tokens in 1.1 times the time, which is <b>3.7 times faster</b>.</p>
+    <p>And endless guesses? The sum can never get past 1 &divide; (1 &minus; <i>p</i>), here 10 tokens. But the trip keeps getting longer. So there's a best length, and it depends on <i>p</i>:</p>
+    <figure>
+      <div class="plot">
+        <div class="vlen"><label for="enP">Each guess is right</label><input type="range" id="enP" min="30" max="99" step="1" value="90"><b id="enPN"></b></div>
+        <div id="enBars"></div>
+        <div class="rtext btext en-say" aria-live="polite"><p id="enBest"></p></div>
+      </div>
+      <figcaption><b>Speed compared with no guessing.</b> The trip times are measured on the 8-billion model. The chance is up to you.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>It depends on the job</h2>
+    <p>I gave the same engine five jobs. The guesses always come from the text so far:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Job</th><th>4 guesses</th><th>16</th><th>32</th><th>Guesses right, of 32</th></tr>
+        <tr><td>Fix the bug</td><td>3.2&times;</td><td>6.2&times;</td><td><b>7.5&times;</b></td><td>54%</td></tr>
+        <tr><td>Rename a variable</td><td>3.0&times;</td><td>4.1&times;</td><td>4.1&times;</td><td>18%</td></tr>
+        <tr><td>Describe each function in the file</td><td>2.4&times;</td><td>3.1&times;</td><td>3.0&times;</td><td>15%</td></tr>
+        <tr><td>Explain the bug in words</td><td>1.1&times;</td><td>1.0&times;</td><td><b>0.9&times;</b></td><td>1%</td></tr>
+        <tr><td>Write a short story</td><td>1.1&times;</td><td>1.1&times;</td><td>1.1&times;</td><td>2%</td></tr>
+      </table></div>
+      <figcaption><b>The more it repeats, the faster it goes.</b> Speed compared with keeping notes and not guessing.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Look at the renaming. Only 18% of the guesses were right, and it was still 4 times faster. A wrong guess costs very little, because the model is fetched anyway.</p>
+    <p>That also ruined my clever idea. I built an engine that starts with 4 guesses, doubles after a success and shrinks after a mistake. It made 36 guesses for the explanation instead of 1,674, and it no longer lost time there. But the bug fix became <b>half as fast</b>, 3.9&times; instead of 7.5&times;, because it was too shy when it mattered. On a quiet laptop, being careful costs more than being wrong. On a <a href="../batching/">busy server</a>, where other people wait for the same chip, it's the other way round.</p>
+    <p>Is the answer really the same? I compared 25 runs. In 11 of them, every token matched. The other 14 split off at one of four places, and at each of those the two best tokens were a single rounding step apart. It's a tie, and the order of the sums decides it. Both files with the bug fix were right.</p>
+  </section>
+
+  <section>
+    <h2>Now carry less: sixteen marks</h2>
+    <p>The second move is smaller numbers. I showed the <a href="../faster/">simple way</a> before: put a ruler with 16 marks over a group of numbers, and move each one to the nearest mark. That's 4 bits. But where should the marks be?</p>
+    <figure>
+      <div class="plot">
+        <div class="clab">Evenly spaced</div>
+        <div class="en-rule" role="img" aria-label="Sixteen marks at equal distances"><i style="left:0.0%"></i><i style="left:6.7%"></i><i style="left:13.3%"></i><i style="left:20.0%"></i><i style="left:26.7%"></i><i style="left:33.3%"></i><i style="left:40.0%"></i><i style="left:46.7%"></i><i style="left:53.3%"></i><i style="left:60.0%"></i><i style="left:66.7%"></i><i style="left:73.3%"></i><i style="left:80.0%"></i><i style="left:86.7%"></i><i style="left:93.3%"></i><i style="left:100.0%"></i></div>
+        <div class="clab" style="margin-top:18px">Close together near zero: 0, &frac12;, 1, 1&frac12;, 2, 3, 4, 6</div>
+        <div class="en-rule" role="img" aria-label="Fifteen marks, closer together near zero"><i style="left:0.0%"></i><i style="left:16.7%"></i><i style="left:25.0%"></i><i style="left:33.3%"></i><i style="left:37.5%"></i><i style="left:41.7%"></i><i style="left:45.8%"></i><i style="left:50.0%"></i><i style="left:54.2%"></i><i style="left:58.3%"></i><i style="left:62.5%"></i><i style="left:66.7%"></i><i style="left:75.0%"></i><i style="left:83.3%"></i><i style="left:100.0%"></i></div>
+      </div>
+      <figcaption><b>Two kinds of ruler.</b> Most numbers in a model are close to zero, so the second one puts its marks there. New chips from NVIDIA calculate with it directly.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Each group also has to store how long its ruler is. Short rulers fit better, but there are more of them to store. I tried four versions on the small model:</p>
+    <figure>
+      <div class="plot en-wide" tabindex="0" role="region" aria-label="Table of number formats, scrolls sideways"><table class="bugs num">
+        <tr><th>Marks</th><th>Numbers per ruler</th><th>Bits per number, all in</th><th>Same best token, code</th><th>text</th></tr>
+        <tr><td>Even</td><td>64</td><td>4.5</td><td>85.5%</td><td>77.8%</td></tr>
+        <tr><td>Even</td><td>32</td><td>5.0</td><td><b>87.8%</b></td><td><b>80.5%</b></td></tr>
+        <tr><td>Near zero (MXFP4)</td><td>32</td><td>4.25</td><td>82.8%</td><td>73.9%</td></tr>
+        <tr><td>Near zero (NVFP4)</td><td>16</td><td>4.5</td><td>85.9%</td><td>79.0%</td></tr>
+      </table></div>
+      <figcaption><b>You get what you pay for.</b> At the same 4.5 bits, the two kinds are close. How often the best token stays the same as with 16 bits, on 6,132 tokens each.</figcaption>
+    </figure>
+    <p style="margin-top:22px">So the shape of the ruler isn't the big win. The big win is to stop rounding each number as if it were alone.</p>
+  </section>
+
+  <section>
+    <h2>Rounding that repairs itself</h2>
+    <p>Nobody cares about a single number in a table. We care about what the table <b>answers</b>. And there, one mistake can cancel another.</p>
+    <p>Take the smallest table possible, with two numbers, 0.4 and 0.4. Our ruler has only the marks 0 and 1. In our texts, the two inputs always move together, so let's use 1 and 1:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th></th><th>Numbers</th><th>Answer</th><th>Off by</th></tr>
+        <tr><td>Exact</td><td>0.4 and 0.4</td><td>0.8</td><td></td></tr>
+        <tr><td>Each to its nearest mark</td><td>0 and 0</td><td>0</td><td>0.8</td></tr>
+        <tr><td>Round one, pass the miss on</td><td>0, then 0.4 + 0.4 = 0.8 &rarr; 1</td><td>1</td><td><b>0.2</b></td></tr>
+      </table></div>
+      <figcaption><b>The second number moved to the wrong mark, and the answer got better.</b></figcaption>
+    </figure>
+    <p style="margin-top:22px">How much should the neighbour take over? That depends on how well it can stand in. Say the first input was 1, 2, 3 in three texts, and the second was 2, 4, 6. The second is always twice as big, so it only needs <b>half</b> of the miss. In general, the share comes from multiplying the two inputs, adding up, and dividing:</p>
+    <p class="say">share = (1&times;2 + 2&times;4 + 3&times;6) &divide; (2&times;2 + 4&times;4 + 6&times;6) = 28 &divide; 56 = <b>0.5</b></p>
+    <p>If two inputs have nothing to do with each other, the sum on top is about zero, and nothing is passed on. A real table has 896 or more inputs, and each miss is shared among <b>all</b> numbers that aren't rounded yet. That's one matrix, and one matrix inverse. The method is called <a href="https://arxiv.org/abs/2210.17323">GPTQ</a>, and here it is on a table of 32 numbers:</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python program: rounding that passes its mistakes on"><code>import numpy as np
+
+r = np.random.default_rng(0)
+shared = r.normal(size=(4000, 4))                            # inputs that move together
+X = shared @ r.normal(size=(4, 32)) + 0.3 * r.normal(size=(4000, 32))
+train, test = X[:2000], X[2000:]
+w = r.normal(size=32)                                        # one row of a table
+
+low, step = w.min(), (w.max() - w.min()) / 7                 # 3 bits: 8 marks on the ruler
+mark = lambda x: low + step * np.clip(np.round((x - low) / step), 0, 7)
+
+plain = mark(w)
+
+H = train.T @ train                                          # which inputs move together?
+H += 0.01 * np.diag(H).mean() * np.eye(32)
+U = np.linalg.cholesky(np.linalg.inv(H)).T
+left, fixed = w.copy(), np.zeros(32)
+for i in range(32):
+    fixed[i] = mark(left[i])                                 # round one number
+    miss = (left[i] - fixed[i]) / U[i, i]
+    left[i + 1:] -= miss * U[i, i + 1:]                      # let the others make up for it
+
+size = lambda x: np.sqrt((x ** 2).mean())
+for name, v in (&quot;plain&quot;, plain), (&quot;corrected&quot;, fixed):
+    print(f&quot;{name:10} numbers off by {size(v - w) / size(w):5.1%}   answers off by {size(test @ (v - w)) / size(test @ w):5.1%}&quot;)</code></pre></div>
+      <figcaption><b>It prints 16.0% and 29.6%, then 17.8% and 6.3%.</b> The numbers get worse, the answers get much better. <b>Now try this:</b> change <code>0.3</code> to <code>3</code>, so that the inputs hardly move together. What's left of the gain?</figcaption>
+    </figure>
+    <p style="margin-top:22px">The same thing happens in the real model. I took one table from layer 1, rounded it to 4 bits, and tried it on text it hadn't seen. Corrected numbers were <b>further</b> from the originals, 14.8% instead of 9.5%. The answers were off by 3.5% instead of 6.6%.</p>
+    <p>Then I rounded all 168 tables, everything except the word list:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>Next token right, in code</th><th>4 bits</th><th>3 bits</th><th>2 bits</th></tr>
+        <tr><td>Untouched</td><td>65.4%</td><td>65.4%</td><td>65.4%</td></tr>
+        <tr><td>Each number alone</td><td>63.6%</td><td>51.2%</td><td>0.5%</td></tr>
+        <tr><td>Passing the miss on</td><td><b>64.7%</b></td><td><b>59.6%</b></td><td>1.5%</td></tr>
+      </table></div>
+      <figcaption><b>The published result holds here too.</b> More than half of the damage is repaired at 4 and 3 bits. At 2 bits, this small model is gone either way.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Practise on the wrong text</h2>
+    <p>To know which inputs move together, the method has to watch the model read something. Which text you choose sounds like a detail. So I tried three, at 3 bits:</p>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>It watched the model read</th><th>Right, in code</th><th>Right, in text</th></tr>
+        <tr><td>nothing (each number alone)</td><td>51.2%</td><td>24.5%</td></tr>
+        <tr><td>chapters of this blog</td><td><b>47.3%</b></td><td>29.6%</td></tr>
+        <tr><td>Python code</td><td><b>60.3%</b></td><td>27.4%</td></tr>
+        <tr><td>half and half</td><td>59.6%</td><td>29.4%</td></tr>
+      </table></div>
+      <figcaption><b>Watching the wrong text is worse than watching nothing.</b> At least for code, on this model.</figcaption>
+    </figure>
+    <p style="margin-top:22px">It makes sense, once you see it. The method moves mistakes to where they don't show. If it only sees text, it hides them in the parts that code needs. And if you only test it on text, everything looks fine.</p>
+    <p>For our helper, that's a real trap. If you download a shrunk model for coding, ask which text it was shrunk with.</p>
+  </section>
+
+  <section>
+    <h2>Four mistakes that don't crash</h2>
+    <p>Our engine is short, but it's full of places where one wrong character ruins everything. So I put in four mistakes, one at a time. None of them gave an error. The job was to copy the file, 190 tokens, with up to 16 guesses:</p>
+    <figure>
+      <div class="plot en-wide" tabindex="0" role="region" aria-label="Table of mistakes, scrolls sideways"><table class="bugs num">
+        <tr><th>The mistake</th><th>It writes</th><th>Tokens right</th><th>Trips</th></tr>
+        <tr><td>None</td><td>the file</td><td><b>190</b></td><td><b>14</b></td></tr>
+        <tr><td>Keep the notes of wrong guesses</td><td><code>result += numbers = 0</code></td><td>25</td><td>57</td></tr>
+        <tr><td>Start every trip at place 0</td><td><code>return total(numbers:</code></td><td>8</td><td>63</td></tr>
+        <tr><td>Let guesses see the guesses after them</td><td><code>def total(numbers:</code></td><td>13</td><td>47</td></tr>
+        <tr><td>Accept one guess too many</td><td>a clean function that's wrong</td><td>27</td><td>21</td></tr>
+      </table></div>
+      <figcaption><b>They all look like a stupid model.</b> But the model is the same. Only the engine is broken.</figcaption>
+    </figure>
+    <p style="margin-top:22px">The last one scares me most. This is what it wrote:</p>
+    <pre class="en-code en-plain">def total(numbers):
+    result = 0
+    for n in numbers:
+        result = n
+    return result / len(numbers)</pre>
+    <p>It's tidy, it runs, and it's wrong. Two functions melted into one, because the engine accepted a single token that the model had rejected.</p>
+    <p>This happens in real engines. In October, someone showed that a popular one <a href="https://github.com/sgl-project/sglang/issues/44997">gave wrong answers</a> to 3 of 192 requests when it guessed by copying. The likely cause was a last trip that wrote into notes that other people were sharing. And the makers of GLM-5 looked for weeks for something that garbled a few answers. In their tests under heavy load, it hit <a href="https://z.ai/blog/scaling-pain">3 to 5 of 10,000</a>. It was the engine, not the model.</p>
+    <p>They found a lovely trick on the way: <b>count the accepted guesses</b>. When notes are damaged, the model suddenly disagrees with nearly every guess. Look at the last column of my table. A healthy engine needed 14 trips, and the broken ones up to 63. The thing that makes it fast also tells you when it's ill.</p>
+    <p>So the best test for an engine is boring: turn guessing off, turn it on, and compare every token. If they differ, look at the scores. A tie is fine. Anything else is a bug.</p>
+  </section>
+
+  <section>
+    <h2>When the notes outgrow the model</h2>
+    <p>Our file was short. A helper that works on a real project reads far more. For the 8-billion model, one token's notes need:</p>
+    <p class="say">2 &times; 36 layers &times; 8 sets &times; 128 numbers &times; 2 bytes = <b>147,456 bytes</b></p>
+    <p>For 100,000 tokens of code, that's <b>14.7 GB</b>. The model itself has 5.2. Now the notes are what's carried on every trip, and shrinking the model hardly helps.</p>
+    <p>The way out is the same trick again: give the notes 4 bits. I tried that in <a href="../kv-cache/">Book 1</a>. With one ruler for everything it hurt, and with a ruler for each group it cost nothing I could measure. The 14.7 GB become about 4. This year's idea is to do it <a href="https://arxiv.org/abs/2612.18060">only when memory runs out</a>, while people are already waiting for their answers.</p>
+  </section>
+
+  <section>
+    <h2>The last few percent</h2>
+    <p>There's one more thing big engines do. While the chip works on a token, the program around it prepares the next trip, and never makes the chip wait. I tried it with the small model and plain notes: 9.4 ms per token became 8.9, or 5.4 became 4.9 with 4-bit numbers. That's 5 to 8%.</p>
+    <p>It doesn't fit well with guessing, though. To prepare the next trip, you have to know how many guesses were right, and that's only known when the last trip is over. Engines that do both need careful bookkeeping. The bug with the 3 wrong answers disappeared when this overlap was switched off.</p>
+  </section>
+
+  <section>
+    <h2>The bill</h2>
+    <figure>
+      <div class="plot"><table class="bugs num">
+        <tr><th>The bug fix, from question to last token</th><th>Seconds</th></tr>
+        <tr><td>Read everything again for each token</td><td>77</td></tr>
+        <tr><td>Keep notes</td><td>10.1</td></tr>
+        <tr><td>Keep notes and copy guesses</td><td><b>1.6</b></td></tr>
+      </table></div>
+      <figcaption><b>48 times faster, with the same model and the same file at the end.</b> All three already use small numbers. Reading the question takes 0.3 seconds.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>What nobody knows yet</h2>
+    <ul class="contrib">
+      <li><b>How far can you guess at new things?</b> Copying only repeats. New guessers write <a href="https://arxiv.org/abs/2609.24197">a whole block at once</a>, instead of token by token. How long such a block can get before it's mostly wrong is still being pushed.</li>
+      <li><b>Does a shrunk helper behave the same?</b> A test from November found <a href="https://arxiv.org/abs/2611.02368">no clear loss in the score</a> of coding helpers at 4 bits. But one of them, over three runs, solved 17 problems at the first try before, and none after. It needed to run its code and try again. The score hid that.</li>
+      <li><b>Can you tell in advance what will break?</b> Two models with the same number of bits can lose very different amounts, and at 3 bits it <a href="https://arxiv.org/abs/2608.08188">depends on the task</a>. My test with the wrong text is one small example.</li>
+      <li><b>How do you prove an engine right?</b> Ties make honest engines differ too. The people who found the October bug built a fake model whose answers are known exactly. That works for a test, but not for the model you really use.</li>
+    </ul>
+    <p>You could start on the third one. Shrink the model with two kinds of text, and find a third kind that suffers from both.</p>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>One person, one laptop.</b> A server <a href="../batching/">fills its trips with other people</a>, so there's less room for guesses.</li>
+      <li><b>One file.</b> Mine is short, clean and repeats itself. A messy file gives fewer good guesses.</li>
+      <li><b>Always the best token.</b> If the model draws tokens by chance, checking guesses needs <a href="../faster/">one more step</a>.</li>
+      <li><b>A small model suffers more from rounding.</b> With 8 billion numbers and more, 4 bits do less harm.</li>
+      <li><b>The same chance for each guess</b> is a simplification. Real mistakes come in bunches, such as that comment.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>Everything ran on an Apple M5 with 24 GB, with MLX. The big model is Qwen3-8B, mostly with 4 bits, and the small one is Qwen2.5 with 0.5 billion numbers. For the big one I used the layers that come with MLX, and wrote the notes, the copying and the checking myself. The answers have up to 200 tokens. Runs with 16 and 32 guesses are the middle one of three, the others ran once.</p>
+    <p>The 77 seconds are added up, not timed in one go. I timed one trip at seven text lengths, three times each, and filled in the lengths between.</p>
+    <p>For the rounding, I used groups of 64 numbers and 48 blocks of 512 tokens to watch, fewer for the blog alone because it isn't long enough. The tests used 12 other blocks of blog text and 12 of Python's own library. The word list kept its 16 bits.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://arxiv.org/abs/2210.17323">GPTQ</a>, the paper on rounding that passes its mistakes on.</li>
+      <li><a href="https://arxiv.org/abs/2211.17192">Fast inference with guesses</a>, with the proof that the answer stays the same.</li>
+      <li><a href="https://docs.vllm.ai/en/latest/features/speculative_decoding/n_gram/">Guessing by copying in vLLM</a>, where it's a setting.</li>
+      <li><a href="https://developer.nvidia.com/blog/introducing-nvfp4-for-efficient-and-accurate-low-precision-inference/">NVFP4</a>, on marks close to zero.</li>
+      <li><a href="https://z.ai/blog/scaling-pain">The weeks behind the GLM-5 bugs</a>, a good detective story.</li>
+      <li><a href="https://arxiv.org/abs/2611.02368">What shrinking does to coding helpers</a>, from this November.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/engine.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
