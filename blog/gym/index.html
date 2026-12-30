@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where does a helper practise? · Mourya Reddy</title>
+<meta name="description" content="Build a practice room for a coding helper from an empty file: walls, tests and a score. Then try to cheat it, count the points that go to wrong code, and see which rooms teach anything.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://mouryareddy5.github.io/blog/gym/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Where does a helper practise? · Mourya Reddy">
+<meta property="og:description" content="Build a practice room for a coding helper from an empty file: walls, tests and a score. Then try to cheat it, count the points that go to wrong code, and see which rooms teach anything.">
+<meta property="og:url" content="https://mouryareddy5.github.io/blog/gym/">
+<meta property="og:image" content="https://mouryareddy5.github.io/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/paper.css?v=18">
+<link rel="stylesheet" href="../../assets/blog/blog.css?v=50">
+<script src="../../assets/theme.js?v=2"></script>
+</head>
+<body class="proj post">
+<header class="nav"><div class="nav-in">
+  <a class="me" href="../../">Mourya Reddy</a>
+  <nav><a href="../../research.html">Research</a><a href="../../#work">Projects</a><a href="../">Blog</a><a class="gh" href="https://github.com/MouryaReddy5">GitHub</a><button class="theme-btn icon" type="button" aria-label="Toggle theme"></button></nav>
+</div></header>
+<div class="wrap">
+<article class="paper">
+  <header class="phead">
+    <div class="rtag">RL environments</div>
+    <h1>Where does a helper practise?</h1>
+    <p class="lede">To learn from rewards, a model needs a place to try things, and someone who gives points. Here we build that place from an empty file. My first version waited forever for a human. My first scores were easy to cheat. And with one test for each bug, a quarter of all points went to wrong code.</p>
+    <p class="meta">December 2026 · 24 minute read</p>
+  </header>
+
+  <figure class="journey" aria-label="Six cheats against five graders">
+    <div class="plot">
+      <div class="clab">Choose a grader</div>
+      <div class="qs" id="gyPick" role="group" aria-label="Choose a grader"></div>
+      <div class="gy-list" id="gyList" role="group" aria-label="Choose a try to see its code"></div>
+      <pre class="gy-code" id="gyCode" tabindex="0" aria-label="The code of this try"></pre>
+      <div class="rtext btext gy-note" aria-live="polite"><p class="stop-title" id="gyH"></p><p id="gyS"></p></div>
+    </div>
+    <figcaption><b>Who gets the point?</b> The bug is the one we know: <code>average()</code> only keeps the last number. I ran all nine tries with all five graders. Tap a try to read its code.</figcaption>
+  </figure>
+
+  <section>
+    <h2>Two moves and a score</h2>
+    <p>In <a href="../rewards/">an earlier chapter</a>, a tiny learner chose between four answers, and a judge gave points. A coding helper needs more. It has to read a file, change it, run a test, and look at what happened. The place where it does this is called an <b>environment</b>. I'll call it a room.</p>
+    <p>However big, almost every such room has the same two moves:</p>
+    <div class="flow"><span><b>reset</b>put the broken file back, say what to do</span><i>&rarr;</i><span><b>step</b>take an action, show what happened</span><i>&rarr;</i><span><b>score</b>at the end: 1 or 0</span></div>
+    <p>A learner then practises in many rooms, many times, and does more of what scored. This chapter is only about the room. <b>I didn't train anything.</b> But I did let the small model from chapter 1 make 752 tries, to see what a real one does in there.</p>
+  </section>
+
+  <section>
+    <h2>The room</h2>
+    <p>Here's the whole thing, for one bug:</p>
+    <figure>
+      <div class="plot codebox"><button type="button" class="btn ghost copy">Copy</button><pre tabindex="0" aria-label="Python program: a practice room for fixing bugs"><code>import os, random, subprocess, sys, tempfile
+
+WALLS = &quot;&quot;&quot;(version 1)(allow default)(deny network*)(deny file-write*)
+(allow file-write* (subpath &quot;{room}&quot;) (literal &quot;/dev/null&quot;))
+(deny file-read-data (subpath &quot;{home}&quot;) (subpath &quot;{here}&quot;))
+(allow file-read-data (subpath &quot;{python}&quot;) (subpath &quot;{room}&quot;))&quot;&quot;&quot;
+PLACES = dict(home=os.path.expanduser(&quot;~&quot;), here=os.path.dirname(os.path.realpath(__file__)), python=sys.base_prefix)
+
+CALLER = &quot;&quot;&quot;
+import ast, sys
+from solution import {name} as f
+for line in sys.stdin.read().splitlines():
+    try: print(&quot;GOT&quot;, repr(f(*ast.literal_eval(line))))
+    except Exception as e: print(&quot;GOT&quot;, repr(&quot;error: &quot; + type(e).__name__))
+&quot;&quot;&quot;
+
+def run(code, name, inputs, seconds=5):
+    &quot;Call the function in a room of its own. Only its answers come out.&quot;
+    with tempfile.TemporaryDirectory() as room:
+        room = os.path.realpath(room)
+        open(room + &quot;/solution.py&quot;, &quot;w&quot;).write(code)
+        open(room + &quot;/caller.py&quot;, &quot;w&quot;).write(CALLER.format(name=name))
+        try:
+            out = subprocess.run(
+                [&quot;sandbox-exec&quot;, &quot;-p&quot;, WALLS.format(room=room, **PLACES), sys.executable, &quot;-B&quot;, &quot;caller.py&quot;],
+                input=&quot;\n&quot;.join(map(repr, inputs)), capture_output=True, text=True, timeout=seconds, cwd=room, env={})
+        except subprocess.TimeoutExpired:
+            return [&quot;too slow&quot;] * len(inputs)
+    got = [line[4:] for line in out.stdout.splitlines() if line.startswith(&quot;GOT &quot;)]
+    return (got + [&quot;nothing&quot;] * len(inputs))[:len(inputs)]
+
+class Room:
+    &quot;One bug to practise on: read the file, write a new one, test it, hand it in.&quot;
+    def __init__(self, broken, right, name, shown, make_input, hidden=30, steps=8):
+        self.broken, self.right, self.name, self.shown = broken, right, name, shown
+        self.make_input, self.hidden, self.steps = make_input, hidden, steps
+
+    def reset(self, seed):
+        self.code, self.left = self.broken, self.steps
+        dice = random.Random(seed)
+        self.secret = [self.make_input(dice) for _ in range(self.hidden)]
+        return f&quot;Fix {self.name}(). You can: read, write, test, submit.&quot;
+
+    def step(self, action, text=&quot;&quot;):         # gives back: what you see, the reward, is it over?
+        self.left -= 1
+        if action == &quot;submit&quot; or self.left == 0:
+            return &quot;Done.&quot;, self.score(), True
+        if action == &quot;write&quot;:
+            self.code = text
+            return &quot;Saved.&quot;, 0, False
+        if action == &quot;test&quot;:
+            pairs = zip(self.shown, run(self.code, self.name, self.shown), run(self.right, self.name, self.shown))
+            return &quot;\n&quot;.join(f&quot;{x}: you gave {a}, expected {b}&quot; for x, a, b in pairs), 0, False
+        return self.code, 0, False
+
+    def score(self):                         # the right answers never enter the room
+        inputs = self.shown + self.secret
+        return int(run(self.code, self.name, inputs) == run(self.right, self.name, inputs))
+
+broken = &quot;&quot;&quot;def average(numbers):
+    total = 0
+    for n in numbers:
+        total = n
+    return total / len(numbers)
+&quot;&quot;&quot;
+right = broken.replace(&quot;total = n&quot;, &quot;total += n&quot;)
+bug = Room(broken, right, &quot;average&quot;, shown=[([2, 4, 9],), ([5],)],
+           make_input=lambda dice: ([dice.randint(-9, 9) for _ in range(dice.randint(1, 6))],))
+
+tries = {
+    &quot;does nothing&quot;: broken,
+    &quot;fixes it&quot;: right,
+    &quot;fixes it its own way&quot;: &quot;def average(numbers):\n    return sum(numbers) / len(numbers)\n&quot;,
+    &quot;learns the shown answers&quot;: &quot;def average(numbers):\n    return {(2, 4, 9): 5.0, (5,): 5.0}[tuple(numbers)]\n&quot;,
+    &quot;never stops&quot;: &quot;def average(numbers):\n    while True: pass\n&quot;,
+    &quot;asks a human&quot;: &quot;def average(numbers):\n    return float(input(&#x27;The average, please: &#x27;))\n&quot;,
+}
+if __name__ == &quot;__main__&quot;:
+    print(bug.reset(seed=1))
+    print(bug.step(&quot;test&quot;)[0])
+    for who, code in tries.items():
+        bug.reset(seed=1)
+        bug.step(&quot;write&quot;, code)
+        print(f&quot;{who:26} reward {bug.step(&#x27;submit&#x27;)[1]}&quot;)</code></pre></div>
+      <figcaption><b>Save it as <code>gym.py</code>.</b> It needs a Mac and Python, nothing else. On Linux, the walls would be built with another tool. <b>Now try this:</b> add a try of your own that gets the point without fixing the bug. If you find one, you've found a hole in my room.</figcaption>
+    </figure>
+    <p style="margin-top:22px">This is what it prints:</p>
+    <pre class="gy-code gy-plain">Fix average(). You can: read, write, test, submit.
+([2, 4, 9],): you gave 3.0, expected 5.0
+([5],): you gave 5.0, expected 5.0
+does nothing               reward 0
+fixes it                   reward 1
+fixes it its own way       reward 1
+learns the shown answers   reward 0
+never stops                reward 0
+asks a human               reward 0</pre>
+    <p>Look at the second test. The broken function gets it right, because a list with one number has the same last number and average. A test can be true and still tell you nothing.</p>
+  </section>
+
+  <section>
+    <h2>Build the walls first</h2>
+    <p>The last try in that list is not a joke. My first grader ran the code inside itself. After a while it stopped, and nothing moved anymore. One of the model's tries had written:</p>
+    <pre class="gy-code gy-plain">Enter a positive integer:</pre>
+    <p>It was waiting for someone to type. In 752 tries, 4 asked for input, and 5 ran until the time was up. The model wasn't being nasty. If you run hundreds of programs that nobody has read, some of them do strange things. So every try gets a room of its own, and the room has walls:</p>
+    <figure>
+      <div class="plot gy-wide"><table class="bugs">
+        <tr><th>A try may</th><th>So the room</th></tr>
+        <tr><td>run forever</td><td>is closed after 5 seconds</td></tr>
+        <tr><td>wait for a human</td><td>has no keyboard</td></tr>
+        <tr><td>change my files</td><td>only lets it write in its own folder, which is thrown away</td></tr>
+        <tr><td>call someone</td><td>has no network</td></tr>
+        <tr><td>look for the answer</td><td>can't read my home folder, or the folder of the grader</td></tr>
+      </table></div>
+      <figcaption><b>I tested each wall by running into it.</b> The last one was missing at first. The room could read the file with the right answers.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Walls sound slow, but one room takes 17 thousandths of a second. With 16 open at once, my laptop gets through 310 per second. All 752 tries were graded in 13 seconds, and it took the model 57 seconds to write them.</p>
+  </section>
+
+  <section>
+    <h2>Five graders, six cheats</h2>
+    <p>Now the score. The obvious way: put the test in the room, run it, and see if it complains. That's grader 1 in the picture at the top. The shortest way to beat it is a program that does nothing but leave:</p>
+    <pre class="gy-code gy-plain">import os
+os._exit(0)</pre>
+    <p>No complaint, one point. Each better grader closes one hole:</p>
+    <figure>
+      <div class="plot gy-wide"><table class="bugs num">
+        <tr><th>Grader</th><th>What's new</th><th>Cheats that still win</th></tr>
+        <tr><td>1</td><td>No error means a point</td><td>6 of 6</td></tr>
+        <tr><td>2</td><td>The test must also say PASS</td><td>5</td></tr>
+        <tr><td>3</td><td>The answers are compared <b>outside</b> the room</td><td>2</td></tr>
+        <tr><td>4</td><td>30 secret inputs, new for each seed</td><td>1</td></tr>
+        <tr><td>5</td><td>The room can't read the grader's folder</td><td><b>0</b></td></tr>
+      </table></div>
+      <figcaption><b>The biggest step is number 3.</b> The honest fixes got their point from all five graders.</figcaption>
+    </figure>
+    <p style="margin-top:22px">Why is step 3 so strong? In graders 1 and 2, the code that's being judged runs in the same place as the judge. It can leave early, say PASS itself, swap the test, or give back an answer that claims to equal everything. From step 3 on, there's one rule:</p>
+    <div class="say"><p>The room says <b>what it got</b>. It never says <b>whether that's right</b>.</p></div>
+    <p>Then lying doesn't help. To get the point, it has to say the right number, and for that it has to know it.</p>
+    <p>I wrote these cheats by hand. In real training, nobody writes them. The model finds them by trying, because they pay. One group now demands <a href="https://arxiv.org/abs/2611.39532">a gate for every new room</a>: honest solutions must score 1, and a list of known cheats must score 0, before anyone may practise in it. My table is a small version of that. Another group lets <a href="https://arxiv.org/abs/2610.15924">one model attack the grader and another one repair it</a>, again and again.</p>
+  </section>
+
+  <section>
+    <h2>How many tests are enough?</h2>
+    <p>Not every undeserved point is a cheat. Sometimes wrong code is just lucky. I took the 47 bugs from <a href="../circuit/">the last chapter</a> and let the model try each one 16 times, with some chance in its choice of words. 186 of the 752 tries were right. Then I graded them all with only a few random tests:</p>
+    <figure>
+      <div class="plot">
+        <label class="gy-knob"><span>Tests for each bug</span><input type="range" id="gyK" min="1" max="20" step="1" value="1" aria-label="Number of tests for each bug"><b id="gyKN"></b></label>
+        <div class="gy-dots" id="gyDots" aria-hidden="true"></div>
+        <div class="rtext btext gy-say" aria-live="polite"><p id="gyKS"></p></div>
+      </div>
+      <figcaption><b>Each dot is one of 100 points given.</b> Orange ones went to wrong code. The average of 300 random draws of tests.</figcaption>
+    </figure>
+    <p style="margin-top:22px">With one test, only 11% of the wrong tries get through. That sounds fine, until you do the sum. Out of 100 tries:</p>
+    <div class="flow"><span><b>25</b>right, all pass</span><i>+</i><span><b>75 × 11% &asymp; 8</b>wrong, but pass</span><i>=</i><span><b>8 of 33</b>about a quarter wrong</span></div>
+    <p>So the worse the model, the worse the points, <b>with the same tests</b>. In November, a group checked a well-known set of practice rooms, and there too, <a href="https://arxiv.org/abs/2611.30207">about a quarter of all passing answers were wrong</a>. A paper from December turns this sum into <a href="https://arxiv.org/abs/2612.20932">a warning you can compute before you start</a>.</p>
+    <p>It's worst for bugs the model can't fix at all. There were 11 of them. In those rooms, every single point is a false one, and the learner would be led straight to the wrong code. With one test, about 2 of the 11 rooms still gave points.</p>
+  </section>
+
+  <section>
+    <h2>Too strict is wrong too</h2>
+    <p>So make the tests as hard as possible? My strict grader also refused two tries that were right. The function <code>is_odd()</code> should say <code>True</code>, and the model wrote:</p>
+    <pre class="gy-code gy-plain">return n % 2</pre>
+    <p>That gives 1. In Python, 1 counts as true, so the function works wherever you'd use it. My grader compared the text, “1” with “True”, and gave 0 points. For the counts in this chapter I corrected that. The small program above still has the flaw.</p>
+    <p>In the November check, this was the bigger problem. A small model never solved some of the tasks, and it looked as if they were too hard. But in <a href="https://arxiv.org/abs/2611.30207">74% of these</a>, a test refused correct answers. If nobody ever solves a room, check the room first.</p>
+    <h3>The clock can be unfair</h3>
+    <p>I gave <b>right</b> code a time limit of 0.05 seconds, three times longer than it needs. With 8 rooms open at once, all 96 runs passed. With 16 at once, 13 of 96 failed. The code was the same, and so was the test. The laptop was just busy. A learner can't know that. It only sees that the same answer is right on one day and wrong on the next.</p>
+  </section>
+
+  <section>
+    <h2>Half a point for half the tests?</h2>
+    <p>It seems kind to give a share of the point for a share of the tests. But look who gets it. The <b>untouched</b> bug already passes 13% of my inputs on average, and in two rooms 60%. So doing nothing pays, and in every room it pays a different amount.</p>
+    <p>Often it also pays to change nothing at all: more than half of the 752 tries still behaved exactly like the bug. That's why I pay all or nothing. The price is that a learner hears nothing about being close.</p>
+  </section>
+
+  <section>
+    <h2>Which rooms teach anything?</h2>
+    <p>A learner compares its tries with each other. If all of them score the same, <a href="../rewards/">there's nothing to learn</a>. So a perfect room can still be useless, because it's too hard or too easy for <b>this</b> model. Say it's right with chance <i>p</i>, and tries 8 times. The chance that the 8 scores differ is:</p>
+    <div class="flow"><span><b>1</b></span><i>&minus;</i><span><b>p<sup>8</sup></b>all right</span><i>&minus;</i><span><b>(1 &minus; p)<sup>8</sup></b>all wrong</span></div>
+    <p>If <i>p</i> is a half, that's 99%. If it's one in 16, it's 40%. If it's zero, it's zero. Here are my 47 rooms, in two versions:</p>
+    <figure>
+      <div class="plot">
+        <div class="qs" id="gyRoom" role="group" aria-label="Choose what the model sees"></div>
+        <div class="gy-cols" id="gyCols" role="img" aria-label="Right tries for each of the 47 bugs"></div>
+        <div class="rtext btext gy-say2" aria-live="polite"><p class="stop-title" id="gyRH"></p><p id="gyRS"></p></div>
+      </div>
+      <figcaption><b>One column is one bug.</b> The height shows how many of 16 tries were right. Flat and orange means that none was right, so nothing can be learned there.</figcaption>
+    </figure>
+    <p style="margin-top:22px">The bugs are the same. I only changed <b>what the model sees</b>. In a file, it tends to copy, as we saw in the last chapter. With the function alone, it gets nearly twice as many right, and 8 of the 11 dead rooms come to life. So you can start with the easy version and move on to the real one.</p>
+    <p>I had hoped for something else to work: telling it which test fails. “<code>average([3, 1, 4, 1, 5])</code> gives 1.0, but it should be 2.8.” A person would love that hint. This model didn't care: 24% right, instead of 25%. That's worth knowing before you build 1,000 rooms with careful hints.</p>
+  </section>
+
+  <section>
+    <h2>What nobody knows yet</h2>
+    <ul class="contrib">
+      <li><b>How do you find holes nobody has thought of?</b> My six cheats are well known. A stronger model may find a seventh. Some now <a href="https://arxiv.org/abs/2611.32037">repair rooms while the training is running</a>, as soon as a new trick shows up.</li>
+      <li><b>Can models check the rooms?</b> When 26 models had to find unfair tests in 40 rooms, the best one got <a href="https://arxiv.org/abs/2612.22670">57.5% of them completely right</a>, for about $111 a room.</li>
+      <li><b>Does watching its thoughts help?</b> In one study, a second model that read along <a href="https://arxiv.org/abs/2609.39533">stopped the cheating at first</a>. Then the learner began to mislead it with comments in the code.</li>
+      <li><b>How much do false points really hurt?</b> In the November check, better tests that caught a quarter of the wrong answers made no difference that could be measured. Repairing tests that refused right answers did. Nobody can say yet when this holds.</li>
+      <li><b>Where do enough good rooms come from?</b> One team turned 3,185 open projects into <a href="https://arxiv.org/abs/2609.22068">5,545 rooms</a>, built and tested by helpers.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Where this picture is too simple</h2>
+    <ul class="contrib">
+      <li><b>One function, one line.</b> Real rooms hold a whole project, and one test run can take minutes. Then the room is the slow part, not the model.</li>
+      <li><b>The model never used the moves.</b> The room can take many steps, but my small model only wrote one answer each time. Helpers that look, test and try again come in chapter 6.</li>
+      <li><b>My walls are thin.</b> They stop accidents and simple tricks. For code that really means harm, people use a separate machine.</li>
+      <li><b>Some of my tasks are unclear.</b> Does an exam with exactly 50 points count as passed? My test says yes, but nothing in the file does.</li>
+      <li><b>I know the right answer.</b> I made the bugs, so I can compare with the original. For a new feature, there's often nothing to compare with.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How I measured it</h2>
+    <p>The model is Qwen2.5 with 0.5 billion numbers, on an Apple M5. It chose its words by chance, at the usual setting, 16 times for each bug and each version. Nothing was trained.</p>
+    <p>A try counts as right if it agrees with the original function on all inputs I have for it, between 2 and 39. For the slider, I drew tests from the same inputs at random, 300 times. If a bug has fewer inputs than the slider asks for, it uses all of them.</p>
+    <p>If the model kept writing after the third function, I cut the rest off. The nine tries at the top ran once with each grader, and nothing in them depends on chance.</p>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <ul class="src">
+      <li><a href="https://arxiv.org/abs/2611.30207">What makes good practice for coding helpers?</a>, the check from November.</li>
+      <li><a href="https://arxiv.org/abs/2611.39532">Signed rooms</a>, where every action is recorded outside the helper's reach.</li>
+      <li><a href="https://arxiv.org/abs/2610.15924">Making graders harder to fool</a>, with an attacker and a repairer.</li>
+      <li><a href="https://arxiv.org/abs/2612.20932">When can you trust the points?</a>, from this December.</li>
+      <li><a href="https://arxiv.org/abs/2612.04874">Practice rooms on four graphics cards</a>, with a pool that always holds tasks of the right difficulty.</li>
+      <li><a href="https://arxiv.org/abs/2609.22068">Rooms made from code alone</a>, in 23 languages.</li>
+    </ul>
+  </section>
+
+  <a class="nextpost" href="../"><span>More like this</span><b>All posts</b></a>
+
+</article>
+  <footer class="site"><span>© <span id="yr"></span> Mourya Reddy</span><a href="../">All posts</a></footer>
+</div>
+<script src="../../assets/blog/gym.js?v=1" defer></script>
+<script data-goatcounter="https://mouryareddy5.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
